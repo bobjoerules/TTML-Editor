@@ -923,12 +923,14 @@ const ChecklistEntryCard = memo(
 					boxSizing: "border-box",
 					padding: "10px 12px",
 					border: "1px solid var(--gray-a4)",
+					boxShadow: "none",
 					borderRadius: "12px",
 					backgroundColor: entry.completed
 						? "var(--gray-a2)"
 						: "var(--color-surface, rgba(20, 20, 24, 0.75))",
 					opacity: entry.completed ? 0.78 : 1,
-					transition: "all 0.18s cubic-bezier(0.16, 1, 0.3, 1)",
+					transition: "background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease",
+					contain: "layout style",
 					marginBottom: "8px",
 				}}
 			>
@@ -1943,8 +1945,6 @@ export const TTMLChecklistDialog = () => {
 					flexDirection: "column",
 					backgroundColor:
 						"var(--dialog-bg, var(--color-panel-solid, rgba(22, 22, 22, 0.98)))",
-					backdropFilter: "blur(var(--glass-blur, 20px)) saturate(180%)",
-					WebkitBackdropFilter: "blur(var(--glass-blur, 20px)) saturate(180%)",
 					border:
 						"var(--global-border-width, 1px) solid var(--dialog-border, var(--gray-a4))",
 					boxShadow:
@@ -2167,6 +2167,7 @@ export const TTMLChecklistDialog = () => {
 									marginBottom: "12px",
 									borderRadius: "12px",
 									border: "1px solid var(--gray-a4)",
+									boxShadow: "none",
 									background:
 										"linear-gradient(135deg, var(--gray-a3) 0%, var(--gray-a2) 100%)",
 									flexShrink: 0,

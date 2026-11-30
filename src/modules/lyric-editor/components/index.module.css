@@ -11,6 +11,7 @@
 
 .lyricWord {
 	font-family: var(--editor-font-family, inherit);
+	contain: layout style;
 
 	&.edit {
 		display: block;

@@ -35,7 +35,7 @@ import {
 	Tooltip,
 } from "@radix-ui/themes";
 import { type PrimitiveAtom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
-import { type FC, memo, useCallback, useEffect, useState } from "react";
+import { type FC, memo, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import {
@@ -115,8 +115,24 @@ const AudioPlaybackKeyBinding = memo(() => {
 	return null;
 });
 
-const CurrentTimeLabel: FC = () => {
-	const currentTime = useAtomValue(currentTimeAtom);
+const CurrentTimeLabel: FC = memo(() => {
+	const store = useStore();
+	const spanRef = useRef<HTMLSpanElement>(null);
+
+	useEffect(() => {
+		let lastFormatted = "";
+		const update = () => {
+			if (!spanRef.current) return;
+			const formatted = msToTimestamp(store.get(currentTimeAtom));
+			if (formatted !== lastFormatted) {
+				lastFormatted = formatted;
+				spanRef.current.textContent = formatted;
+			}
+		};
+		update();
+		return store.sub(currentTimeAtom, update);
+	}, [store]);
+
 	return (
 		<Text
 			size="2"
@@ -126,10 +142,10 @@ const CurrentTimeLabel: FC = () => {
 				color: "var(--audio-bar-text, inherit)",
 			}}
 		>
-			{msToTimestamp(currentTime)}
+			<span ref={spanRef}>{msToTimestamp(store.get(currentTimeAtom))}</span>
 		</Text>
 	);
-};
+});
 
 export interface AudioControlsProps {
 	hideKeyBindings?: boolean;

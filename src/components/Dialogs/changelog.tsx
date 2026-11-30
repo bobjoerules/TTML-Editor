@@ -54,6 +54,38 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.3.0
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								November 30, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Rendering &amp; Playback Performance:</strong>{" "}
+											Eliminated 60fps React re-renders in the spectrogram
+											interaction hook, playhead cursor, scrub handle, and
+											audio time label; reduced heavy GPU{" "}
+											<code>backdrop-filter</code> passes and added CSS
+											containment for smoother performance on lower-end Windows
+											PCs.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Unified Low-Contrast Borders:</strong> Softened
+											dark-mode border contrast across cards, inputs, selects,
+											buttons, and badges, and removed double-stacked card
+											borders.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.2.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

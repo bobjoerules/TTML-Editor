@@ -867,17 +867,20 @@ export const AudioSpectrogram: FC = memo(() => {
 });
 
 const PlayheadCursor: FC<{ zoom: number }> = memo(({ zoom }) => {
-	const currentTimeInMs = useAtomValue(currentTimeAtom);
-	const cursorPosition = (currentTimeInMs / 1000) * zoom;
+	const store = useStore();
+	const cursorRef = useRef<HTMLDivElement>(null);
 
-	return (
-		<div
-			className={styles.playheadCursor}
-			style={{
-				transform: `translate3d(${cursorPosition}px, 0, 0)`,
-			}}
-		/>
-	);
+	useEffect(() => {
+		const update = () => {
+			if (!cursorRef.current) return;
+			const cursorPosition = (store.get(currentTimeAtom) / 1000) * zoom;
+			cursorRef.current.style.transform = `translate3d(${cursorPosition}px, 0, 0)`;
+		};
+		update();
+		return store.sub(currentTimeAtom, update);
+	}, [store, zoom]);
+
+	return <div ref={cursorRef} className={styles.playheadCursor} />;
 });
 
 const ScrubHandle: FC<{
@@ -886,23 +889,35 @@ const ScrubHandle: FC<{
 	zoom: number;
 	containerWidth: number;
 }> = memo(({ scrollContainerRef, scrollLeft, zoom, containerWidth }) => {
-	const currentTimeInMs = useAtomValue(currentTimeAtom);
+	const store = useStore();
+	const handleRef = useRef<HTMLDivElement>(null);
 	const { handleScrubStart } = useScrubbing(
 		scrollContainerRef,
 		scrollLeft,
 		zoom,
 	);
-	const handleLeftPosition = (currentTimeInMs / 1000) * zoom - scrollLeft;
-	const isVisible =
-		handleLeftPosition >= 0 && handleLeftPosition <= containerWidth;
+
+	useEffect(() => {
+		const update = () => {
+			const el = handleRef.current;
+			if (!el) return;
+			const handleLeftPosition =
+				(store.get(currentTimeAtom) / 1000) * zoom - scrollLeft;
+			const isVisible =
+				handleLeftPosition >= 0 && handleLeftPosition <= containerWidth;
+			el.style.display = isVisible ? "block" : "none";
+			if (isVisible) {
+				el.style.transform = `translate3d(${handleLeftPosition}px, 0, 0) translateX(-50%)`;
+			}
+		};
+		update();
+		return store.sub(currentTimeAtom, update);
+	}, [store, scrollLeft, zoom, containerWidth]);
 
 	return (
 		<div
+			ref={handleRef}
 			className={styles.playheadScrubHandle}
-			style={{
-				transform: `translate3d(${handleLeftPosition}px, 0, 0) translateX(-50%)`,
-				display: isVisible ? "block" : "none",
-			}}
 			onMouseDown={handleScrubStart}
 		/>
 	);

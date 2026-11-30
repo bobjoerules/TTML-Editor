@@ -1,4 +1,4 @@
-import { useAtom } from "jotai";
+import { useAtom, useStore } from "jotai";
 import { useAtomValue } from "jotai/index";
 import { useCallback, useEffect, useRef } from "react";
 import { audioBufferAtom, currentTimeAtom } from "$/modules/audio/states";
@@ -14,8 +14,8 @@ export function useSpectrogramInteraction(
 	scrollContainerRef: React.RefObject<HTMLDivElement | null>,
 	containerWidth: number,
 ) {
+	const store = useStore();
 	const audioBuffer = useAtomValue(audioBufferAtom);
-	const currentTime = useAtomValue(currentTimeAtom);
 	const playheadTrackingMode = useAtomValue(
 		spectrogramPlayheadTrackingModeAtom,
 	);
@@ -145,31 +145,24 @@ export function useSpectrogramInteraction(
 	}, [audioBuffer, setScrollLeft]);
 
 	useEffect(() => {
-		if (!audioBuffer || containerWidth <= 0) return;
+		if (!audioBuffer || containerWidth <= 0 || playheadTrackingMode === "off")
+			return;
 
-		const playheadX = (currentTime / 1000) * zoom;
 		const totalWidth = audioBuffer.duration * zoom;
 		const maxScrollLeft = Math.max(0, totalWidth - containerWidth);
 
-		if (playheadTrackingMode === "follow") {
-			const targetScroll = playheadX - containerWidth / 2;
-			const clampedScroll = Math.max(0, Math.min(targetScroll, maxScrollLeft));
+		const syncScrollToPlayhead = () => {
+			const currentTime = store.get(currentTimeAtom);
+			const playheadX = (currentTime / 1000) * zoom;
 
-			if (animationFrameRef.current !== null) {
-				cancelAnimationFrame(animationFrameRef.current);
-				animationFrameRef.current = null;
-			}
-
-			currentScrollLeftRef.current = clampedScroll;
-			targetScrollLeftRef.current = clampedScroll;
-			setScrollLeft(clampedScroll);
-		} else if (playheadTrackingMode === "snap") {
-			const currentScroll = currentScrollLeftRef.current;
-			const isPastRight = playheadX >= currentScroll + containerWidth;
-			const isBeforeLeft = playheadX < currentScroll;
-
-			if (isPastRight || isBeforeLeft) {
-				const clampedScroll = Math.max(0, Math.min(playheadX, maxScrollLeft));
+			if (playheadTrackingMode === "follow") {
+				const targetScroll = playheadX - containerWidth / 2;
+				const clampedScroll = Math.max(
+					0,
+					Math.min(targetScroll, maxScrollLeft),
+				);
+				if (Math.abs(clampedScroll - currentScrollLeftRef.current) < 0.5)
+					return;
 
 				if (animationFrameRef.current !== null) {
 					cancelAnimationFrame(animationFrameRef.current);
@@ -179,10 +172,35 @@ export function useSpectrogramInteraction(
 				currentScrollLeftRef.current = clampedScroll;
 				targetScrollLeftRef.current = clampedScroll;
 				setScrollLeft(clampedScroll);
+			} else if (playheadTrackingMode === "snap") {
+				const currentScroll = currentScrollLeftRef.current;
+				const isPastRight = playheadX >= currentScroll + containerWidth;
+				const isBeforeLeft = playheadX < currentScroll;
+
+				if (isPastRight || isBeforeLeft) {
+					const clampedScroll = Math.max(
+						0,
+						Math.min(playheadX, maxScrollLeft),
+					);
+					if (Math.abs(clampedScroll - currentScrollLeftRef.current) < 0.5)
+						return;
+
+					if (animationFrameRef.current !== null) {
+						cancelAnimationFrame(animationFrameRef.current);
+						animationFrameRef.current = null;
+					}
+
+					currentScrollLeftRef.current = clampedScroll;
+					targetScrollLeftRef.current = clampedScroll;
+					setScrollLeft(clampedScroll);
+				}
 			}
-		}
+		};
+
+		syncScrollToPlayhead();
+		return store.sub(currentTimeAtom, syncScrollToPlayhead);
 	}, [
-		currentTime,
+		store,
 		playheadTrackingMode,
 		zoom,
 		containerWidth,
