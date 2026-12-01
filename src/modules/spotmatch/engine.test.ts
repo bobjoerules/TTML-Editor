@@ -321,4 +321,78 @@ describe("SpotMatch Engine", () => {
 			expect(getSpotMatchTxtFileName(undefined)).toBe("spotify-ids.txt");
 		});
 	});
+
+	describe("scoreCandidate without duration or artists", () => {
+		it("scores by title and artists when durationMs is 0", () => {
+			const res = scoreCandidate(
+				{
+					id: "",
+					title: "Pinocchio Story",
+					artists: ["Kanye West"],
+					primaryArtist: "Kanye West",
+					durationMs: 0,
+				},
+				{
+					id: "4H7WNRErSbONkM06blBoGc",
+					title: "Pinocchio Story",
+					artists: "Kanye West",
+					durationMs: 361000,
+				},
+			);
+			expect(res.durationDeltaMs).toBe(0);
+			expect(res.score).toBe(100);
+		});
+
+		it("scores by title alone when both durationMs and artists are missing", () => {
+			const res = scoreCandidate(
+				{
+					id: "",
+					title: "Biggest Part of Me",
+					artists: [],
+					primaryArtist: "",
+					durationMs: 0,
+				},
+				{
+					id: "4H7WNRErSbONkM06blBoGc",
+					title: "Biggest Part of Me",
+					artists: "Ambrosia",
+					durationMs: 325000,
+				},
+			);
+			expect(res.score).toBe(100);
+		});
+
+		it("filters/penalizes unrelated artists and boosts dash-suffixed official releases", () => {
+			const rihannaSource: SpotMatchSourceTrack = {
+				id: "",
+				title: "Dancing in the Dark",
+				artists: ["Rihanna"],
+				primaryArtist: "Rihanna",
+				durationMs: 223000,
+			};
+
+			const soundtrack = scoreCandidate(rihannaSource, {
+				id: "4H7WNRErSbONkM06blBoGc",
+				title: 'Dancing In The Dark - From The "Home" Soundtrack',
+				artists: "Rihanna",
+				durationMs: 223000,
+			});
+			const cover = scoreCandidate(rihannaSource, {
+				id: "5LG9XvX0mtdAVvjS2dpVji",
+				title: "Dancing in the Dark",
+				artists: "Marc Scibilia",
+				durationMs: 225000,
+			});
+			const similarName = scoreCandidate(rihannaSource, {
+				id: "4nvK5SOSQyxuhod097GXz7",
+				title: "Dancing in the Dark with You",
+				artists: "Emilia Rihanna",
+				durationMs: 222000,
+			});
+
+			expect(soundtrack.score).toBeGreaterThanOrEqual(95);
+			expect(cover.score).toBeLessThan(50);
+			expect(similarName.score).toBeLessThan(60);
+		});
+	});
 });

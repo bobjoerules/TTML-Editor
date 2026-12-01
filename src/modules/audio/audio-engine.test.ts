@@ -68,6 +68,7 @@ const buffer: AudioBuffer = {
 };
 
 class FakeContext {
+	static contexts: FakeContext[] = [];
 	state: AudioContextState = "running";
 	currentTime = 10;
 	sampleRate = 1000;
@@ -78,12 +79,42 @@ class FakeContext {
 	resume = vi.fn(async () => {
 		this.state = "running";
 	});
+	close = vi.fn(async () => {
+		this.state = "closed";
+	});
+	getOutputTimestamp = vi.fn<
+		() => { contextTime?: number; performanceTime?: number }
+	>(() => ({}));
+	private listeners = new Map<string, Set<() => void>>();
+	addEventListener(type: string, listener: () => void) {
+		const set = this.listeners.get(type) ?? new Set();
+		set.add(listener);
+		this.listeners.set(type, set);
+	}
+	removeEventListener(type: string, listener: () => void) {
+		this.listeners.get(type)?.delete(listener);
+	}
+	emitStateChange(nextState: string) {
+		this.state = nextState as AudioContextState;
+		for (const listener of this.listeners.get("statechange") ?? []) {
+			listener();
+		}
+	}
 	destination = {};
+	constructor() {
+		FakeContext.contexts.push(this);
+	}
 	createGain() {
-		return { gain: { value: 1 }, connect: vi.fn() };
+		return { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
 	}
 	createBiquadFilter() {
-		return { frequency: {}, gain: {}, Q: {}, connect: vi.fn() };
+		return {
+			frequency: {},
+			gain: {},
+			Q: {},
+			connect: vi.fn(),
+			disconnect: vi.fn(),
+		};
 	}
 }
 class FakeNode {
@@ -144,6 +175,7 @@ let engine: AudioEngine;
 let context: FakeContext;
 beforeEach(() => {
 	vi.useFakeTimers();
+	FakeContext.contexts = [];
 	FakeNode.nodes = [];
 	FakeNode.initError = false;
 	FakeNode.autoReady = true;
@@ -317,5 +349,70 @@ describe("PCM engine lifecycle", () => {
 		expect(node.lastState.frame).toBe(0);
 		node.report();
 		await replay;
+	});
+	it("ignores stale getOutputTimestamp after sleep/wake", async () => {
+		await engine.loadMusic(new Blob());
+		const play = engine.play();
+		await flush();
+		const node = FakeNode.nodes[0];
+		node.report({
+			startFrame: 0,
+			endFrame: 500,
+			renderedFrames: 500,
+			contextTime: 10,
+		});
+		await play;
+		context.currentTime = 10.25;
+		// Stale timestamp stuck in the past should be ignored in favor of currentTime - latencies (10.20).
+		context.getOutputTimestamp.mockReturnValue({
+			contextTime: 5,
+			performanceTime: performance.now(),
+		});
+		expect(engine.musicCurrentTime).toBeCloseTo(0.2);
+	});
+	it("recovers AudioContext after a sleep gap while preserving loaded song and position", async () => {
+		await engine.loadMusic(new Blob());
+		const play = engine.play();
+		await flush();
+		const firstNode = FakeNode.nodes[0];
+		firstNode.report({
+			startFrame: 0,
+			endFrame: 500,
+			renderedFrames: 500,
+			contextTime: 10,
+		});
+		await play;
+		context.currentTime = 10.25;
+		expect(engine.musicCurrentTime).toBeCloseTo(0.2);
+
+		// Simulate macOS sleep: Date.now() jumps 60s while AudioContext.currentTime stays frozen.
+		const baseNow = Date.now();
+		vi.spyOn(Date, "now").mockReturnValue(baseNow + 60_000);
+		await vi.advanceTimersByTimeAsync(20);
+
+		await flush();
+		expect(context.close).toHaveBeenCalledTimes(1);
+		expect(FakeContext.contexts.length).toBe(2);
+		expect(FakeNode.nodes.length).toBe(2);
+		expect(engine.musicLoaded).toBe(true);
+		expect(engine.musicPlaying).toBe(false);
+		expect(engine.musicCurrentTime).toBeCloseTo(0.2);
+	});
+	it("pauses on AudioContext interruption and recovers context on resume", async () => {
+		await engine.loadMusic(new Blob());
+		const play = engine.play();
+		await flush();
+		FakeNode.nodes[0].report();
+		await play;
+		expect(engine.musicPlaying).toBe(true);
+
+		context.emitStateChange("interrupted");
+		expect(engine.musicPlaying).toBe(false);
+
+		context.emitStateChange("running");
+		await flush();
+		expect(context.close).toHaveBeenCalledTimes(1);
+		expect(FakeContext.contexts.length).toBe(2);
+		expect(engine.musicLoaded).toBe(true);
 	});
 });

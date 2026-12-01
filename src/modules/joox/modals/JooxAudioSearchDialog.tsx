@@ -146,6 +146,7 @@ export const JooxAudioSearchDialog = () => {
 
 	const inputRef = useRef<HTMLInputElement>(null);
 	const wasOpenRef = useRef(false);
+	const searchRequestIdRef = useRef(0);
 	const queryRef = useRef(query);
 	queryRef.current = query;
 	const lastSearchedQueryRef = useRef(lastSearchedQuery);
@@ -163,6 +164,7 @@ export const JooxAudioSearchDialog = () => {
 			const targetQuery = (searchStr ?? queryRef.current).trim();
 			if (!targetQuery) return;
 
+			const requestId = ++searchRequestIdRef.current;
 			setLoading(true);
 			setHasSearched(true);
 			setResults([]);
@@ -171,6 +173,7 @@ export const JooxAudioSearchDialog = () => {
 			if (isSpotifyUrl(effectiveQuery)) {
 				try {
 					const resolved = await SpotifyResolver.resolveTrack(effectiveQuery);
+					if (requestId !== searchRequestIdRef.current) return;
 					if (resolved) {
 						effectiveQuery = resolved.artist
 							? `${resolved.artist} ${resolved.title}`
@@ -182,6 +185,7 @@ export const JooxAudioSearchDialog = () => {
 				}
 			}
 
+			if (requestId !== searchRequestIdRef.current) return;
 			setLastSearchedQuery(effectiveQuery);
 			const provider = forceProvider ?? sourceProvider;
 
@@ -263,14 +267,18 @@ export const JooxAudioSearchDialog = () => {
 					}
 				}
 
+				if (requestId !== searchRequestIdRef.current) return;
 				setResults(trackList);
 			} catch (err) {
+				if (requestId !== searchRequestIdRef.current) return;
 				console.error("Audio search failed:", err);
 				toast.error(
 					err instanceof Error ? err.message : "Failed to search audio catalog",
 				);
 			} finally {
-				setLoading(false);
+				if (requestId === searchRequestIdRef.current) {
+					setLoading(false);
+				}
 			}
 		},
 		[jooxToken, sourceProvider],
@@ -337,8 +345,11 @@ export const JooxAudioSearchDialog = () => {
 				track.source === "Deezer (DM)" ||
 				track.source === "dm"
 			) {
-				audioBlob = await DmApi.downloadAudioBlob(track.id);
-				fileExt = "mp3";
+				const targetDownload = track.downloadUrl || track.id;
+				audioBlob = await DmApi.downloadAudioBlob(targetDownload);
+				fileExt = String(targetDownload).toUpperCase().includes("FLAC")
+					? "flac"
+					: "mp3";
 			} else if (track.source === "Kuwo") {
 				const queryToUse =
 					track.name && track.artist
@@ -689,7 +700,24 @@ export const JooxAudioSearchDialog = () => {
 									boxSizing: "border-box",
 								}}
 							>
-								{results.map((track) => {
+								{results
+									.filter((track) => {
+										if (sourceProvider === "all") return true;
+										if (sourceProvider === "dm")
+											return (
+												track.source === "Deezer" ||
+												track.source === "Deezer (DM)" ||
+												track.source === "dm"
+											);
+										if (sourceProvider === "kuwo") return track.source === "Kuwo";
+										if (sourceProvider === "joox")
+											return !track.source || track.source === "JOOX";
+										if (sourceProvider === "qq") return track.source === "QQ Music";
+										if (sourceProvider === "ytdlp")
+											return track.source === "yt-dlp";
+										return true;
+									})
+									.map((track) => {
 									const isDownloading = downloadingTrackId === track.id;
 									const isDm =
 										track.source === "Deezer" ||

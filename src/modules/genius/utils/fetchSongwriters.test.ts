@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	fetchGeniusSongwritersByQuery,
 	fetchGeniusSongwritersBySongId,
+	fetchGeniusSongwritersWithOptionsBySongId,
+	resolveArtistNameCandidates,
 	resolveArtistRealName,
 } from "./fetchSongwriters";
 import { GeniusApi } from "../api/client";
@@ -63,6 +65,60 @@ describe("fetchSongwriters", () => {
 				},
 			};
 			expect(resolveArtistRealName("DJ Snake", detail)).toBe("DJ Snake");
+		});
+
+		it("picks the longest valid real-name candidate and returns all options", () => {
+			const detail = {
+				alternate_names: [
+					"John Doe",
+					"Johnathan Michael Doe",
+					"J. Doe",
+				],
+				description: {
+					plain: "Born John Doe.",
+				},
+			};
+			const resolved = resolveArtistNameCandidates("JDoe", detail);
+			expect(resolved.selected).toBe("Johnathan Michael Doe");
+			expect(resolved.options).toContain("Johnathan Michael Doe");
+			expect(resolved.options).toContain("John Doe");
+			expect(resolved.options).toContain("JDoe");
+		});
+	});
+
+	describe("fetchGeniusSongwritersWithOptionsBySongId", () => {
+		it("returns nameOptions keyed by all resolved options", async () => {
+			vi.spyOn(GeniusApi, "getSongById").mockResolvedValue({
+				response: {
+					song: {
+						writer_artists: [{ id: 1, name: "The Weeknd" }],
+					},
+				},
+			} as any);
+			vi.spyOn(GeniusApi, "getArtistById").mockResolvedValue({
+				response: {
+					artist: {
+						alternate_names: ["Abel Tesfaye", "Abel Makkonen Tesfaye"],
+						description: { plain: "born Abel Makkonen Tesfaye" },
+					},
+				},
+			} as any);
+
+			const res = await fetchGeniusSongwritersWithOptionsBySongId(1234, {
+				geniusApiKey: "k",
+				findRealNames: true,
+			});
+			expect(res.songwriters).toEqual(["Abel Makkonen Tesfaye"]);
+			expect(res.nameOptions["Abel Makkonen Tesfaye"]).toEqual(
+				expect.arrayContaining([
+					"Abel Makkonen Tesfaye",
+					"Abel Tesfaye",
+					"The Weeknd",
+				]),
+			);
+			expect(res.nameOptions["Abel Tesfaye"]).toEqual(
+				res.nameOptions["Abel Makkonen Tesfaye"],
+			);
 		});
 	});
 

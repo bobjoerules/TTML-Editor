@@ -161,6 +161,79 @@ export function stripParentheses(title: string): string {
 }
 
 /**
+ * Strips common dash-separated edition/soundtrack suffixes (e.g. ` - From The "Home" Soundtrack`, ` - Remastered`)
+ * so alternate releases of the same recording still score high on title similarity.
+ */
+export function stripDashSuffix(title: string): string {
+	const noParens = stripParentheses(title);
+	const idx = noParens.indexOf(" - ");
+	if (idx > 0) {
+		const head = noParens.slice(0, idx).trim();
+		if (head.length > 0) return head;
+	}
+	return noParens;
+}
+
+function splitArtistsList(artists: string | string[]): string[] {
+	const raw = Array.isArray(artists) ? artists : [artists];
+	return raw
+		.flatMap((entry) => entry.split(/\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|\bwith\b)\s*/i))
+		.map((s) => normalize(s))
+		.filter(Boolean);
+}
+
+/**
+ * Computes artist similarity between source artists and candidate artists.
+ * Compares individual artist names so featured collaborators don't heavily penalize a match,
+ * while unrelated artists (or partial name collisions like "Emilia Rihanna" vs "Rihanna") score low.
+ */
+export function scoreArtists(
+	sourceArtists: string[],
+	candidateArtistsStr: string,
+): number {
+	const srcList = splitArtistsList(sourceArtists);
+	const candList = splitArtistsList(candidateArtistsStr);
+	if (srcList.length === 0 || candList.length === 0) return 0;
+
+	const fullScore = similarity(srcList.join(" "), candList.join(" "));
+
+	// Average best match for each source artist against candidate artists
+	let totalBest = 0;
+	for (const src of srcList) {
+		let best = 0;
+		const srcTokens = new Set(src.split(" ").filter(Boolean));
+		for (const cand of candList) {
+			if (src === cand) {
+				best = 1.0;
+				break;
+			}
+			const sim = similarity(src, cand);
+			const candTokens = new Set(cand.split(" ").filter(Boolean));
+			let intersection = 0;
+			for (const t of srcTokens) {
+				if (candTokens.has(t)) intersection++;
+			}
+			const union = new Set([...srcTokens, ...candTokens]).size;
+			const tokenJaccard = union > 0 ? intersection / union : 0;
+			const combined = (sim + tokenJaccard) / 2;
+			if (combined > best) best = combined;
+		}
+		totalBest += best;
+	}
+	const perArtistScore = totalBest / srcList.length;
+
+	// If every source artist has an exact match in candidate artists, reward strongly
+	if (perArtistScore === 1.0) {
+		return candList.length === srcList.length
+			? 1.0
+			: Math.max(0.88, fullScore);
+	}
+
+	// Blend per-artist best match with full-string similarity to avoid partial-name false positives
+	return Math.min(perArtistScore, (perArtistScore + fullScore) / 2);
+}
+
+/**
  * Calculates the composite match score between the source track and a candidate:
  * - 55% Title similarity
  * - 30% Artist similarity
@@ -177,22 +250,46 @@ export function scoreCandidate(
 		durationMs: number;
 	},
 ): SpotMatchCandidate {
-	const sourceArtistsStr = source.artists.join(", ");
+	const sourceArtistsStr = source.artists.join(", ").trim();
 	const rawTitleScore = similarity(source.title, candidate.title);
 	const cleanTitleScore = similarity(
 		stripParentheses(source.title),
 		stripParentheses(candidate.title),
 	);
-	const titleScore = Math.max(rawTitleScore, cleanTitleScore);
-	const artistScore = similarity(sourceArtistsStr, candidate.artists);
+	const suffixTitleScore =
+		similarity(stripDashSuffix(source.title), stripDashSuffix(candidate.title)) *
+		0.96;
+	const titleScore = Math.max(rawTitleScore, cleanTitleScore, suffixTitleScore);
 
-	const deltaMs = Math.abs(source.durationMs - candidate.durationMs);
+	const hasArtists = sourceArtistsStr.length > 0;
+	const artistScore = hasArtists
+		? scoreArtists(source.artists, candidate.artists)
+		: 0;
+
+	const hasDuration = source.durationMs > 0;
+	const deltaMs = hasDuration
+		? Math.abs(source.durationMs - candidate.durationMs)
+		: 0;
 	// Duration penalty: 1.0 at 0ms delta, down to 0.0 at 15,000ms delta
-	const durationScore = Math.max(0.0, 1.0 - deltaMs / 15_000);
+	const durationScore = hasDuration ? Math.max(0.0, 1.0 - deltaMs / 15_000) : 0;
 
-	const compositeScore = Math.round(
-		100 * (titleScore * 0.55 + artistScore * 0.3 + durationScore * 0.15),
-	);
+	let rawComposite: number;
+	if (hasDuration && hasArtists) {
+		rawComposite = titleScore * 0.55 + artistScore * 0.3 + durationScore * 0.15;
+	} else if (!hasDuration && hasArtists) {
+		rawComposite = titleScore * 0.65 + artistScore * 0.35;
+	} else if (hasDuration && !hasArtists) {
+		rawComposite = titleScore * 0.75 + durationScore * 0.25;
+	} else {
+		rawComposite = titleScore;
+	}
+
+	// Heavily penalize mismatched artists so covers or partial-name collisions don't rank as matches
+	if (hasArtists && artistScore < 0.75) {
+		const ratio = artistScore / 0.75;
+		rawComposite *= ratio * ratio;
+	}
+	const compositeScore = Math.round(100 * rawComposite);
 
 	return {
 		trackId: String(candidate.id || (candidate as any).trackId || ""),
@@ -636,8 +733,8 @@ export async function findSpotMatches(
 
 		for (const hit of spotifyHits) {
 			if (!hit || !isValidSpotifyTrackId(hit.id)) continue;
-			// SpotMatch excludes the source track itself
-			if (hit.id === source.id) continue;
+			// SpotMatch excludes the source track itself when searching from a Spotify ID
+			if (source.id && hit.id === source.id) continue;
 
 			// Check if candidate matches exact title requirement if enabled
 			if (opts.exactTitle) {
@@ -657,7 +754,11 @@ export async function findSpotMatches(
 
 			// Check thresholds
 			if (scored.score < opts.minimumScore) continue;
-			if (scored.durationDeltaMs > opts.maxDurationSeconds * 1000) continue;
+			if (
+				source.durationMs > 0 &&
+				scored.durationDeltaMs > opts.maxDurationSeconds * 1000
+			)
+				continue;
 
 			const existing = candidatesMap.get(hit.id);
 			if (!existing || scored.score > existing.score) {

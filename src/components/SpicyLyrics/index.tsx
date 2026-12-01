@@ -1053,6 +1053,7 @@ export const SpicyLyrics = memo(
 						word.isPartOfWord && styles.partOfWord,
 						wordBoundary && styles.wordBoundary,
 						word.allowInternalWrap && styles.breakableToken,
+						word.allowHyphenWrap && styles.hyphenWrap,
 						!isWordTimed && styles.tokenUnsynced,
 					)}
 					dir={isRtl(word.text) ? "rtl" : undefined}

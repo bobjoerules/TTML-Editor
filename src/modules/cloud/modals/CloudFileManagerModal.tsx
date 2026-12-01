@@ -80,7 +80,7 @@ import {
 	jooxAudioSearchDialogAtom,
 	openAccountSettingsAtom,
 } from "$/states/dialogs";
-import { lyricLinesAtom, saveFileNameAtom } from "$/states/main";
+import { lyricLinesAtom, markSavedAtom, saveFileNameAtom } from "$/states/main";
 import {
 	cloudFileManagerInitialTabAtom,
 	cloudFileManagerOpenAtom,
@@ -814,6 +814,7 @@ export const CloudFileManagerModal: FC = () => {
 	const openAccountSettings = useSetAtom(openAccountSettingsAtom);
 
 	const lyricLines = useAtomValue(lyricLinesAtom);
+	const markSaved = useSetAtom(markSavedAtom);
 	const saveFileName = useAtomValue(saveFileNameAtom);
 	const normalizationOptions = useAtomValue(lyricTextNormalizationOptionsAtom);
 	const allowConsecutiveBackgroundLines = useAtomValue(
@@ -1103,6 +1104,7 @@ export const CloudFileManagerModal: FC = () => {
 				isCompleted: shouldMarkCompleted,
 				onProgress: (pct) => setUploadProgress(pct),
 			});
+			markSaved();
 			toast.success(
 				t("cloud.savedSuccess", "Lyrics saved to Cloud successfully!"),
 			);

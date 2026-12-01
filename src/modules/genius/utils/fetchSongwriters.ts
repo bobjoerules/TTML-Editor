@@ -1,5 +1,9 @@
-import { GeniusApi } from "../api/client";
+import { atom } from "jotai";
 import { stripParentheses } from "$/modules/spotmatch/engine";
+import { GeniusApi } from "../api/client";
+
+/** Maps a resolved songwriter name (or any of its alternatives) to all candidate names for dropdown selection. */
+export const songwriterNameOptionsAtom = atom<Record<string, string[]>>({});
 
 export interface FetchSongwritersOptions {
 	geniusApiKey?: string;
@@ -7,19 +11,29 @@ export interface FetchSongwritersOptions {
 	onProgress?: (message: string, current: number, total: number) => void;
 }
 
+export interface ArtistNameResolution {
+	selected: string;
+	options: string[];
+}
+
 /**
- * Resolves an artist's legal/real name from their Genius artist details,
- * looking for 'born ...' or 'real name is ...' in their bio description,
- * or extracting from their alternate_names while filtering out stage names.
+ * Resolves an artist's legal/real name candidates from their Genius artist details,
+ * picking the longest clean real-name candidate and returning all alternative options.
  */
-export function resolveArtistRealName(
+export function resolveArtistNameCandidates(
 	artistName: string,
 	artistDetail?: {
 		alternate_names?: string[];
 		description?: { plain?: string };
 	},
-): string {
-	if (!artistDetail) return artistName;
+): ArtistNameResolution {
+	const trimmedArtist = artistName.trim();
+	if (!artistDetail) {
+		return {
+			selected: trimmedArtist,
+			options: trimmedArtist ? [trimmedArtist] : [],
+		};
+	}
 
 	const description = artistDetail.description?.plain || "";
 	const altNames = artistDetail.alternate_names || [];
@@ -50,15 +64,9 @@ export function resolveArtistRealName(
 	);
 
 	const cleanedBorn = cleanExtractedName(bornMatch?.[1]);
-	if (cleanedBorn) {
-		return cleanedBorn;
-	}
 	const cleanedReal = cleanExtractedName(realNameMatch?.[1]);
-	if (cleanedReal) {
-		return cleanedReal;
-	}
 
-	// 2. Fallback to alternate_names with strict filtering
+	// 2. Collect filtered alternate_names
 	const forbiddenPrefixes = [
 		"King ",
 		"The ",
@@ -69,8 +77,8 @@ export function resolveArtistRealName(
 	];
 	const potentialNames = altNames.filter((name) => {
 		const isNotStageName =
-			!name.toLowerCase().includes(artistName.toLowerCase()) &&
-			!artistName.toLowerCase().includes(name.toLowerCase());
+			!name.toLowerCase().includes(trimmedArtist.toLowerCase()) &&
+			!trimmedArtist.toLowerCase().includes(name.toLowerCase());
 		const hasGoodWordCount =
 			name.split(" ").length >= 2 && name.split(" ").length <= 4;
 		const noForbiddenPrefix = !forbiddenPrefixes.some((p) =>
@@ -90,28 +98,55 @@ export function resolveArtistRealName(
 		);
 	});
 
-	if (potentialNames.length > 0) {
-		// Prioritize the shortest multi-word name as it's often the cleanest "Real Name"
-		return potentialNames.sort((a, b) => a.length - b.length)[0];
-	}
+	const realCandidates = Array.from(
+		new Set(
+			[cleanedBorn, cleanedReal, ...potentialNames]
+				.map((n) => n?.trim() || "")
+				.filter(Boolean),
+		),
+	).sort((a, b) => b.length - a.length);
 
-	return artistName;
+	const selected = realCandidates[0] || trimmedArtist;
+
+	const extraAltNames = altNames
+		.map((n) => n.trim())
+		.filter((n) => n && !n.includes("http") && !n.includes("www."));
+
+	const options = Array.from(
+		new Set([selected, ...realCandidates, trimmedArtist, ...extraAltNames]),
+	).filter(Boolean);
+
+	return { selected, options };
+}
+
+/**
+ * Resolves an artist's legal/real name from their Genius artist details,
+ * preferring the longest clean real-name candidate.
+ */
+export function resolveArtistRealName(
+	artistName: string,
+	artistDetail?: {
+		alternate_names?: string[];
+		description?: { plain?: string };
+	},
+): string {
+	return resolveArtistNameCandidates(artistName, artistDetail).selected;
 }
 
 /**
  * Fetches songwriter credits for a specific Genius song ID.
  * Returns deduplicated array of songwriter names.
  */
-export async function fetchGeniusSongwritersBySongId(
+export async function fetchGeniusSongwritersWithOptionsBySongId(
 	songId: number,
 	options: FetchSongwritersOptions = {},
-): Promise<string[]> {
+): Promise<{ songwriters: string[]; nameOptions: Record<string, string[]> }> {
 	const { geniusApiKey = "", findRealNames = true, onProgress } = options;
 
 	try {
 		const songDetailsRes = await GeniusApi.getSongById(songId, geniusApiKey);
 		const song = songDetailsRes?.response?.song;
-		if (!song) return [];
+		if (!song) return { songwriters: [], nameOptions: {} };
 
 		// Collect writer artists
 		const artists: { id: number; name: string }[] = [];
@@ -158,16 +193,18 @@ export async function fetchGeniusSongwritersBySongId(
 		}
 
 		if (artists.length === 0) {
-			return [];
+			return { songwriters: [], nameOptions: {} };
 		}
 
 		if (!findRealNames) {
-			return Array.from(new Set(artists.map((a) => a.name.trim()))).filter(
-				Boolean,
-			);
+			const songwriters = Array.from(
+				new Set(artists.map((a) => a.name.trim())),
+			).filter(Boolean);
+			return { songwriters, nameOptions: {} };
 		}
 
 		const realNames: string[] = [];
+		const nameOptions: Record<string, string[]> = {};
 		for (let i = 0; i < artists.length; i++) {
 			const artist = artists[i];
 			onProgress?.(
@@ -181,11 +218,16 @@ export async function fetchGeniusSongwritersBySongId(
 					artist.id,
 					geniusApiKey,
 				);
-				const realName = resolveArtistRealName(
+				const resolved = resolveArtistNameCandidates(
 					artist.name,
 					detailRes?.response?.artist,
 				);
-				realNames.push(realName);
+				realNames.push(resolved.selected);
+				if (resolved.options.length > 1) {
+					for (const opt of resolved.options) {
+						nameOptions[opt] = resolved.options;
+					}
+				}
 			} catch (e) {
 				console.warn(
 					`Failed to resolve real name for artist ${artist.name}:`,
@@ -195,11 +237,29 @@ export async function fetchGeniusSongwritersBySongId(
 			}
 		}
 
-		return Array.from(new Set(realNames.map((n) => n.trim()))).filter(Boolean);
+		const songwriters = Array.from(
+			new Set(realNames.map((n) => n.trim())),
+		).filter(Boolean);
+		return { songwriters, nameOptions };
 	} catch (error) {
 		console.warn("fetchGeniusSongwritersBySongId error:", error);
-		return [];
+		return { songwriters: [], nameOptions: {} };
 	}
+}
+
+/**
+ * Fetches songwriter credits for a specific Genius song ID.
+ * Returns deduplicated array of songwriter names.
+ */
+export async function fetchGeniusSongwritersBySongId(
+	songId: number,
+	options: FetchSongwritersOptions = {},
+): Promise<string[]> {
+	const { songwriters } = await fetchGeniusSongwritersWithOptionsBySongId(
+		songId,
+		options,
+	);
+	return songwriters;
 }
 
 /**

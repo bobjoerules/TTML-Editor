@@ -272,6 +272,93 @@ export const useTopMenuActions = () => {
 		}
 	}, [openFile]);
 
+	const runWithUntimedCheck = useCallback(
+		(action: () => Promise<void> | void) => {
+			const lyrics = store.get(lyricLinesAtom);
+			let untimedLineCount = 0;
+			let untimedWordCount = 0;
+			let firstUntimedLine: import("$/types/ttml").LyricLine | undefined;
+			let firstUntimedLineIndex = -1;
+			let firstUntimedWord: LyricWord | undefined;
+
+			lyrics.lyricLines.forEach((line, index) => {
+				const units = getSynchronizableUnits(line);
+				if (units.length === 0) return;
+				const lineUntimed = line.endTime === 0;
+				const untimedUnits = units.filter((u) => u.word.endTime === 0);
+				if (lineUntimed) untimedLineCount++;
+				if (untimedUnits.length > 0) untimedWordCount += untimedUnits.length;
+				if (!firstUntimedLine && (lineUntimed || untimedUnits.length > 0)) {
+					firstUntimedLine = line;
+					firstUntimedLineIndex = index;
+					firstUntimedWord = (untimedUnits[0] ?? units[0]).word;
+				}
+			});
+
+			if (firstUntimedLine && firstUntimedWord) {
+				const rawPreview = firstUntimedLine.words
+					.map((w) => w.word)
+					.join("")
+					.trim();
+				const preview =
+					rawPreview.length > 40 ? `${rawPreview.slice(0, 40)}...` : rawPreview;
+				const locationLabel = preview
+					? `Line ${firstUntimedLineIndex + 1}: "${preview}"`
+					: `Line ${firstUntimedLineIndex + 1}`;
+				const summaryParts: string[] = [];
+				if (untimedLineCount > 0) {
+					summaryParts.push(
+						`${untimedLineCount} untimed ${untimedLineCount === 1 ? "line" : "lines"}`,
+					);
+				}
+				if (untimedWordCount > 0) {
+					summaryParts.push(
+						`${untimedWordCount} untimed ${untimedWordCount === 1 ? "word" : "words"}`,
+					);
+				}
+				const summary = summaryParts.join(" and ") || "untimed lyrics";
+
+				const targetLine = firstUntimedLine;
+				const targetWord = firstUntimedWord;
+				setConfirmDialog({
+					open: true,
+					title: t(
+						"confirmDialog.untimedLyrics.title",
+						"Untimed Lyrics Detected",
+					),
+					description: t(
+						"confirmDialog.untimedLyrics.descriptionDetailed",
+						`Found ${summary} (first at ${locationLabel}). Jump to it to fix, or export anyway?`,
+						{
+							summary,
+							line: firstUntimedLineIndex + 1,
+							preview,
+							location: locationLabel,
+						},
+					),
+					confirmText: t(
+						"confirmDialog.untimedLyrics.exportAnyway",
+						"Export Anyway",
+					),
+					cancelText: t(
+						"confirmDialog.untimedLyrics.fixIt",
+						"Jump to First Untimed",
+					),
+					onConfirm: action,
+					onCancel: () => {
+						store.set(selectedLinesAtom, new Set([targetLine.id]));
+						store.set(selectedWordsAtom, new Set([targetWord.id]));
+						audioEngine.seekMusic(targetLine.startTime / 1000);
+						store.set(currentTimeAtom, targetLine.startTime);
+					},
+				});
+			} else {
+				void action();
+			}
+		},
+		[store, setConfirmDialog, t],
+	);
+
 	const onSaveFile = useCallback(async () => {
 		const action = async () => {
 			try {
@@ -343,55 +430,8 @@ export const useTopMenuActions = () => {
 			}
 		};
 
-		const lyrics = store.get(lyricLinesAtom);
-		const firstUntimedLine = lyrics.lyricLines.find(
-			(line) => line.endTime === 0 && getSynchronizableUnits(line).length > 0,
-		);
-		let untimedWord: LyricWord | undefined;
-		let untimedLine: import("$/types/ttml").LyricLine | undefined;
-
-		if (firstUntimedLine) {
-			untimedLine = firstUntimedLine;
-			untimedWord = getSynchronizableUnits(firstUntimedLine)[0].word;
-		} else {
-			untimedLine = lyrics.lyricLines.find((line) =>
-				getSynchronizableUnits(line).some((u) => u.word.endTime === 0),
-			);
-			if (untimedLine) {
-				untimedWord = getSynchronizableUnits(untimedLine).find(
-					(u) => u.word.endTime === 0,
-				)?.word;
-			}
-		}
-
-		if (untimedLine && untimedWord) {
-			setConfirmDialog({
-				open: true,
-				title: t(
-					"confirmDialog.untimedLyrics.title",
-					"Untimed Lyrics Detected",
-				),
-				description: t(
-					"confirmDialog.untimedLyrics.description",
-					"There is an untimed line or word in your lyrics. Would you like to fix it or export anyway?",
-				),
-				confirmText: t(
-					"confirmDialog.untimedLyrics.exportAnyway",
-					"Export Anyway",
-				),
-				cancelText: t("confirmDialog.untimedLyrics.fixIt", "Fix It"),
-				onConfirm: action,
-				onCancel: () => {
-					store.set(selectedLinesAtom, new Set([untimedLine!.id]));
-					store.set(selectedWordsAtom, new Set([untimedWord!.id]));
-					audioEngine.seekMusic(untimedLine!.startTime / 1000);
-					store.set(currentTimeAtom, untimedLine!.startTime);
-				},
-			});
-		} else {
-			action();
-		}
-	}, [saveFileName, store, setSaveFileName, setConfirmDialog, t]);
+		runWithUntimedCheck(action);
+	}, [saveFileName, store, setSaveFileName, runWithUntimedCheck]);
 
 	const onOpenHistoryRestore = useCallback(() => {
 		setHistoryRestoreDialog(true);
@@ -417,55 +457,8 @@ export const useTopMenuActions = () => {
 			}
 		};
 
-		const lyrics = store.get(lyricLinesAtom);
-		const firstUntimedLine = lyrics.lyricLines.find(
-			(line) => line.endTime === 0 && getSynchronizableUnits(line).length > 0,
-		);
-		let untimedWord: LyricWord | undefined;
-		let untimedLine: import("$/types/ttml").LyricLine | undefined;
-
-		if (firstUntimedLine) {
-			untimedLine = firstUntimedLine;
-			untimedWord = getSynchronizableUnits(firstUntimedLine)[0].word;
-		} else {
-			untimedLine = lyrics.lyricLines.find((line) =>
-				getSynchronizableUnits(line).some((u) => u.word.endTime === 0),
-			);
-			if (untimedLine) {
-				untimedWord = getSynchronizableUnits(untimedLine).find(
-					(u) => u.word.endTime === 0,
-				)?.word;
-			}
-		}
-
-		if (untimedLine && untimedWord) {
-			setConfirmDialog({
-				open: true,
-				title: t(
-					"confirmDialog.untimedLyrics.title",
-					"Untimed Lyrics Detected",
-				),
-				description: t(
-					"confirmDialog.untimedLyrics.description",
-					"There is an untimed line or word in your lyrics. Would you like to fix it or export anyway?",
-				),
-				confirmText: t(
-					"confirmDialog.untimedLyrics.exportAnyway",
-					"Export Anyway",
-				),
-				cancelText: t("confirmDialog.untimedLyrics.fixIt", "Fix It"),
-				onConfirm: action,
-				onCancel: () => {
-					store.set(selectedLinesAtom, new Set([untimedLine!.id]));
-					store.set(selectedWordsAtom, new Set([untimedWord!.id]));
-					audioEngine.seekMusic(untimedLine!.startTime / 1000);
-					store.set(currentTimeAtom, untimedLine!.startTime);
-				},
-			});
-		} else {
-			action();
-		}
-	}, [store, setConfirmDialog, t]);
+		runWithUntimedCheck(action);
+	}, [store, runWithUntimedCheck]);
 
 	const onOpenMetadataEditor = useCallback(() => {
 		setMetadataEditorOpened(true);

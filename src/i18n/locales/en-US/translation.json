@@ -116,8 +116,9 @@
     "untimedLyrics": {
       "title": "Untimed Lyrics Detected",
       "description": "There is an untimed line or word in your lyrics. Would you like to fix it or export anyway?",
+      "descriptionDetailed": "Found {{summary}} (first at {{location}}). Jump to it to fix, or export anyway?",
       "exportAnyway": "Export Anyway",
-      "fixIt": "Fix It"
+      "fixIt": "Jump to First Untimed"
     },
     "syncLineTimestamps": {
       "title": "Confirm Sync Line Timestamps",

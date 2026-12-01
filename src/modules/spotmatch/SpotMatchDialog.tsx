@@ -29,11 +29,13 @@ import {
 	Tooltip,
 } from "@radix-ui/themes";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
+import { currentDurationAtom } from "$/modules/audio/states";
 import { checkIsTauri } from "$/modules/spotify/client";
+import { lyricLinesAtom, saveFileNameAtom } from "$/states/main";
 import { saveFile } from "$/utils/fileSystem";
 import {
 	extractSpotifyTrackId,
@@ -41,7 +43,9 @@ import {
 	formatDuration,
 	formatSpicyLyricsIds,
 	getSpotMatchTxtFileName,
+	isValidSpotifyTrackId,
 	type SpotMatchPreset,
+	type SpotMatchSourceTrack,
 } from "./engine";
 import styles from "./SpotMatchDialog.module.css";
 import {
@@ -78,6 +82,37 @@ export function SpotMatchDialog() {
 	const [candidates, setCandidates] = useAtom(spotMatchCandidatesAtom);
 	const [selectedIds, setSelectedIds] = useAtom(spotMatchSelectedIdsAtom);
 
+	const lyricLines = useAtomValue(lyricLinesAtom);
+	const saveFileName = useAtomValue(saveFileNameAtom);
+	const currentDuration = useAtomValue(currentDurationAtom);
+
+	const projectSourceTrack = useMemo<SpotMatchSourceTrack | null>(() => {
+		const getMetaValues = (key: string) =>
+			lyricLines.metadata
+				.find((m) => m.key.toLowerCase() === key.toLowerCase())
+				?.value.map((v) => v.trim())
+				.filter(Boolean) ?? [];
+
+		const musicName = getMetaValues("musicName")[0] || "";
+		const fileBase =
+			saveFileName && saveFileName !== "unnamed.ttml"
+				? saveFileName.replace(/\.[^.]+$/, "").trim()
+				: "";
+		const title = musicName || fileBase;
+		if (!title) return null;
+
+		const artists = getMetaValues("artists");
+		const album = getMetaValues("album")[0] || undefined;
+		return {
+			id: "",
+			title,
+			artists,
+			primaryArtist: artists[0] || "",
+			album,
+			durationMs: currentDuration > 0 ? Math.round(currentDuration) : 0,
+		};
+	}, [lyricLines.metadata, saveFileName, currentDuration]);
+
 	const [inputQuery, setInputQuery] = useState("");
 	const [isSearching, setIsSearching] = useState(false);
 	const [progressMessage, setProgressMessage] = useState("");
@@ -103,21 +138,15 @@ export function SpotMatchDialog() {
 		}
 	};
 
-	const handleSearch = useCallback(
-		async (trackInput?: string) => {
-			const target = trackInput || inputQuery;
-			if (!target.trim()) return;
-
-			try {
-				extractSpotifyTrackId(target);
-			} catch (err: any) {
-				toast.error(err.message || "Invalid Spotify track link or ID.");
-				return;
-			}
-
+	const runSearch = useCallback(
+		async (target: string | SpotMatchSourceTrack) => {
 			setIsSearching(true);
 			setProgressPercent(5);
-			setProgressMessage(t("spotmatch.starting", "Resolving track..."));
+			setProgressMessage(
+				typeof target === "string"
+					? t("spotmatch.starting", "Resolving track...")
+					: t("spotmatch.searchingProject", "Searching by project name..."),
+			);
 
 			try {
 				const result = await findSpotMatches(
@@ -173,7 +202,6 @@ export function SpotMatchDialog() {
 			}
 		},
 		[
-			inputQuery,
 			preset,
 			minScore,
 			maxDurationSecs,
@@ -184,6 +212,33 @@ export function SpotMatchDialog() {
 			t,
 		],
 	);
+
+	const handleSearch = useCallback(
+		async (trackInput?: string) => {
+			const target = trackInput || inputQuery;
+			if (!target.trim()) return;
+
+			try {
+				extractSpotifyTrackId(target);
+			} catch (err: any) {
+				toast.error(err.message || "Invalid Spotify track link or ID.");
+				return;
+			}
+
+			await runSearch(target);
+		},
+		[inputQuery, runSearch],
+	);
+
+	const handleSearchProjectName = useCallback(async () => {
+		if (!projectSourceTrack) return;
+		const displayQuery =
+			projectSourceTrack.artists.length > 0
+				? `${projectSourceTrack.title} - ${projectSourceTrack.artists.join(", ")}`
+				: projectSourceTrack.title;
+		setInputQuery(displayQuery);
+		await runSearch(projectSourceTrack);
+	}, [projectSourceTrack, runSearch]);
 
 	const toggleSelectAll = () => {
 		if (selectedIds.size === candidates.length) {
@@ -209,13 +264,17 @@ export function SpotMatchDialog() {
 		return candidates.filter((c) => selectedIds.has(c.trackId));
 	}, [candidates, selectedIds]);
 
+	const hasValidSourceId = Boolean(
+		sourceTrack?.id && isValidSpotifyTrackId(sourceTrack.id),
+	);
+
 	const canExport =
-		selectedCandidates.length > 0 ||
-		(includeOriginalId && Boolean(sourceTrack?.id));
+		selectedCandidates.length > 0 || (includeOriginalId && hasValidSourceId);
 
 	const exportCount =
 		selectedCandidates.length +
 		(includeOriginalId &&
+		hasValidSourceId &&
 		sourceTrack?.id &&
 		!selectedCandidates.some((c) => c.trackId === sourceTrack.id)
 			? 1
@@ -231,7 +290,7 @@ export function SpotMatchDialog() {
 
 		const formatted = formatSpicyLyricsIds(
 			selectedCandidates,
-			includeOriginalId ? sourceTrack?.id : undefined,
+			includeOriginalId && hasValidSourceId ? sourceTrack?.id : undefined,
 		);
 		try {
 			await navigator.clipboard.writeText(formatted);
@@ -258,7 +317,7 @@ export function SpotMatchDialog() {
 
 		const formatted = formatSpicyLyricsIds(
 			selectedCandidates,
-			includeOriginalId ? sourceTrack?.id : undefined,
+			includeOriginalId && hasValidSourceId ? sourceTrack?.id : undefined,
 		);
 		const suggestedName = getSpotMatchTxtFileName(sourceTrack);
 
@@ -370,6 +429,42 @@ export function SpotMatchDialog() {
 						>
 							<ClipboardPaste16Regular />
 						</IconButton>
+					</Tooltip>
+
+					<Tooltip
+						content={
+							projectSourceTrack
+								? t("spotmatch.useProjectNameTooltip", {
+										name: projectSourceTrack.artists.length
+											? `${projectSourceTrack.title} - ${projectSourceTrack.artists.join(", ")}`
+											: projectSourceTrack.title,
+										defaultValue: `Search Spotify using open project: "${
+											projectSourceTrack.artists.length
+												? `${projectSourceTrack.title} - ${projectSourceTrack.artists.join(", ")}`
+												: projectSourceTrack.title
+										}"`,
+									})
+								: t(
+										"spotmatch.noProjectNameTooltip",
+										"No project title or filename available",
+									)
+						}
+					>
+						<Button
+							variant="soft"
+							color="gray"
+							disabled={isSearching || !projectSourceTrack}
+							onClick={handleSearchProjectName}
+							style={{
+								cursor:
+									isSearching || !projectSourceTrack
+										? "not-allowed"
+										: "pointer",
+							}}
+						>
+							<MusicNote2Filled />
+							{t("spotmatch.useProjectName", "Use Project Name")}
+						</Button>
 					</Tooltip>
 
 					<Button
@@ -531,28 +626,32 @@ export function SpotMatchDialog() {
 							</Flex>
 
 							<Flex align="center" gap="3">
-								<Text size="1" color="gray">
-									<Timer16Regular
-										style={{ verticalAlign: "middle", marginRight: 4 }}
-									/>
-									{formatDuration(sourceTrack.durationMs)}
-								</Text>
-								<Tooltip
-									content={t("spotmatch.openSpotify", "Open on Spotify")}
-								>
-									<IconButton
-										size="1"
-										variant="ghost"
-										color="gray"
-										onClick={() =>
-											handleOpenLink(
-												`https://open.spotify.com/track/${sourceTrack.id}`,
-											)
-										}
+								{sourceTrack.durationMs > 0 && (
+									<Text size="1" color="gray">
+										<Timer16Regular
+											style={{ verticalAlign: "middle", marginRight: 4 }}
+										/>
+										{formatDuration(sourceTrack.durationMs)}
+									</Text>
+								)}
+								{isValidSpotifyTrackId(sourceTrack.id) && (
+									<Tooltip
+										content={t("spotmatch.openSpotify", "Open on Spotify")}
 									>
-										<Open16Regular />
-									</IconButton>
-								</Tooltip>
+										<IconButton
+											size="1"
+											variant="ghost"
+											color="gray"
+											onClick={() =>
+												handleOpenLink(
+													`https://open.spotify.com/track/${sourceTrack.id}`,
+												)
+											}
+										>
+											<Open16Regular />
+										</IconButton>
+									</Tooltip>
+								)}
 							</Flex>
 						</Flex>
 					</Card>
@@ -806,29 +905,31 @@ export function SpotMatchDialog() {
 							})}
 						</Text>
 
-						<Tooltip
-							content={t(
-								"spotmatch.includeOriginalIdTooltip",
-								"Prepend the searched original track ID to copied or exported IDs",
-							)}
-						>
-							<Flex align="center" gap="2">
-								<Switch
-									size="1"
-									id="spotmatch-include-original"
-									checked={includeOriginalId}
-									onCheckedChange={setIncludeOriginalId}
-								/>
-								<Text
-									as="label"
-									size="2"
-									htmlFor="spotmatch-include-original"
-									style={{ cursor: "pointer", userSelect: "none" }}
-								>
-									{t("spotmatch.includeOriginalId", "Include original ID")}
-								</Text>
-							</Flex>
-						</Tooltip>
+						{hasValidSourceId && (
+							<Tooltip
+								content={t(
+									"spotmatch.includeOriginalIdTooltip",
+									"Prepend the searched original track ID to copied or exported IDs",
+								)}
+							>
+								<Flex align="center" gap="2">
+									<Switch
+										size="1"
+										id="spotmatch-include-original"
+										checked={includeOriginalId}
+										onCheckedChange={setIncludeOriginalId}
+									/>
+									<Text
+										as="label"
+										size="2"
+										htmlFor="spotmatch-include-original"
+										style={{ cursor: "pointer", userSelect: "none" }}
+									>
+										{t("spotmatch.includeOriginalId", "Include original ID")}
+									</Text>
+								</Flex>
+							</Tooltip>
+						)}
 					</Flex>
 
 					<Flex gap="2">

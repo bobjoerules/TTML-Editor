@@ -220,6 +220,24 @@ function clearPressingKeys() {
 	heldKeyCodes.clear();
 }
 
+function syncModifierKeys(evt: KeyboardEvent, currentCode: string) {
+	const checks: Array<[string, boolean]> = [
+		["Control", evt.ctrlKey],
+		["Meta", evt.metaKey],
+		["Alt", evt.altKey],
+		["Shift", evt.shiftKey],
+	];
+	for (const [mod, active] of checks) {
+		if (!active && currentCode !== mod && pressingKeys.has(mod)) {
+			pressingKeys.delete(mod);
+			keyDownTimes.delete(mod);
+			for (const [rawCode, mappedCode] of heldKeyCodes) {
+				if (mappedCode === mod) heldKeyCodes.delete(rawCode);
+			}
+		}
+	}
+}
+
 /**
  * Fast syncing rolls keys: G goes down before H comes up. The held H would turn
  * the press into an unbound "G + H" and drop it, so fall back to the pressed key
@@ -275,11 +293,13 @@ if (typeof window !== "undefined") {
 			clearPressingKeys();
 			return;
 		}
+		const code = shortcutKeyFromEvent(evt);
+		if (evt.isTrusted) {
+			syncModifierKeys(evt, code);
+		}
 		if (pressingKeys.size === 0) {
 			downTime = evt.timeStamp;
 		}
-
-		const code = shortcutKeyFromEvent(evt);
 		heldKeyCodes.set(evt.code, code);
 		keyDownTimes.set(code, evt.timeStamp);
 
@@ -318,6 +338,14 @@ if (typeof window !== "undefined") {
 	});
 	window.addEventListener("blur", clearPressingKeys);
 	window.addEventListener("focus", clearPressingKeys);
+	if (
+		typeof document !== "undefined" &&
+		typeof document.addEventListener === "function"
+	) {
+		document.addEventListener("visibilitychange", () => {
+			clearPressingKeys();
+		});
+	}
 }
 
 export function forceInvokeKeyBindingAtom(
@@ -351,8 +379,20 @@ export function forceInvokeKeyBindingAtom(
 	}
 }
 
+const SLIDER_OWNED_KEYS = new Set([
+	"ArrowLeft",
+	"ArrowRight",
+	"ArrowUp",
+	"ArrowDown",
+	"Home",
+	"End",
+	"PageUp",
+	"PageDown",
+]);
+
 // From https://wangchujiang.com/hotkeys-js/
 export function isEditing(event: KeyboardEvent | MouseEvent) {
+	const eventCode = "code" in event ? event.code : "";
 	const checkElement = (target: HTMLElement | null) => {
 		const tagName = target?.tagName;
 		return (
@@ -360,8 +400,9 @@ export function isEditing(event: KeyboardEvent | MouseEvent) {
 			tagName === "INPUT" ||
 			tagName === "SELECT" ||
 			tagName === "TEXTAREA" ||
-			// A focused slider owns the arrow, Home/End and Page keys.
-			target?.getAttribute?.("role") === "slider" ||
+			// A focused slider owns the arrow, Home/End and Page keys, not Space.
+			(target?.getAttribute?.("role") === "slider" &&
+				SLIDER_OWNED_KEYS.has(eventCode)) ||
 			!!currentKeyDownEvent ||
 			!!currentKeyUpEvent
 		);

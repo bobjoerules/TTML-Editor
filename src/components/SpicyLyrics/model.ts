@@ -15,6 +15,7 @@ export interface SpicyToken {
 	spaceAfter?: boolean;
 	breakAfter?: boolean;
 	allowInternalWrap?: boolean;
+	allowHyphenWrap?: boolean;
 	isPartOfWord?: boolean;
 }
 
@@ -150,6 +151,8 @@ function makeToken(
 	const text = usesRomanization ? word.romanWord : word.word;
 	const letters = splitLetters(text);
 	const allowInternalWrap = usesRomanization || isCjk(word.word) || isCjk(text);
+	const endsWithHyphen = /[-\u2010-\u2014]$/.test(text);
+	const allowHyphenWrap = !allowInternalWrap && /[-\u2010-\u2014]/.test(text);
 	const duration = word.endTime - word.startTime;
 	const letterCapable =
 		!isRtl(text) &&
@@ -168,8 +171,9 @@ function makeToken(
 			letterCapable && emphasisEnd > emphasisStart ? emphasisEnd : word.endTime,
 		letters: letterCapable ? letters : undefined,
 		isBackground: background,
-		breakAfter: allowInternalWrap,
+		breakAfter: allowInternalWrap || endsWithHyphen,
 		allowInternalWrap,
+		allowHyphenWrap,
 	};
 }
 

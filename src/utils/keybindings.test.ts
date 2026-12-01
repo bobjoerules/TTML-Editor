@@ -29,6 +29,7 @@ class MockKeyboardEvent {
 	ctrlKey: boolean;
 	altKey: boolean;
 	shiftKey: boolean;
+	isTrusted = true;
 	target: any;
 	srcElement: any;
 	timeStamp = Date.now();
@@ -156,7 +157,6 @@ describe("keybindings system", () => {
 				bubbles: true,
 			}),
 		);
-		console.log("cbSpace called:", cbSpace.mock.calls.length);
-		// If pressingKeys kept Meta, cbSpace will NOT be called!
+		expect(cbSpace).toHaveBeenCalledTimes(1);
 	});
 });

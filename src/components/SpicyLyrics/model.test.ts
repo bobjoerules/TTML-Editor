@@ -76,6 +76,29 @@ describe("groupSpicyTokens", () => {
 		]);
 	});
 
+	it("allows line breaks after hyphen-terminated syllables like na-na-na", () => {
+		const line = newLyricLine();
+		line.words = ["na-", "na-", "na-", "na"].map((text, idx) => ({
+			...newLyricWord(),
+			id: `w-${idx}`,
+			word: text,
+			startTime: idx * 100,
+			endTime: (idx + 1) * 100,
+		}));
+		const [built] = buildSpicyLines([line], {
+			simple: false,
+			romanized: false,
+		});
+		const groups = groupSpicyTokens(built.words);
+		expect(groups.map((g) => g.items.map((i) => i.token.text))).toEqual([
+			["na-"],
+			["na-"],
+			["na-"],
+			["na"],
+		]);
+		expect(groups.every((g) => !g.hasTrailingSpace)).toBe(true);
+	});
+
 	it("preserves held tokens and every original token index", () => {
 		const tokens = [
 			token("held", true, ["h", "e", "l", "d"]),

@@ -118,6 +118,8 @@ export const DmApi = {
 		const url = this.getDownloadUrl(idOrUrl);
 		const mime = "audio/mpeg";
 
+		let upstreamError: string | null = null;
+
 		// 1. Native Tauri fetch_binary first on desktop (zero CORS & COEP)
 		if (isTauriEnv()) {
 			try {
@@ -145,9 +147,32 @@ export const DmApi = {
 						? blob
 						: new Blob([blob], { type: mime });
 				}
+			} else {
+				const ct = res.headers.get("content-type") || "";
+				if (ct.includes("application/json")) {
+					try {
+						const errJson = (await res.json()) as {
+							error?: Array<{ code?: number; message?: string }> | string;
+							message?: string;
+						};
+						if (Array.isArray(errJson?.error) && errJson.error[0]?.message) {
+							upstreamError = `Deezer server error (${res.status}): ${errJson.error[0].message}`;
+						} else if (typeof errJson?.error === "string") {
+							upstreamError = `Deezer server error (${res.status}): ${errJson.error}`;
+						} else if (errJson?.message) {
+							upstreamError = `Deezer server error (${res.status}): ${errJson.message}`;
+						}
+					} catch {
+						// ignore JSON parse error
+					}
+				}
 			}
 		} catch (err) {
 			console.warn("Direct fetch failed for DM audio stream:", err);
+		}
+
+		if (upstreamError) {
+			throw new Error(upstreamError);
 		}
 
 		// 3. Web proxy fallback

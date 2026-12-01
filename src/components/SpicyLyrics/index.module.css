@@ -580,6 +580,13 @@
 	overflow-wrap: anywhere;
 	word-break: break-word;
 }
+.hyphenWrap {
+	min-width: 0;
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: normal;
+	word-break: normal;
+}
 .breakableToken.letterGroup {
 	display: inline-flex;
 	flex-wrap: wrap;

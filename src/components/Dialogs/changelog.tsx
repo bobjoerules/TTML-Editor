@@ -54,6 +54,43 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.4.0
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								November 30, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>SpotMatch &amp; Songwriter Improvements:</strong>{" "}
+											Added &ldquo;Use Project Name&rdquo; search, improved
+											recording matching and original ID display, and added
+											longest-name songwriter selection with an editable
+											dropdown of alternate names.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Audio &amp; Playback Reliability:</strong> Fixed
+											macOS sleep/wake audio desync and start/stop lag,
+											restored Spacebar play/pause after app switching, and
+											updated Deezer/QQ Music audio sourcing.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Lyrics Viewer &amp; Save Workflow:</strong>{" "}
+											Enabled hyphenated lyric wrapping in SpicyLyrics, counted
+											cloud saves toward saved state, and improved the Untimed
+											Lyrics Detected dialog with counts and line previews.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.3.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

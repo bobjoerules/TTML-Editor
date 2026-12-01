@@ -3,6 +3,7 @@ import {
 	ArrowLeft12Regular,
 	ArrowRight12Regular,
 	ArrowUpRight16Regular,
+	ChevronDown12Regular,
 	ChevronRight16Regular,
 	Delete16Regular,
 	Dismiss12Regular,
@@ -31,6 +32,7 @@ import { useTranslation } from "react-i18next";
 import { resolveGeniusDirectTargetUrl } from "$/components/TitleBar/genius-shortcut";
 import { loadedAudioFileNameAtom } from "$/modules/audio/states/index.ts";
 import { getBetterGeniusCoverArt } from "$/modules/genius/utils/image";
+import { songwriterNameOptionsAtom } from "$/modules/genius/utils/fetchSongwriters";
 import { geniusApiKeyAtom } from "$/modules/settings/states/index.ts";
 import {
 	geniusSearchDialogAtom,
@@ -463,6 +465,7 @@ export const MetadataEditor = () => {
 	}, []);
 
 	const songwriters = getArrayValues("songwriter");
+	const songwriterNameOptions = useAtomValue(songwriterNameOptionsAtom);
 	const artists = getArrayValues("artists");
 	const songTitle = getSingleValue("musicName");
 	const album = getSingleValue("album");
@@ -732,6 +735,40 @@ export const MetadataEditor = () => {
 											{name}
 										</span>
 										<div className={styles.tagBtnGroup}>
+											{(songwriterNameOptions[name]?.length ?? 0) > 1 && (
+												<DropdownMenu.Root>
+													<DropdownMenu.Trigger>
+														<button
+															type="button"
+															className={styles.tagActionBtn}
+															onClick={(e) => e.stopPropagation()}
+															title={t(
+																"metadataDialog.otherWriterNames",
+																"Other name options",
+															)}
+															aria-label={t(
+																"metadataDialog.otherWriterNames",
+																"Other name options",
+															)}
+														>
+															<ChevronDown12Regular />
+														</button>
+													</DropdownMenu.Trigger>
+													<DropdownMenu.Content size="1">
+														{songwriterNameOptions[name].map((opt) => (
+															<DropdownMenu.Item
+																key={opt}
+																onClick={(e) => {
+																	e.stopPropagation();
+																	updateArrayValue("songwriter", i, opt);
+																}}
+															>
+																{opt === name ? `✓ ${opt}` : opt}
+															</DropdownMenu.Item>
+														))}
+													</DropdownMenu.Content>
+												</DropdownMenu.Root>
+											)}
 											<button
 												type="button"
 												className={styles.tagActionBtn}

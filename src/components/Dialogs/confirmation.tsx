@@ -17,8 +17,17 @@ export const ConfirmationDialog = () => {
 		setDialogState({ ...dialogState, open: false });
 	};
 
+	const handleDismiss = () => {
+		setDialogState({ ...dialogState, open: false });
+	};
+
 	return (
-		<Dialog.Root open={dialogState.open} onOpenChange={handleCancel}>
+		<Dialog.Root
+			open={dialogState.open}
+			onOpenChange={(open) => {
+				if (!open) handleDismiss();
+			}}
+		>
 			<Dialog.Content>
 				<Dialog.Title>{dialogState.title}</Dialog.Title>
 				<Dialog.Description>{dialogState.description}</Dialog.Description>

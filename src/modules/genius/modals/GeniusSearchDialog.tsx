@@ -10,7 +10,7 @@ import {
 	Text,
 	TextField,
 } from "@radix-ui/themes";
-import { useAtom } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import { useImmerAtom } from "jotai-immer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,7 +23,10 @@ import { getGeniusKeyGuideUrl } from "$/utils/genius-guide";
 import { openExternal } from "$/utils/openExternal";
 import { GeniusApi, GeniusResolver, isGeniusSongUrl } from "../api/client";
 import type { GeniusSearchHit } from "../types";
-import { fetchGeniusSongwritersBySongId } from "../utils/fetchSongwriters";
+import {
+	fetchGeniusSongwritersWithOptionsBySongId,
+	songwriterNameOptionsAtom,
+} from "../utils/fetchSongwriters";
 import { getBetterGeniusCoverArt } from "../utils/image";
 import styles from "./GeniusSearchDialog.module.css";
 
@@ -203,14 +206,16 @@ export const GeniusSearchDialog = () => {
 		}
 	}, [query, t, geniusApiKey]);
 
+	const setSongwriterNameOptions = useSetAtom(songwriterNameOptionsAtom);
+
 	const handleSelectSong = useCallback(
 		async (hit: GeniusSearchHit) => {
 			setIsFetchingDetails(true);
 			setFetchingSongId(hit.result.id);
 			try {
-				const [songDetailsRes, songwriters] = await Promise.all([
+				const [songDetailsRes, writerResult] = await Promise.all([
 					GeniusApi.getSongById(hit.result.id, geniusApiKey),
-					fetchGeniusSongwritersBySongId(hit.result.id, {
+					fetchGeniusSongwritersWithOptionsBySongId(hit.result.id, {
 						geniusApiKey,
 						findRealNames,
 						onProgress: (_msg, current, total) => {
@@ -229,6 +234,11 @@ export const GeniusSearchDialog = () => {
 					}),
 				]);
 				setProcessingMessage("");
+				const { songwriters, nameOptions } = writerResult;
+
+				if (Object.keys(nameOptions).length > 0) {
+					setSongwriterNameOptions((prev) => ({ ...prev, ...nameOptions }));
+				}
 
 				if (songwriters.length === 0) {
 					toast.info(
