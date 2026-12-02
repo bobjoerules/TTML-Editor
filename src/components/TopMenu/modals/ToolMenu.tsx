@@ -1,4 +1,21 @@
-import { Broom20Regular, Flag20Regular } from "@fluentui/react-icons";
+import {
+	ArrowAutofitWidth20Regular,
+	ArrowDownload20Regular,
+	ArrowSync20Regular,
+	Broom20Regular,
+	CheckboxChecked20Regular,
+	Clock20Regular,
+	Cut20Regular,
+	Flag20Regular,
+	LinkMultiple20Regular,
+	MusicNote220Regular,
+	People20Regular,
+	Person20Regular,
+	PlugConnected20Regular,
+	TextGrammarCheckmark20Regular,
+	TextGrammarWand20Regular,
+	Timer20Regular,
+} from "@fluentui/react-icons";
 import { Button, DropdownMenu, Flex } from "@radix-ui/themes";
 import { isTauri } from "@tauri-apps/api/core";
 import { useAtom, useSetAtom } from "jotai";
@@ -47,17 +64,25 @@ const ToolMenuItems = () => {
 		}
 	};
 
+	const iconStyle: CSSProperties = { width: 15, height: 15, flexShrink: 0 };
+
 	return (
 		<>
 			<DropdownMenu.Item
 				onSelect={menu.onAutoSegment}
 				shortcut={getShortcut(menu.autoSegmentKey)}
 			>
-				{t("topBar.menu.autoSegment", "Auto Segment")}
+				<Flex align="center" gap="2">
+					<Cut20Regular style={iconStyle} />
+					{t("topBar.menu.autoSegment", "Auto Segment")}
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Sub>
 				<DropdownMenu.SubTrigger>
-					{t("topBar.menu.segmentationTools", "Segmentation Tools")}
+					<Flex align="center" gap="2">
+						<TextGrammarWand20Regular style={iconStyle} />
+						{t("topBar.menu.segmentationTools", "Segmentation Tools")}
+					</Flex>
 				</DropdownMenu.SubTrigger>
 				<DropdownMenu.SubContent>
 					<DropdownMenu.Item onSelect={menu.onRubySegment}>
@@ -72,56 +97,81 @@ const ToolMenuItems = () => {
 				</DropdownMenu.SubContent>
 			</DropdownMenu.Sub>
 			<DropdownMenu.Item onSelect={menu.onSyncLineTimestamps}>
-				{t("topBar.menu.syncLineTimestamps", "Sync Line Timestamps")}
+				<Flex align="center" gap="2">
+					<ArrowSync20Regular style={iconStyle} />
+					{t("topBar.menu.syncLineTimestamps", "Sync Line Timestamps")}
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onAutoDuetBySinger}>
-				{t("topBar.menu.autoDuetBySinger", "Auto Duet Based on Singer")}
+				<Flex align="center" gap="2">
+					<People20Regular style={iconStyle} />
+					{t("topBar.menu.autoDuetBySinger", "Auto Duet Based on Singer")}
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item onSelect={menu.onOpenTimeShift}>
-				{t("topBar.menu.timeShift", "Time Shift...")}
+				<Flex align="center" gap="2">
+					<Clock20Regular style={iconStyle} />
+					{t("topBar.menu.timeShift", "Time Shift...")}
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onOpenTimeStretch}>
-				{t("topBar.menu.timeStretch", "Time Stretch...")}
+				<Flex align="center" gap="2">
+					<ArrowAutofitWidth20Regular style={iconStyle} />
+					{t("topBar.menu.timeStretch", "Time Stretch...")}
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item
 				onSelect={menu.onOpenTTMLChecklist}
 				shortcut={getShortcut(menu.ttmlChecklistKey)}
 			>
-				{t("topBar.menu.ttmlChecklist", "TTML Checklist...")}
+				<Flex align="center" gap="2">
+					<CheckboxChecked20Regular style={iconStyle} />
+					{t("topBar.menu.ttmlChecklist", "TTML Checklist...")}
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item
 				onSelect={menu.onOpenTTMLReview}
 				shortcut={getShortcut(menu.ttmlReviewKey)}
 			>
 				<Flex align="center" gap="2">
-					<Flag20Regular style={{ width: 15, height: 15, flexShrink: 0 }} />
+					<Flag20Regular style={iconStyle} />
 					{t("topBar.menu.ttmlReview", "Review TTML...")}
 				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onOpenGrammarCheck}>
-				{t("topBar.menu.grammarCheck", "Grammar and Spelling Check...")}
+				<Flex align="center" gap="2">
+					<TextGrammarCheckmark20Regular style={iconStyle} />
+					{t("topBar.menu.grammarCheck", "Grammar and Spelling Check...")}
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onOpenCensorWords}>
 				<Flex align="center" gap="2">
-					<Broom20Regular
-						style={{ width: 15, height: 15, flexShrink: 0 }}
-					/>
+					<Broom20Regular style={iconStyle} />
 					{t("topBar.menu.censorWords", "Search Bad Words & Clean Version…")}
 				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onOpenStatsAndProfiles}>
-				{t("topBar.menu.statsAndProfiles", "User Profiles & Stats...")}
+				<Flex align="center" gap="2">
+					<Person20Regular style={iconStyle} />
+					{t("topBar.menu.statsAndProfiles", "User Profiles & Stats...")}
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item
 				onSelect={menu.onOpenSpotMatch}
 				shortcut={getShortcut(menu.spotMatchKey)}
 			>
-				{t("topBar.menu.spotMatch", "SpotMatch (Alternate Spotify IDs)...")}
+				<Flex align="center" gap="2">
+					<LinkMultiple20Regular style={iconStyle} />
+					{t("topBar.menu.spotMatch", "SpotMatch (Alternate Spotify IDs)...")}
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onDownloadAudio}>
-				{t("topBar.menu.downloadAudio", "Download Audio...")}
+				<Flex align="center" gap="2">
+					<MusicNote220Regular style={iconStyle} />
+					{t("topBar.menu.downloadAudio", "Download Audio...")}
+				</Flex>
 			</DropdownMenu.Item>
 			{isTauri() && (
 				<DropdownMenu.Item
@@ -138,11 +188,17 @@ const ToolMenuItems = () => {
 						openDownloader(true);
 					}}
 				>
-					{t("topBar.menu.mediaDownloader", "Media Downloader (yt-dlp)...")}
+					<Flex align="center" gap="2">
+						<ArrowDownload20Regular style={iconStyle} />
+						{t("topBar.menu.mediaDownloader", "Media Downloader (yt-dlp)...")}
+					</Flex>
 				</DropdownMenu.Item>
 			)}
 			<DropdownMenu.Item onSelect={menu.onOpenLatencyTest}>
-				{t("settingsDialog.common.latencyTest", "Latency Test...")}
+				<Flex align="center" gap="2">
+					<Timer20Regular style={iconStyle} />
+					{t("settingsDialog.common.latencyTest", "Latency Test...")}
+				</Flex>
 			</DropdownMenu.Item>
 
 			{tools.length > 0 && <DropdownMenu.Separator />}
@@ -151,7 +207,10 @@ const ToolMenuItems = () => {
 					key={tool.metadata.id}
 					onSelect={onRunPluginTool(tool.metadata.id)}
 				>
-					{tool.metadata.name}
+					<Flex align="center" gap="2">
+						<PlugConnected20Regular style={iconStyle} />
+						{tool.metadata.name}
+					</Flex>
 				</DropdownMenu.Item>
 			))}
 		</>

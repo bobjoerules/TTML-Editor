@@ -1,8 +1,16 @@
 import { Button, DropdownMenu, Flex } from "@radix-ui/themes";
 import {
 	Broom20Regular,
+	Clipboard20Regular,
+	ClipboardPaste20Regular,
 	CloudArrowDown20Regular,
 	CloudArrowUp20Regular,
+	DocumentAdd20Regular,
+	FolderOpen20Regular,
+	History20Regular,
+	Save20Regular,
+	Tag20Regular,
+	WindowNew20Regular,
 } from "@fluentui/react-icons";
 import { Toolbar } from "radix-ui";
 import type { CSSProperties } from "react";
@@ -22,82 +30,105 @@ const FileMenuItems = () => {
 	const getShortcut = (key: string[] | undefined) =>
 		key ? formatKeyBindings(key) : undefined;
 
+	const iconStyle: CSSProperties = { width: 15, height: 15, flexShrink: 0 };
+
 	return (
 		<>
 			<DropdownMenu.Item
 				onSelect={menu.onNewFile}
 				shortcut={getShortcut(menu.newFileKey)}
 			>
-				<Trans i18nKey="topBar.menu.newLyric">New lyrics</Trans>
+				<Flex align="center" gap="2">
+					<DocumentAdd20Regular style={iconStyle} />
+					<Trans i18nKey="topBar.menu.newLyric">New lyrics</Trans>
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item
 				onSelect={menu.onNewWindow}
 				shortcut={getShortcut(menu.newWindowKey)}
 			>
-				<Trans i18nKey="topBar.menu.newWindow">New window</Trans>
+				<Flex align="center" gap="2">
+					<WindowNew20Regular style={iconStyle} />
+					<Trans i18nKey="topBar.menu.newWindow">New window</Trans>
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item
 				onSelect={menu.onOpenFile}
 				shortcut={getShortcut(menu.openFileKey)}
 			>
-				<Trans i18nKey="topBar.menu.openLyric">Open lyrics</Trans>
+				<Flex align="center" gap="2">
+					<FolderOpen20Regular style={iconStyle} />
+					<Trans i18nKey="topBar.menu.openLyric">Open lyrics</Trans>
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onOpenFileFromClipboard}>
-				<Trans i18nKey="topBar.menu.openFromClipboard">
-					Open TTML from clipboard
-				</Trans>
+				<Flex align="center" gap="2">
+					<ClipboardPaste20Regular style={iconStyle} />
+					<Trans i18nKey="topBar.menu.openFromClipboard">
+						Open TTML from clipboard
+					</Trans>
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item
 				onSelect={menu.onSaveFile}
 				shortcut={getShortcut(menu.saveFileKey)}
 			>
-				<Trans i18nKey="topBar.menu.saveLyric">Save lyrics</Trans>
+				<Flex align="center" gap="2">
+					<Save20Regular style={iconStyle} />
+					<Trans i18nKey="topBar.menu.saveLyric">Save lyrics</Trans>
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onSaveCleanFile}>
 				<Flex align="center" gap="2">
-					<Broom20Regular
-						style={{ width: 15, height: 15, flexShrink: 0 }}
-					/>
+					<Broom20Regular style={iconStyle} />
 					<Trans i18nKey="topBar.menu.saveCleanLyric">Save clean version…</Trans>
 				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item onSelect={menu.onOpenFromCloud}>
 				<Flex align="center" gap="2">
-					<CloudArrowDown20Regular
-						style={{ width: 15, height: 15, flexShrink: 0 }}
-					/>
+					<CloudArrowDown20Regular style={iconStyle} />
 					<Trans i18nKey="topBar.menu.openFromCloud">Open from Cloud...</Trans>
 				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onSaveToCloud}>
 				<Flex align="center" gap="2">
-					<CloudArrowUp20Regular
-						style={{ width: 15, height: 15, flexShrink: 0 }}
-					/>
+					<CloudArrowUp20Regular style={iconStyle} />
 					<Trans i18nKey="topBar.menu.saveToCloud">Save to Cloud...</Trans>
 				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item onSelect={menu.onOpenHistoryRestore}>
-				<Trans i18nKey="topBar.menu.restoreFromHistory">
-					Auto-Saves…
-				</Trans>
+				<Flex align="center" gap="2">
+					<History20Regular style={iconStyle} />
+					<Trans i18nKey="topBar.menu.restoreFromHistory">
+						Auto-Saves…
+					</Trans>
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item onSelect={menu.onSaveFileToClipboard}>
-				<Trans i18nKey="topBar.menu.saveLyricToClipboard">
-					Save TTML to clipboard
-				</Trans>
+				<Flex align="center" gap="2">
+					<Clipboard20Regular style={iconStyle} />
+					<Trans i18nKey="topBar.menu.saveLyricToClipboard">
+						Save TTML to clipboard
+					</Trans>
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onSaveCleanFileToClipboard}>
-				<Trans i18nKey="topBar.menu.saveCleanLyricToClipboard">
-					Save clean TTML to clipboard
-				</Trans>
+				<Flex align="center" gap="2">
+					<Broom20Regular style={iconStyle} />
+					<Trans i18nKey="topBar.menu.saveCleanLyricToClipboard">
+						Save clean TTML to clipboard
+					</Trans>
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item onSelect={menu.onOpenMetadataEditor}>
-				<Trans i18nKey="metadataDialog.title">Metadata Editor</Trans>
+				<Flex align="center" gap="2">
+					<Tag20Regular style={iconStyle} />
+					<Trans i18nKey="metadataDialog.title">Metadata Editor</Trans>
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
 			<ImportExportLyric />

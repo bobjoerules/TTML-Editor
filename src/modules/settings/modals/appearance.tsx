@@ -115,6 +115,68 @@ import { UIScaleSetting } from "./UIScaleSetting";
 
 const BUILTIN_PRESETS: AppearancePreset[] = [
 	{
+		id: "builtin-default",
+		name: "Default",
+		settings: {
+			accentColor: "gray",
+			useCustomAccent: false,
+			backgroundMode: "none",
+			selectedGradient: "sunset",
+			useCustomGradient: false,
+			legacyDarkTheme: true,
+			glassBlur: 20,
+			vTitlebarBg: "",
+			vSidebarBg: "",
+			vSidebarActive: "",
+			vMenuHover: "",
+			vEditorBg: "",
+			vAudioBarBg: "",
+			vDialogBg: "",
+			vDialogBorder: "",
+			vActiveLine: "",
+			vLineHover: "",
+			vSelection: "",
+			advPrimaryText: "#ffffff",
+			advSecondaryText: "rgba(255, 255, 255, 0.6)",
+			advWaveformColor: "",
+			advWaveformProgress: "",
+			vRomanColor: "",
+			vTransColor: "",
+			vGeniusHeaderColor: "",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Dark,
+		},
+		lightSettings: {
+			accentColor: "gray",
+			useCustomAccent: false,
+			backgroundMode: "none",
+			selectedGradient: "sunset",
+			useCustomGradient: false,
+			legacyDarkTheme: false,
+			glassBlur: 20,
+			vTitlebarBg: "",
+			vSidebarBg: "",
+			vSidebarActive: "",
+			vMenuHover: "",
+			vEditorBg: "",
+			vAudioBarBg: "",
+			vDialogBg: "",
+			vDialogBorder: "",
+			vActiveLine: "",
+			vLineHover: "",
+			vSelection: "",
+			advPrimaryText: "",
+			advSecondaryText: "",
+			advWaveformColor: "",
+			advWaveformProgress: "",
+			vRomanColor: "",
+			vTransColor: "",
+			vGeniusHeaderColor: "",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Light,
+		},
+	},
+	{
 		id: "builtin-apple",
 		name: "Apple",
 		settings: {
@@ -714,6 +776,425 @@ const BUILTIN_PRESETS: AppearancePreset[] = [
 			darkMode: DarkMode.Light,
 		},
 	},
+	{
+		id: "builtin-spotify",
+		name: "Spotify Midnight",
+		settings: {
+			accentColor: "green",
+			useCustomAccent: true,
+			customAccentColor: "#1db954",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: true,
+			glassBlur: 20,
+			vTitlebarBg: "#0a0a0a",
+			vSidebarBg: "#121212",
+			vSidebarActive: "rgba(29, 185, 84, 0.18)",
+			vMenuHover: "rgba(255, 255, 255, 0.07)",
+			vEditorBg: "#121212",
+			vAudioBarBg: "#181818",
+			vDialogBg: "#1e1e1e",
+			vDialogBorder: "rgba(255, 255, 255, 0.1)",
+			vActiveLine: "rgba(29, 185, 84, 0.14)",
+			vLineHover: "rgba(255, 255, 255, 0.05)",
+			vSelection: "rgba(29, 185, 84, 0.25)",
+			advPrimaryText: "#ffffff",
+			advSecondaryText: "#b3b3b3",
+			advWaveformColor: "#3e3e3e",
+			advWaveformProgress: "#1db954",
+			vGeniusHeaderColor: "#1ed760",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Dark,
+		},
+		lightSettings: {
+			accentColor: "green",
+			useCustomAccent: true,
+			customAccentColor: "#16a34a",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: false,
+			glassBlur: 18,
+			vTitlebarBg: "#f2f5f3",
+			vSidebarBg: "#e9f0ec",
+			vSidebarActive: "rgba(22, 163, 74, 0.14)",
+			vMenuHover: "rgba(22, 163, 74, 0.08)",
+			vEditorBg: "#fbfdfb",
+			vAudioBarBg: "#f2f5f3",
+			vDialogBg: "#ffffff",
+			vDialogBorder: "rgba(22, 163, 74, 0.16)",
+			vActiveLine: "rgba(22, 163, 74, 0.12)",
+			vLineHover: "rgba(22, 163, 74, 0.05)",
+			vSelection: "rgba(22, 163, 74, 0.2)",
+			advPrimaryText: "#14261c",
+			advSecondaryText: "#4b6b58",
+			advWaveformColor: "#cce3d4",
+			advWaveformProgress: "#16a34a",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Light,
+		},
+	},
+	{
+		id: "builtin-tokyo-night",
+		name: "Tokyo Night",
+		settings: {
+			accentColor: "indigo",
+			useCustomAccent: true,
+			customAccentColor: "#7aa2f7",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: true,
+			glassBlur: 20,
+			vTitlebarBg: "#16161e",
+			vSidebarBg: "#1a1b26",
+			vSidebarActive: "rgba(122, 162, 247, 0.18)",
+			vMenuHover: "rgba(122, 162, 247, 0.1)",
+			vEditorBg: "#1a1b26",
+			vAudioBarBg: "#16161e",
+			vDialogBg: "#24283b",
+			vDialogBorder: "rgba(122, 162, 247, 0.22)",
+			vActiveLine: "rgba(122, 162, 247, 0.14)",
+			vLineHover: "rgba(122, 162, 247, 0.06)",
+			vSelection: "rgba(122, 162, 247, 0.25)",
+			advPrimaryText: "#c0caf5",
+			advSecondaryText: "#7982a9",
+			advWaveformColor: "#414868",
+			advWaveformProgress: "#7aa2f7",
+			vRomanColor: "#9ece6a",
+			vTransColor: "#bb9af7",
+			vGeniusHeaderColor: "#7dcfff",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Dark,
+		},
+		lightSettings: {
+			accentColor: "indigo",
+			useCustomAccent: true,
+			customAccentColor: "#34548a",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: false,
+			glassBlur: 18,
+			vTitlebarBg: "#d5d6db",
+			vSidebarBg: "#e1e2e7",
+			vSidebarActive: "rgba(52, 84, 138, 0.14)",
+			vMenuHover: "rgba(52, 84, 138, 0.08)",
+			vEditorBg: "#ebeef5",
+			vAudioBarBg: "#d5d6db",
+			vDialogBg: "#f5f6fa",
+			vDialogBorder: "rgba(52, 84, 138, 0.16)",
+			vActiveLine: "rgba(52, 84, 138, 0.12)",
+			vLineHover: "rgba(52, 84, 138, 0.05)",
+			vSelection: "rgba(52, 84, 138, 0.2)",
+			advPrimaryText: "#343b58",
+			advSecondaryText: "#565a6e",
+			advWaveformColor: "#c2c6d4",
+			advWaveformProgress: "#34548a",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Light,
+		},
+	},
+	{
+		id: "builtin-rose-pine",
+		name: "Rosé Pine",
+		settings: {
+			accentColor: "crimson",
+			useCustomAccent: true,
+			customAccentColor: "#ebbcba",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: true,
+			glassBlur: 20,
+			vTitlebarBg: "#191724",
+			vSidebarBg: "#1f1d2e",
+			vSidebarActive: "rgba(235, 188, 186, 0.16)",
+			vMenuHover: "rgba(235, 188, 186, 0.08)",
+			vEditorBg: "#191724",
+			vAudioBarBg: "#1f1d2e",
+			vDialogBg: "#26233a",
+			vDialogBorder: "rgba(235, 188, 186, 0.2)",
+			vActiveLine: "rgba(235, 188, 186, 0.14)",
+			vLineHover: "rgba(235, 188, 186, 0.06)",
+			vSelection: "rgba(235, 188, 186, 0.24)",
+			advPrimaryText: "#e0def4",
+			advSecondaryText: "#908caa",
+			advWaveformColor: "#403d52",
+			advWaveformProgress: "#ebbcba",
+			vRomanColor: "#9ccfd8",
+			vTransColor: "#c4a7e7",
+			vGeniusHeaderColor: "#f6c177",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Dark,
+		},
+		lightSettings: {
+			accentColor: "crimson",
+			useCustomAccent: true,
+			customAccentColor: "#d7827e",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: false,
+			glassBlur: 18,
+			vTitlebarBg: "#f2e9e1",
+			vSidebarBg: "#fffaf3",
+			vSidebarActive: "rgba(215, 130, 126, 0.16)",
+			vMenuHover: "rgba(215, 130, 126, 0.08)",
+			vEditorBg: "#faf4ed",
+			vAudioBarBg: "#f2e9e1",
+			vDialogBg: "#fffaf3",
+			vDialogBorder: "rgba(215, 130, 126, 0.18)",
+			vActiveLine: "rgba(215, 130, 126, 0.12)",
+			vLineHover: "rgba(215, 130, 126, 0.05)",
+			vSelection: "rgba(215, 130, 126, 0.22)",
+			advPrimaryText: "#575279",
+			advSecondaryText: "#797593",
+			advWaveformColor: "#dfdad9",
+			advWaveformProgress: "#d7827e",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Light,
+		},
+	},
+	{
+		id: "builtin-gruvbox",
+		name: "Gruvbox Warm",
+		settings: {
+			accentColor: "orange",
+			useCustomAccent: true,
+			customAccentColor: "#fabd2f",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: true,
+			glassBlur: 20,
+			vTitlebarBg: "#1d2021",
+			vSidebarBg: "#282828",
+			vSidebarActive: "rgba(250, 189, 47, 0.16)",
+			vMenuHover: "rgba(250, 189, 47, 0.08)",
+			vEditorBg: "#282828",
+			vAudioBarBg: "#1d2021",
+			vDialogBg: "#32302f",
+			vDialogBorder: "rgba(250, 189, 47, 0.22)",
+			vActiveLine: "rgba(250, 189, 47, 0.14)",
+			vLineHover: "rgba(250, 189, 47, 0.06)",
+			vSelection: "rgba(250, 189, 47, 0.24)",
+			advPrimaryText: "#ebdbb2",
+			advSecondaryText: "#a89984",
+			advWaveformColor: "#504945",
+			advWaveformProgress: "#fabd2f",
+			vRomanColor: "#b8bb26",
+			vTransColor: "#8ec07c",
+			vGeniusHeaderColor: "#fe8019",
+			vGlobalRadius: 10,
+			darkMode: DarkMode.Dark,
+		},
+		lightSettings: {
+			accentColor: "orange",
+			useCustomAccent: true,
+			customAccentColor: "#d65d0e",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: false,
+			glassBlur: 18,
+			vTitlebarBg: "#ebdbb2",
+			vSidebarBg: "#f2e5bc",
+			vSidebarActive: "rgba(214, 93, 14, 0.14)",
+			vMenuHover: "rgba(214, 93, 14, 0.08)",
+			vEditorBg: "#fbf1c7",
+			vAudioBarBg: "#ebdbb2",
+			vDialogBg: "#f9f5d7",
+			vDialogBorder: "rgba(214, 93, 14, 0.18)",
+			vActiveLine: "rgba(214, 93, 14, 0.12)",
+			vLineHover: "rgba(214, 93, 14, 0.05)",
+			vSelection: "rgba(214, 93, 14, 0.2)",
+			advPrimaryText: "#3c3836",
+			advSecondaryText: "#7c6f64",
+			advWaveformColor: "#d5c4a1",
+			advWaveformProgress: "#d65d0e",
+			vGlobalRadius: 10,
+			darkMode: DarkMode.Light,
+		},
+	},
+	{
+		id: "builtin-sakura",
+		name: "Sakura Blossom",
+		settings: {
+			accentColor: "pink",
+			useCustomAccent: true,
+			customAccentColor: "#f472b6",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: true,
+			glassBlur: 22,
+			vTitlebarBg: "#1a1217",
+			vSidebarBg: "#241920",
+			vSidebarActive: "rgba(244, 114, 182, 0.18)",
+			vMenuHover: "rgba(244, 114, 182, 0.09)",
+			vEditorBg: "#171015",
+			vAudioBarBg: "#1f151b",
+			vDialogBg: "#2a1d25",
+			vDialogBorder: "rgba(244, 114, 182, 0.24)",
+			vActiveLine: "rgba(244, 114, 182, 0.14)",
+			vLineHover: "rgba(244, 114, 182, 0.06)",
+			vSelection: "rgba(244, 114, 182, 0.25)",
+			advPrimaryText: "#fdf2f8",
+			advSecondaryText: "#f9a8d4",
+			advWaveformColor: "#502840",
+			advWaveformProgress: "#f472b6",
+			vGeniusHeaderColor: "#f472b6",
+			vGlobalRadius: 14,
+			darkMode: DarkMode.Dark,
+		},
+		lightSettings: {
+			accentColor: "pink",
+			useCustomAccent: true,
+			customAccentColor: "#db2777",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: false,
+			glassBlur: 18,
+			vTitlebarBg: "#fce7f3",
+			vSidebarBg: "#fdf2f8",
+			vSidebarActive: "rgba(219, 39, 119, 0.14)",
+			vMenuHover: "rgba(219, 39, 119, 0.08)",
+			vEditorBg: "#fff8fb",
+			vAudioBarBg: "#fce7f3",
+			vDialogBg: "#ffffff",
+			vDialogBorder: "rgba(219, 39, 119, 0.16)",
+			vActiveLine: "rgba(219, 39, 119, 0.11)",
+			vLineHover: "rgba(219, 39, 119, 0.05)",
+			vSelection: "rgba(219, 39, 119, 0.2)",
+			advPrimaryText: "#500724",
+			advSecondaryText: "#9d174d",
+			advWaveformColor: "#fbcfe8",
+			advWaveformProgress: "#db2777",
+			vGlobalRadius: 14,
+			darkMode: DarkMode.Light,
+		},
+	},
+	{
+		id: "builtin-oceanic",
+		name: "Oceanic Teal",
+		settings: {
+			accentColor: "teal",
+			useCustomAccent: true,
+			customAccentColor: "#2dd4bf",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: true,
+			glassBlur: 20,
+			vTitlebarBg: "#0a171f",
+			vSidebarBg: "#0f202a",
+			vSidebarActive: "rgba(45, 212, 191, 0.18)",
+			vMenuHover: "rgba(45, 212, 191, 0.09)",
+			vEditorBg: "#08131a",
+			vAudioBarBg: "#0d1b24",
+			vDialogBg: "#122633",
+			vDialogBorder: "rgba(45, 212, 191, 0.22)",
+			vActiveLine: "rgba(45, 212, 191, 0.14)",
+			vLineHover: "rgba(45, 212, 191, 0.06)",
+			vSelection: "rgba(45, 212, 191, 0.24)",
+			advPrimaryText: "#f0fdfa",
+			advSecondaryText: "#99f6e4",
+			advWaveformColor: "#164e63",
+			advWaveformProgress: "#2dd4bf",
+			vGeniusHeaderColor: "#38bdf8",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Dark,
+		},
+		lightSettings: {
+			accentColor: "teal",
+			useCustomAccent: true,
+			customAccentColor: "#0d9488",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: false,
+			glassBlur: 18,
+			vTitlebarBg: "#ccfbf1",
+			vSidebarBg: "#e6fffa",
+			vSidebarActive: "rgba(13, 148, 136, 0.14)",
+			vMenuHover: "rgba(13, 148, 136, 0.08)",
+			vEditorBg: "#f5fffe",
+			vAudioBarBg: "#ccfbf1",
+			vDialogBg: "#ffffff",
+			vDialogBorder: "rgba(13, 148, 136, 0.16)",
+			vActiveLine: "rgba(13, 148, 136, 0.11)",
+			vLineHover: "rgba(13, 148, 136, 0.05)",
+			vSelection: "rgba(13, 148, 136, 0.2)",
+			advPrimaryText: "#134e4a",
+			advSecondaryText: "#115e59",
+			advWaveformColor: "#99f6e4",
+			advWaveformProgress: "#0d9488",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Light,
+		},
+	},
+	{
+		id: "builtin-youtube",
+		name: "YouTube",
+		settings: {
+			accentColor: "red",
+			useCustomAccent: true,
+			customAccentColor: "#ff0033",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: true,
+			glassBlur: 20,
+			vTitlebarBg: "#0f0f0f",
+			vSidebarBg: "#0f0f0f",
+			vSidebarActive: "rgba(255, 255, 255, 0.1)",
+			vMenuHover: "rgba(255, 255, 255, 0.08)",
+			vEditorBg: "#0f0f0f",
+			vAudioBarBg: "#181818",
+			vDialogBg: "#212121",
+			vDialogBorder: "rgba(255, 255, 255, 0.12)",
+			vActiveLine: "rgba(255, 0, 51, 0.14)",
+			vLineHover: "rgba(255, 255, 255, 0.05)",
+			vSelection: "rgba(255, 0, 51, 0.24)",
+			advPrimaryText: "#f1f1f1",
+			advSecondaryText: "#aaaaaa",
+			advWaveformColor: "#3f3f3f",
+			advWaveformProgress: "#ff0033",
+			vGeniusHeaderColor: "#ff4e45",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Dark,
+		},
+		lightSettings: {
+			accentColor: "red",
+			useCustomAccent: true,
+			customAccentColor: "#cc0000",
+			backgroundMode: "none",
+			selectedGradient: "none",
+			useCustomGradient: false,
+			legacyDarkTheme: false,
+			glassBlur: 18,
+			vTitlebarBg: "#ffffff",
+			vSidebarBg: "#ffffff",
+			vSidebarActive: "rgba(0, 0, 0, 0.06)",
+			vMenuHover: "rgba(0, 0, 0, 0.04)",
+			vEditorBg: "#f9f9f9",
+			vAudioBarBg: "#ffffff",
+			vDialogBg: "#ffffff",
+			vDialogBorder: "rgba(0, 0, 0, 0.1)",
+			vActiveLine: "rgba(255, 0, 51, 0.08)",
+			vLineHover: "rgba(0, 0, 0, 0.03)",
+			vSelection: "rgba(255, 0, 51, 0.15)",
+			advPrimaryText: "#0f0f0f",
+			advSecondaryText: "#606060",
+			advWaveformColor: "#d9d9d9",
+			advWaveformProgress: "#ff0033",
+			vGlobalRadius: 12,
+			darkMode: DarkMode.Light,
+		},
+	},
 ];
 
 const SURFACE_TINTS = [
@@ -1151,104 +1632,86 @@ export const SettingsAppearanceTab = () => {
 									!isDarkTheme && p.lightSettings
 										? p.lightSettings
 										: p.settings;
+								const accentCss = s.useCustomAccent
+									? s.customAccentColor || "#e5484d"
+									: s.accentColor
+										? `var(--${s.accentColor}-9, #e5484d)`
+										: "var(--accent-9)";
+								const gradientObj =
+									s.backgroundMode === "gradient" && s.selectedGradient
+										? backgroundGradients.find(
+												(g) => g.id === s.selectedGradient,
+											)
+										: undefined;
+								const isClear =
+									s.vEditorBg === "transparent" || s.vTitlebarBg === "transparent";
+								const bgStyle: React.CSSProperties = gradientObj
+									? {
+											backgroundColor: s.vEditorBg || "#121212",
+											backgroundImage: gradientObj.css,
+										}
+									: isClear
+										? {
+												backgroundColor: isDarkTheme
+													? "rgba(255, 255, 255, 0.06)"
+													: "rgba(0, 0, 0, 0.04)",
+												backgroundImage: isDarkTheme
+													? "linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.02) 100%)"
+													: "linear-gradient(135deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.01) 100%)",
+												backdropFilter: "blur(10px)",
+											}
+										: {
+												backgroundColor: isDarkTheme ? "#161618" : "#f4f5f7",
+												backgroundImage: `linear-gradient(135deg, ${
+													s.vEditorBg || (isDarkTheme ? "#161618" : "#ffffff")
+												} 0%, ${
+													s.vTitlebarBg || (isDarkTheme ? "#222228" : "#e9eaee")
+												} 100%)`,
+											};
+								const textColor =
+									s.advPrimaryText || (isDarkTheme ? "#ffffff" : "#111111");
 								return (
-									<Card
+									<button
 										key={p.id}
-										size="1"
+										type="button"
 										style={{
 											cursor: "pointer",
+											width: "100%",
+											textAlign: "left",
+											borderRadius: "var(--radius-3)",
+											...bgStyle,
+											color: textColor,
 											border: isActive
-												? "2px solid var(--accent-9)"
-												: "1px solid var(--gray-a4)",
-											backgroundColor: isActive
-												? "var(--accent-2)"
-												: "var(--gray-a2)",
+												? `2px solid ${accentCss}`
+												: `1px solid ${s.vDialogBorder || "var(--gray-a5)"}`,
+											boxShadow: isActive
+												? `0 0 0 1px ${accentCss}`
+												: `inset 4px 0 0 ${accentCss}`,
 											transition: "all 0.15s ease",
-											padding: "8px 10px",
+											padding: "10px 12px",
 										}}
 										onClick={() => handleLoadPreset(p)}
 									>
-										<Flex direction="column" gap="2">
-											<Flex align="center" justify="between">
-												<Text
-													size="2"
-													weight="bold"
-													style={{
-														overflow: "hidden",
-														textOverflow: "ellipsis",
-														whiteSpace: "nowrap",
-													}}
-												>
-													{p.name}
-												</Text>
-												{isActive && (
-													<Badge size="1" color="green" variant="solid">
-														Active
-													</Badge>
-												)}
-											</Flex>
-											{/* Theme Color Palette Preview */}
-											<Flex align="center" gap="1">
-												<Box
-													style={{
-														width: "14px",
-														height: "14px",
-														borderRadius: "50%",
-														backgroundColor: s.vTitlebarBg || "#1f1f1f",
-														backgroundImage:
-															s.vTitlebarBg === "transparent"
-																? "linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.2) 75%), linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.2) 75%)"
-																: undefined,
-														backgroundSize: "6px 6px",
-														backgroundPosition: "0 0, 3px 3px",
-														border: "1px solid rgba(255,255,255,0.2)",
-													}}
-													title="Titlebar"
-												/>
-												<Box
-													style={{
-														width: "14px",
-														height: "14px",
-														borderRadius: "50%",
-														backgroundColor: s.vEditorBg || "#121212",
-														backgroundImage:
-															s.vEditorBg === "transparent"
-																? "linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.2) 75%), linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.2) 75%)"
-																: undefined,
-														backgroundSize: "6px 6px",
-														backgroundPosition: "0 0, 3px 3px",
-														border: "1px solid rgba(255,255,255,0.2)",
-													}}
-													title="Editor"
-												/>
-												<Box
-													style={{
-														width: "14px",
-														height: "14px",
-														borderRadius: "50%",
-														backgroundColor: s.advPrimaryText || "#fff",
-														border: "1px solid rgba(255,255,255,0.2)",
-													}}
-													title="Text"
-												/>
-												<Box
-													style={{
-														width: "14px",
-														height: "14px",
-														borderRadius: "50%",
-														backgroundColor: s.useCustomAccent
-															? s.customAccentColor || "#e5484d"
-															: s.accentColor
-																? `var(--${s.accentColor}-9, #e5484d)`
-																: "var(--accent-9)",
-														border: "1px solid rgba(255,255,255,0.2)",
-														marginLeft: "auto",
-													}}
-													title="Accent"
-												/>
-											</Flex>
+										<Flex align="center" justify="between" gap="2">
+											<Text
+												size="2"
+												weight="bold"
+												style={{
+													color: textColor,
+													overflow: "hidden",
+													textOverflow: "ellipsis",
+													whiteSpace: "nowrap",
+												}}
+											>
+												{p.name}
+											</Text>
+											{isActive && (
+												<Badge size="1" color="green" variant="solid">
+													Active
+												</Badge>
+											)}
 										</Flex>
-									</Card>
+									</button>
 								);
 							})}
 						</Grid>
@@ -2453,7 +2916,8 @@ export const SettingsAppearanceTab = () => {
 									variant="soft"
 									color="red"
 									onClick={() => {
-										setAccentColor("red");
+										setDarkMode(DarkMode.Dark);
+										setAccentColor("gray");
 										setUseCustomAccent(false);
 										setCustomAccentColor("#e5484d");
 										setBackgroundMode("none");
@@ -2465,13 +2929,13 @@ export const SettingsAppearanceTab = () => {
 										setCustomGradientCenter([50, 50]);
 										setCustomGradientAngle(45);
 										setCustomGradientSize(1);
-										setGlassBlur(24);
-										setLegacyDarkTheme(false);
+										setGlassBlur(20);
+										setLegacyDarkTheme(true);
 
 										setAdvWaveformColor("");
 										setAdvWaveformProgress("");
-										setAdvPrimaryText("");
-										setAdvSecondaryText("");
+										setAdvPrimaryText("#ffffff");
+										setAdvSecondaryText("rgba(255, 255, 255, 0.6)");
 										setVTitlebarBg("");
 										setVSidebarBg("");
 										setVSidebarActive("");
@@ -2482,10 +2946,12 @@ export const SettingsAppearanceTab = () => {
 										setVSelection("");
 										setVChipRadius(8);
 										setVChipGap(8);
-										setVChipPaddingV(4);
-										setVChipPaddingH(12);
+										setVChipPaddingV(2);
+										setVChipPaddingH(8);
+										setLegacySpaceLabels(false);
 										setVRomanColor("");
 										setVTransColor("");
+										setVGeniusHeaderColor("");
 										setVAudioBarBg("");
 										setVAudioBarText("");
 										setVScrollbar("");
@@ -2502,6 +2968,8 @@ export const SettingsAppearanceTab = () => {
 											"audio-controls",
 										]);
 										setVRibbonPos("top");
+										setActivePresetId("");
+										setLastLoaded(null);
 									}}
 								>
 									<History24Regular />

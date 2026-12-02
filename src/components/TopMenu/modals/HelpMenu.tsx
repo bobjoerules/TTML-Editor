@@ -1,4 +1,12 @@
-import { Button, DropdownMenu } from "@radix-ui/themes";
+import {
+	BookOpen20Regular,
+	Code20Regular,
+	DocumentBulletList20Regular,
+	Globe20Regular,
+	Laptop20Regular,
+	Sparkle20Regular,
+} from "@fluentui/react-icons";
+import { Button, DropdownMenu, Flex } from "@radix-ui/themes";
 import { useSetAtom } from "jotai";
 import { Toolbar } from "radix-ui";
 import type { CSSProperties } from "react";
@@ -34,6 +42,8 @@ const HelpMenuItems = () => {
 	const setGuideStep = useSetAtom(guideStepAtom);
 	const setGuideExported = useSetAtom(guideExportedAtom);
 
+	const iconStyle: CSSProperties = { width: 15, height: 15, flexShrink: 0 };
+
 	return (
 		<>
 			<DropdownMenu.Item
@@ -44,11 +54,22 @@ const HelpMenuItems = () => {
 					setGuidePanelOpen(true);
 				}}
 			>
-				{t("beginnerGuide.menu", "Start Guide")}
+				<Flex align="center" gap="2">
+					<BookOpen20Regular style={iconStyle} />
+					{t("beginnerGuide.menu", "Start Guide")}
+				</Flex>
 			</DropdownMenu.Item>
-			<DropdownMenu.Item onSelect={menu.onOpenGitHub}>GitHub</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={menu.onOpenGitHub}>
+				<Flex align="center" gap="2">
+					<Code20Regular style={iconStyle} />
+					GitHub
+				</Flex>
+			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={menu.onOpenWiki}>
-				{t("topBar.menu.helpDoc", "SpicyLyrics Guides")}
+				<Flex align="center" gap="2">
+					<Globe20Regular style={iconStyle} />
+					{t("topBar.menu.helpDoc", "SpicyLyrics Guides")}
+				</Flex>
 			</DropdownMenu.Item>
 			{isWebsite && (
 				<DropdownMenu.Item
@@ -60,15 +81,24 @@ const HelpMenuItems = () => {
 						)
 					}
 				>
-					{t("topBar.menu.downloadApp", "Download Desktop App")}
+					<Flex align="center" gap="2">
+						<Laptop20Regular style={iconStyle} />
+						{t("topBar.menu.downloadApp", "Download Desktop App")}
+					</Flex>
 				</DropdownMenu.Item>
 			)}
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item onSelect={() => setWhatsNewOpen(true)}>
-				What's New
+				<Flex align="center" gap="2">
+					<Sparkle20Regular style={iconStyle} />
+					What's New
+				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={() => setChangelogOpen(true)}>
-				Changelog & Updates
+				<Flex align="center" gap="2">
+					<DocumentBulletList20Regular style={iconStyle} />
+					Changelog & Updates
+				</Flex>
 			</DropdownMenu.Item>
 		</>
 	);

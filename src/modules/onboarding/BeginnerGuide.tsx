@@ -1,4 +1,8 @@
-import { BookOpen20Regular, DismissRegular } from "@fluentui/react-icons";
+import {
+	BookOpen20Regular,
+	DismissRegular,
+	PanelRightContract16Regular,
+} from "@fluentui/react-icons";
 import {
 	Box,
 	Button,
@@ -25,6 +29,11 @@ import { useFileOpener } from "$/hooks/useFileOpener";
 import { openExternal } from "$/utils/openExternal";
 import { audioEngine } from "$/modules/audio/audio-engine";
 import { currentDurationAtom } from "$/modules/audio/states";
+import {
+	downloaderInitialQueryAtom,
+	downloaderOpenAtom,
+} from "$/modules/downloader/states";
+import { identifyProject } from "$/modules/project/logic/project-info";
 import exportTTMLText from "$/modules/project/logic/ttml-writer";
 import {
 	allowConsecutiveBackgroundLinesAtom,
@@ -32,14 +41,15 @@ import {
 	lyricTextNormalizationOptionsAtom,
 } from "$/modules/settings/states";
 import {
+	appleTtmlImportDialogAtom,
 	geniusImportLyricsDialogAtom,
 	importFromLRCLIBDialogAtom,
 	importFromTextDialogAtom,
+	jooxImportLyricsDialogAtom,
 	lyricallyImportLyricsDialogAtom,
 	metadataEditorDialogAtom,
 	settingsDialogAtom,
 	settingsTabAtom,
-	ttmlChecklistDialogAtom,
 } from "$/states/dialogs";
 import {
 	lyricLinesAtom,
@@ -80,13 +90,13 @@ const GUIDE_DOCS: Record<string, string> = {
 const DEFAULT_GUIDE_URL = "https://guides.spicylyrics.org/s/ttml";
 
 const GUIDE_COPY = {
-	audio: {
-		title: "Import the song",
-		text: "Choose the exact recording you are making lyrics for. The guide will continue once the audio finishes loading.",
-	},
 	lyrics: {
 		title: "Import the lyrics",
-		text: "Choose a lyrics source below. Review the result in its import window and confirm the import.",
+		text: "Choose a lyrics source below (Genius, Lyrically, LRCLIB, Apple TTML, JOOX, or Plain text). You can also enable automatic audio download during lyric import in Settings.",
+	},
+	audio: {
+		title: "Download or load the song",
+		text: "Download the recording directly in the app (auto-filled from your imported lyrics) or choose a local audio file. The guide continues once audio finishes loading.",
 	},
 	review: {
 		title: "Check lyrics and line types",
@@ -94,15 +104,15 @@ const GUIDE_COPY = {
 	},
 	sync: {
 		title: "Sync every word",
-		text: "Enter Time mode, select the first word, press Space, then use F to start, G between words, and H at pauses or line endings. Every word must receive a valid time.",
+		text: "Enter Time mode, select the first word, press Space, then use F to start, G between words, and H at pauses or line endings. You can also pop out the SpicyLyrics preview into a separate window for a second monitor.",
 	},
 	songwriters: {
 		title: "Add songwriters",
-		text: "Open metadata and use Fetch Songwriters from Genius, or add one Songwriter value per real name. The guide detects when at least one is saved.",
+		text: "Open metadata and use Fetch Songwriters from Genius (automatically picks the fullest name with a dropdown of alternate spellings), or add one Songwriter value per real name.",
 	},
 	export: {
-		title: "Export the TTML",
-		text: "Open the checklist and resolve anything relevant. Then save the TTML; this step completes only after a file is actually written.",
+		title: "Export or save to Cloud",
+		text: "Save your TTML locally (or Save to Cloud, which also marks your project as saved).",
 	},
 	test: {
 		title: "Test locally",
@@ -138,8 +148,11 @@ export const BeginnerGuide = () => {
 	const setImportGenius = useSetAtom(geniusImportLyricsDialogAtom);
 	const setImportLrclib = useSetAtom(importFromLRCLIBDialogAtom);
 	const setImportLyrically = useSetAtom(lyricallyImportLyricsDialogAtom);
+	const setImportAppleTtml = useSetAtom(appleTtmlImportDialogAtom);
+	const setImportJoox = useSetAtom(jooxImportLyricsDialogAtom);
+	const setDownloaderOpen = useSetAtom(downloaderOpenAtom);
+	const setDownloaderInitialQuery = useSetAtom(downloaderInitialQueryAtom);
 	const setMetadata = useSetAtom(metadataEditorDialogAtom);
-	const setChecklist = useSetAtom(ttmlChecklistDialogAtom);
 	const setToolMode = useSetAtom(toolModeAtom);
 	const setSettingsOpen = useSetAtom(settingsDialogAtom);
 	const setSettingsTab = useSetAtom(settingsTabAtom);
@@ -215,6 +228,29 @@ export const BeginnerGuide = () => {
 		return false;
 	}, [duration, exported, lyrics, step]);
 
+	const prevStepRef = useRef(step);
+	const prevCompleteRef = useRef(stepComplete);
+	useEffect(() => {
+		if (prevStepRef.current !== step) {
+			prevStepRef.current = step;
+			prevCompleteRef.current = stepComplete;
+			return;
+		}
+		const becameComplete = !prevCompleteRef.current && stepComplete;
+		prevCompleteRef.current = stepComplete;
+		if (!panelOpen || !becameComplete || step >= GUIDE_STEP_IDS.length - 1) {
+			return;
+		}
+		const timer = setTimeout(() => {
+			setStep((current) =>
+				current === step && current < GUIDE_STEP_IDS.length - 1
+					? current + 1
+					: current,
+			);
+		}, 450);
+		return () => clearTimeout(timer);
+	}, [panelOpen, setStep, step, stepComplete]);
+
 	const pickAudio = useCallback(() => {
 		const input = document.createElement("input");
 		input.type = "file";
@@ -230,9 +266,18 @@ export const BeginnerGuide = () => {
 		input.click();
 	}, [openFile]);
 
+	const openAudioDownloader = useCallback(() => {
+		const idInfo = identifyProject(lyrics);
+		const query = [idInfo.name, idInfo.artist].filter(Boolean).join(" - ");
+		if (query) {
+			setDownloaderInitialQuery(query);
+		}
+		setDownloaderOpen(true);
+	}, [lyrics, setDownloaderInitialQuery, setDownloaderOpen]);
+
 	const doAction = useCallback(async () => {
 		const id = GUIDE_STEP_IDS[step];
-		if (id === "audio") pickAudio();
+		if (id === "audio") openAudioDownloader();
 		if (id === "lyrics") setImportText(true);
 		if (id === "review") {
 			setToolMode(ToolMode.Edit);
@@ -264,7 +309,7 @@ export const BeginnerGuide = () => {
 		if (id === "test") void openExternal(GUIDE_DOCS.test || DEFAULT_GUIDE_URL);
 	}, [
 		lyrics,
-		pickAudio,
+		openAudioDownloader,
 		setExported,
 		setImportText,
 		setMetadata,
@@ -286,7 +331,7 @@ export const BeginnerGuide = () => {
 	const copy = GUIDE_COPY[currentId];
 	const waitingText =
 		currentId === "audio"
-			? "Use “Choose audio” below, then wait for loading to finish."
+			? "Use “Download audio” or “Choose local file” below, then wait for loading to finish."
 			: currentId === "lyrics"
 				? "Choose one source below and finish its import window."
 				: currentId === "review"
@@ -298,7 +343,7 @@ export const BeginnerGuide = () => {
 						: currentId === "songwriters"
 							? "Open metadata and add at least one non-empty Songwriter value."
 							: currentId === "export"
-								? "Review the checklist, then choose Save TTML and complete the file picker."
+								? "Choose Save TTML and complete the file picker (or save to Cloud from the File menu)."
 								: "Open the local testing instructions, verify the file in Spicy Lyrics, then finish the guide.";
 
 	useEffect(() => {
@@ -417,15 +462,17 @@ export const BeginnerGuide = () => {
 										style={{ flexShrink: 0 }}
 										onPointerDown={(e) => e.stopPropagation()}
 									>
-										<Button
+										<IconButton
 											size="1"
 											variant="ghost"
 											color="gray"
 											style={{ margin: 0 }}
+											title={t("beginnerGuide.tuck", "Tuck")}
+											aria-label={t("beginnerGuide.tuck", "Tuck")}
 											onClick={() => setTucked(true)}
 										>
-											{t("beginnerGuide.tuck", "Tuck")}
-										</Button>
+											<PanelRightContract16Regular />
+										</IconButton>
 										<IconButton
 											size="1"
 											variant="ghost"
@@ -453,7 +500,7 @@ export const BeginnerGuide = () => {
 											copy.text,
 										)}
 									</Text>
-									{currentId === "audio" && (
+									{currentId === "lyrics" && (
 										<Box
 											mt="2"
 											p="2"
@@ -558,17 +605,33 @@ export const BeginnerGuide = () => {
 												>
 													Lyrically
 												</Button>
+												<Button
+													variant="soft"
+													onClick={() => setImportAppleTtml(true)}
+												>
+													Apple TTML
+												</Button>
+												<Button
+													variant="soft"
+													onClick={() => setImportJoox(true)}
+												>
+													JOOX
+												</Button>
+											</>
+										) : currentId === "audio" ? (
+											<>
+												<Button onClick={openAudioDownloader}>
+													{t("beginnerGuide.audio.download", "Download audio")}
+												</Button>
+												<Button variant="soft" onClick={pickAudio}>
+													{t(
+														"beginnerGuide.audio.chooseLocal",
+														"Choose local file",
+													)}
+												</Button>
 											</>
 										) : (
 											<>
-												{currentId === "export" && (
-													<Button
-														variant="soft"
-														onClick={() => setChecklist(true)}
-													>
-														{t("beginnerGuide.checklist", "Open checklist")}
-													</Button>
-												)}
 												<Button onClick={() => void doAction()}>
 													{currentId === "review"
 														? t(

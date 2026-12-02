@@ -54,6 +54,48 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.6.0
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 2, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Theme Presets &amp; Reset Fix:</strong> Fixed
+											&ldquo;Reset Theme to Default&rdquo; to restore true
+											default values, added <strong>Default</strong>,{" "}
+											<strong>Spotify Midnight</strong>,{" "}
+											<strong>Tokyo Night</strong>,{" "}
+											<strong>Rosé Pine</strong>, <strong>Gruvbox Warm</strong>,{" "}
+											<strong>Sakura Blossom</strong>,{" "}
+											<strong>Oceanic Teal</strong>, and{" "}
+											<strong>YouTube</strong> presets, and redesigned preset
+											buttons as single-row theme-styled cards.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Beginner Guide Updates:</strong> Reordered lyric
+											import before audio, added direct in-app Audio Downloader
+											support, moved the appearance tip to the first step,
+											replaced the Tuck label with an icon, and enabled
+											automatic step advancement.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Consistent Menu Icons:</strong> Added matching
+											icons across all items in the File, Edit, Tools, Help, and
+											Import/Export menus.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.5.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

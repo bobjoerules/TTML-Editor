@@ -7,6 +7,10 @@ import {
 	stringifyQrc,
 	stringifyYrc,
 } from "@applemusic-like-lyrics/lyric";
+import {
+	ArrowExport20Regular,
+	ArrowImport20Regular,
+} from "@fluentui/react-icons";
 import { Badge, DropdownMenu, Flex } from "@radix-ui/themes";
 import { isTauri } from "@tauri-apps/api/core";
 import { useSetAtom, useStore } from "jotai";
@@ -281,7 +285,12 @@ export const ImportExportLyric = () => {
 		<>
 			<DropdownMenu.Sub>
 				<DropdownMenu.SubTrigger>
-					{t("topBar.menu.importLyric.import", "Import lyrics")}
+					<Flex align="center" gap="2">
+						<ArrowImport20Regular
+							style={{ width: 15, height: 15, flexShrink: 0 }}
+						/>
+						{t("topBar.menu.importLyric.import", "Import lyrics")}
+					</Flex>
 				</DropdownMenu.SubTrigger>
 				<DropdownMenu.SubContent>
 					<DropdownMenu.Item onClick={() => setAppleTtmlImportDialog(true)}>
@@ -407,7 +416,12 @@ export const ImportExportLyric = () => {
 			</DropdownMenu.Sub>
 			<DropdownMenu.Sub>
 				<DropdownMenu.SubTrigger>
-					{t("topBar.menu.exportLyric.export", "Export lyrics")}
+					<Flex align="center" gap="2">
+						<ArrowExport20Regular
+							style={{ width: 15, height: 15, flexShrink: 0 }}
+						/>
+						{t("topBar.menu.exportLyric.export", "Export lyrics")}
+					</Flex>
 				</DropdownMenu.SubTrigger>
 				<DropdownMenu.SubContent>
 					<DropdownMenu.Item onClick={onExportLyric(stringifyLrc, "lrc")}>

@@ -1,8 +1,8 @@
 import type { TTMLLyric } from "$/types/ttml";
 
 export type GuideStepId =
-	| "audio"
 	| "lyrics"
+	| "audio"
 	| "review"
 	| "sync"
 	| "songwriters"
@@ -10,8 +10,8 @@ export type GuideStepId =
 	| "test";
 
 export const GUIDE_STEP_IDS: GuideStepId[] = [
-	"audio",
 	"lyrics",
+	"audio",
 	"review",
 	"sync",
 	"songwriters",
