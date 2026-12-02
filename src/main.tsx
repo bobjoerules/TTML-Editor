@@ -25,6 +25,8 @@ import { initFirebase } from "$/modules/cloud/firebase";
 import { isMigrationPath } from "$/modules/domain-migration/config";
 import { MigrationRouteApp } from "$/modules/domain-migration/MigrationRouteApp";
 import { pluginManager } from "$/modules/plugins/plugin-manager";
+import { isStandalonePreviewWindow } from "$/modules/preview-window/previewSync";
+import { StandalonePreviewApp } from "$/modules/preview-window/StandalonePreviewApp";
 import { globalStore } from "./states/store.ts";
 
 async function startApp() {
@@ -68,7 +70,7 @@ async function startApp() {
 		createRoot(rootEl).render(
 			<StrictMode>
 				<Provider store={globalStore}>
-					<App />
+					{isStandalonePreviewWindow() ? <StandalonePreviewApp /> : <App />}
 					{/* <DevTools position="bottom-right" /> */}
 				</Provider>
 			</StrictMode>,

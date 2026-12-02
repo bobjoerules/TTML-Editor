@@ -4,11 +4,12 @@ import { useAtom, useSetAtom } from "jotai";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import {
-	Dismiss12Regular,
-	Sparkle16Regular,
-	People16Regular,
 	LayoutRowTwoSplitBottom16Regular,
+	Open16Regular,
+	People16Regular,
+	Sparkle16Regular,
 } from "@fluentui/react-icons";
+import { openPreviewWindow } from "$/modules/preview-window/previewSync";
 import { bgFollowsDuetAtom } from "$/modules/settings/states/preview";
 import { spectrogramFullWidthAtom } from "$/modules/spectrogram/states";
 import { showPreviewPanelAtom } from "$/states/main";
@@ -76,14 +77,31 @@ export const SidePreviewPanel = memo(() => {
 						</button>
 					</Tooltip>
 
-					<button
-						type="button"
-						className={styles.closeButton}
-						onClick={() => setShowPreviewPanel(false)}
-						title={t("common.close", "Close Preview Panel")}
+					<Tooltip
+						content={t(
+							"sidePreview.openInNewWindow",
+							"Open Preview in Separate Window",
+						)}
 					>
-						<Dismiss12Regular />
-					</button>
+						<button
+							type="button"
+							className={styles.toggleButton}
+							onClick={() => {
+								void openPreviewWindow();
+								setShowPreviewPanel(false);
+							}}
+							title={t(
+								"sidePreview.openInNewWindow",
+								"Open Preview in Separate Window",
+							)}
+							aria-label={t(
+								"sidePreview.openInNewWindow",
+								"Open Preview in Separate Window",
+							)}
+						>
+							<Open16Regular />
+						</button>
+					</Tooltip>
 				</Flex>
 			</div>
 

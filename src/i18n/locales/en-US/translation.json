@@ -116,7 +116,15 @@
     "untimedLyrics": {
       "title": "Untimed Lyrics Detected",
       "description": "There is an untimed line or word in your lyrics. Would you like to fix it or export anyway?",
-      "descriptionDetailed": "Found {{summary}} (first at {{location}}). Jump to it to fix, or export anyway?",
+      "subtitle": "Click any line below to jump directly to it and fix its timing, or export anyway.",
+      "lineSingular": "untimed line",
+      "linePlural": "untimed lines",
+      "wordSingular": "untimed word",
+      "wordPlural": "untimed words",
+      "lineBadge": "Line {line}",
+      "lineUntimed": "Line untimed",
+      "wordsUntimed": "{count} untimed",
+      "moreLines": "+{count} more lines with untimed words",
       "exportAnyway": "Export Anyway",
       "fixIt": "Jump to First Untimed"
     },

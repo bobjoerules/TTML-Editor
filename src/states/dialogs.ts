@@ -75,6 +75,27 @@ export const confirmDialogAtom = atom<{
 	title: "",
 	description: "",
 });
+export interface UntimedLyricIssue {
+	lineId: string;
+	wordId: string;
+	lineNumber: number;
+	lineStartTime: number;
+	lineText: string;
+	entireLineUntimed: boolean;
+	untimedWordCount: number;
+}
+export const untimedLyricsDialogAtom = atom<{
+	open: boolean;
+	untimedLineCount: number;
+	untimedWordCount: number;
+	issues: UntimedLyricIssue[];
+	onExportAnyway?: () => void;
+}>({
+	open: false,
+	untimedLineCount: 0,
+	untimedWordCount: 0,
+	issues: [],
+});
 export const historyRestoreDialogAtom = atom(false);
 export const importFromLRCLIBDialogAtom = atom(false);
 export const geniusSearchDialogAtom = atom(false);

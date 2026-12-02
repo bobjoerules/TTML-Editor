@@ -39,6 +39,7 @@ import {
 	useState,
 } from "react";
 import { lazy } from "$/utils/lazy.ts";
+import { PreviewWindowHostSync } from "$/modules/preview-window/PreviewWindowHostSync";
 import { ErrorBoundary } from "react-error-boundary";
 import { useTranslation } from "react-i18next";
 import { Slide, ToastContainer, toast } from "react-toastify";
@@ -1488,6 +1489,7 @@ function App() {
 				}}
 			>
 				<MigrationNotice />
+				<PreviewWindowHostSync />
 				<DiscordPresence />
 				<BeginnerGuide />
 				<ChecklistBackgroundSync />

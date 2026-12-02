@@ -37,6 +37,7 @@ import {
 } from "./experimental-features.tsx";
 import { ImportLyricsChooserDialog } from "./import-lyrics-chooser.tsx";
 import { Mp3ConversionDialog } from "./mp3-conversion.tsx";
+import { UntimedLyricsDialog } from "./untimed-lyrics.tsx";
 import { WhatsNewDialog } from "./whats-new.tsx";
 
 export const Dialogs = () => {
@@ -61,6 +62,7 @@ export const Dialogs = () => {
 			<JooxAudioSearchDialog />
 			<SpotMatchDialog />
 			<ConfirmationDialog />
+			<UntimedLyricsDialog />
 			<Mp3ConversionDialog />
 			<HistoryRestoreDialog />
 			<AdvancedSegmentationDialog />

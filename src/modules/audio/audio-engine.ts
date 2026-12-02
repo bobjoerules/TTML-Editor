@@ -392,17 +392,62 @@ export class AudioEngine extends EventTarget {
 	private pendingStarts = new Map<VoiceId, PendingStart>();
 	private _musicPlayBackRate = 1;
 	private _preservesPitch = true;
+	private externalPlayback: {
+		currentTime: number;
+		playing: boolean;
+		duration: number;
+		rate: number;
+		updatedAt: number;
+	} | null = null;
+	private externalControlHandlers: {
+		onSeek?: (seconds: number) => void;
+		onTogglePlay?: () => void;
+	} | null = null;
+
+	public setExternalPlaybackState(
+		state: {
+			currentTime: number;
+			playing: boolean;
+			duration: number;
+			rate: number;
+		} | null,
+	) {
+		this.externalPlayback = state ? { ...state, updatedAt: Date.now() } : null;
+	}
+
+	public setExternalControlHandlers(
+		handlers: {
+			onSeek?: (seconds: number) => void;
+			onTogglePlay?: () => void;
+		} | null,
+	) {
+		this.externalControlHandlers = handlers;
+	}
 
 	get musicLoaded() {
-		return this.musicBuffer !== null;
+		return this.externalPlayback !== null || this.musicBuffer !== null;
 	}
 	get musicPlaying() {
+		if (this.externalPlayback) return this.externalPlayback.playing;
 		return this.playing && this.ctx.state === "running";
 	}
 	get musicDuration() {
+		if (this.externalPlayback) return this.externalPlayback.duration;
 		return this.musicBuffer?.duration ?? 0;
 	}
 	get musicCurrentTime() {
+		if (this.externalPlayback) {
+			if (!this.externalPlayback.playing) {
+				return this.externalPlayback.currentTime;
+			}
+			const elapsed =
+				((Date.now() - this.externalPlayback.updatedAt) / 1000) *
+				this.externalPlayback.rate;
+			const next = this.externalPlayback.currentTime + Math.max(0, elapsed);
+			return this.externalPlayback.duration > 0
+				? Math.min(this.externalPlayback.duration, next)
+				: next;
+		}
 		if (!this.musicBuffer) return 0;
 		return (
 			this.musicClock.frameAt(
@@ -585,8 +630,19 @@ export class AudioEngine extends EventTarget {
 		if (this.ctx.state !== "running")
 			throw new Error(audioErrorMessage("contextStart"));
 	}
-	resumeOrSeekMusic(offset = this.musicCurrentTime) {
-		return this.observePlayback(this.startMusic(offset), "music");
+	resumeOrSeekMusic(offset?: number) {
+		if (this.externalControlHandlers) {
+			if (offset !== undefined) {
+				this.externalControlHandlers.onSeek?.(offset);
+			} else {
+				this.externalControlHandlers.onTogglePlay?.();
+			}
+			return Promise.resolve();
+		}
+		return this.observePlayback(
+			this.startMusic(offset ?? this.musicCurrentTime),
+			"music",
+		);
 	}
 	private async startMusic(offset: number) {
 		if (!this.musicBuffer || !this.node)
@@ -663,6 +719,10 @@ export class AudioEngine extends EventTarget {
 		pending.reject(error);
 	}
 	pauseMusic() {
+		if (this.externalControlHandlers) {
+			this.externalControlHandlers.onTogglePlay?.();
+			return;
+		}
 		if (this.musicBuffer) {
 			const frame = seekFrame(
 				this.musicCurrentTime,

@@ -57,6 +57,8 @@ import {
 	timeStretchDialogAtom,
 	ttmlChecklistDialogAtom,
 	ttmlReviewDialogAtom,
+	type UntimedLyricIssue,
+	untimedLyricsDialogAtom,
 } from "$/states/dialogs.ts";
 import {
 	keyAutoSegmentAtom,
@@ -277,86 +279,50 @@ export const useTopMenuActions = () => {
 			const lyrics = store.get(lyricLinesAtom);
 			let untimedLineCount = 0;
 			let untimedWordCount = 0;
-			let firstUntimedLine: import("$/types/ttml").LyricLine | undefined;
-			let firstUntimedLineIndex = -1;
-			let firstUntimedWord: LyricWord | undefined;
+			const issues: UntimedLyricIssue[] = [];
 
 			lyrics.lyricLines.forEach((line, index) => {
 				const units = getSynchronizableUnits(line);
 				if (units.length === 0) return;
-				const lineUntimed = line.endTime === 0;
+				const entireLineUntimed = line.endTime === 0;
 				const untimedUnits = units.filter((u) => u.word.endTime === 0);
-				if (lineUntimed) untimedLineCount++;
+				if (entireLineUntimed) untimedLineCount++;
 				if (untimedUnits.length > 0) untimedWordCount += untimedUnits.length;
-				if (!firstUntimedLine && (lineUntimed || untimedUnits.length > 0)) {
-					firstUntimedLine = line;
-					firstUntimedLineIndex = index;
-					firstUntimedWord = (untimedUnits[0] ?? units[0]).word;
+				if (entireLineUntimed || untimedUnits.length > 0) {
+					const targetWord = (untimedUnits[0] ?? units[0]).word;
+					const lineText = line.words
+						.map((w) => w.word)
+						.join("")
+						.trim();
+					issues.push({
+						lineId: line.id,
+						wordId: targetWord.id,
+						lineNumber: index + 1,
+						lineStartTime: line.startTime,
+						lineText,
+						entireLineUntimed,
+						untimedWordCount: entireLineUntimed
+							? units.length
+							: untimedUnits.length,
+					});
 				}
 			});
 
-			if (firstUntimedLine && firstUntimedWord) {
-				const rawPreview = firstUntimedLine.words
-					.map((w) => w.word)
-					.join("")
-					.trim();
-				const preview =
-					rawPreview.length > 40 ? `${rawPreview.slice(0, 40)}...` : rawPreview;
-				const locationLabel = preview
-					? `Line ${firstUntimedLineIndex + 1}: "${preview}"`
-					: `Line ${firstUntimedLineIndex + 1}`;
-				const summaryParts: string[] = [];
-				if (untimedLineCount > 0) {
-					summaryParts.push(
-						`${untimedLineCount} untimed ${untimedLineCount === 1 ? "line" : "lines"}`,
-					);
-				}
-				if (untimedWordCount > 0) {
-					summaryParts.push(
-						`${untimedWordCount} untimed ${untimedWordCount === 1 ? "word" : "words"}`,
-					);
-				}
-				const summary = summaryParts.join(" and ") || "untimed lyrics";
-
-				const targetLine = firstUntimedLine;
-				const targetWord = firstUntimedWord;
-				setConfirmDialog({
+			if (issues.length > 0) {
+				store.set(untimedLyricsDialogAtom, {
 					open: true,
-					title: t(
-						"confirmDialog.untimedLyrics.title",
-						"Untimed Lyrics Detected",
-					),
-					description: t(
-						"confirmDialog.untimedLyrics.descriptionDetailed",
-						`Found ${summary} (first at ${locationLabel}). Jump to it to fix, or export anyway?`,
-						{
-							summary,
-							line: firstUntimedLineIndex + 1,
-							preview,
-							location: locationLabel,
-						},
-					),
-					confirmText: t(
-						"confirmDialog.untimedLyrics.exportAnyway",
-						"Export Anyway",
-					),
-					cancelText: t(
-						"confirmDialog.untimedLyrics.fixIt",
-						"Jump to First Untimed",
-					),
-					onConfirm: action,
-					onCancel: () => {
-						store.set(selectedLinesAtom, new Set([targetLine.id]));
-						store.set(selectedWordsAtom, new Set([targetWord.id]));
-						audioEngine.seekMusic(targetLine.startTime / 1000);
-						store.set(currentTimeAtom, targetLine.startTime);
+					untimedLineCount,
+					untimedWordCount,
+					issues,
+					onExportAnyway: () => {
+						void action();
 					},
 				});
 			} else {
 				void action();
 			}
 		},
-		[store, setConfirmDialog, t],
+		[store],
 	);
 
 	const onSaveFile = useCallback(async () => {

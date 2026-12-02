@@ -54,6 +54,34 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.5.0
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 2, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Separate Preview Window (Multi-Monitor):</strong>{" "}
+											Replaced the side preview close button with an &ldquo;Open
+											Preview in Separate Window&rdquo; button with live lyric,
+											artwork, playback, and fullscreen support.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Untimed Lyrics Detected Dialog:</strong>{" "}
+											Replaced the basic confirmation prompt with a dedicated
+											dialog listing untimed line/word counts and clickable
+											line rows to jump directly to any untimed line.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.4.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">
