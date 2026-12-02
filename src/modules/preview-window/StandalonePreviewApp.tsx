@@ -181,7 +181,7 @@ export const StandalonePreviewApp = () => {
 					rate: msg.rate,
 				});
 				store.set(audioPlayingAtom, msg.playing);
-				store.set(currentDurationAtom, msg.duration);
+				store.set(currentDurationAtom, Math.round(msg.duration * 1000));
 				store.set(currentTimeAtom, Math.round(syncedTime * 1000));
 			}
 		});

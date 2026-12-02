@@ -412,7 +412,19 @@ export class AudioEngine extends EventTarget {
 			rate: number;
 		} | null,
 	) {
+		const prevPlaying = this.externalPlayback?.playing ?? false;
+		const prevDuration = this.externalPlayback?.duration ?? 0;
 		this.externalPlayback = state ? { ...state, updatedAt: Date.now() } : null;
+		if (!state) return;
+		if (state.duration !== prevDuration) {
+			this.dispatchEvent(new Event("music-load"));
+		}
+		if (state.playing && !prevPlaying) {
+			this.dispatchEvent(new Event("music-resume"));
+		} else if (!state.playing && prevPlaying) {
+			this.dispatchEvent(new Event("music-pause"));
+		}
+		this.dispatchEvent(new Event("music-timeupdate"));
 	}
 
 	public setExternalControlHandlers(
