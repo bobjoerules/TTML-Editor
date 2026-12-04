@@ -357,7 +357,7 @@ export const SPOTMATCH_WEB_PROXY = "https://proxy.bobjoerules.com/?url=";
  * Native cross-platform HTTP fetcher using Tauri's fetch_url when available,
  * or Cloudflare Worker CORS proxy when running on the web
  */
-async function fetchSafeText(
+export async function fetchSafeText(
 	url: string,
 	headers: Record<string, string> = {},
 ): Promise<string | null> {
@@ -409,7 +409,7 @@ async function fetchSafeText(
  */
 let cachedSession: { token: string; expiresAtMs: number } | null = null;
 
-async function getSpotifyAnonymousToken(): Promise<string | null> {
+export async function getSpotifyAnonymousToken(): Promise<string | null> {
 	const now = Date.now();
 	if (cachedSession && now < cachedSession.expiresAtMs - 60_000) {
 		return cachedSession.token;

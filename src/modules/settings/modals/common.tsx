@@ -5,8 +5,12 @@ import {
 	ContentView24Regular,
 	Cut24Regular,
 	Database24Regular,
+	Dismiss16Regular,
+	Eye16Regular,
+	EyeOff16Regular,
 	Flag24Regular,
 	History24Regular,
+	Key24Regular,
 	Keyboard12324Regular,
 	LocalLanguage24Regular,
 	PaddingLeft24Regular,
@@ -27,6 +31,7 @@ import {
 	Card,
 	Flex,
 	Heading,
+	IconButton,
 	Link,
 	SegmentedControl,
 	Select,
@@ -38,6 +43,7 @@ import {
 } from "@radix-ui/themes";
 import { isTauri } from "@tauri-apps/api/core";
 import { useAtom, useSetAtom } from "jotai";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { playbackRateAtom, volumeAtom } from "$/modules/audio/states";
 import { segmentationIgnoreListTextAtom } from "$/modules/segmentation/states";
@@ -78,7 +84,12 @@ import {
 	upcomingWordHighlightColorAtom,
 	upcomingWordHighlightThresholdAtom,
 } from "$/modules/settings/states/sync";
-import { checklistShowUploadedToDbAtom } from "$/modules/ttml-checklist/states";
+import {
+	checklistShowPlayStatsAtom,
+	checklistShowUploadedToDbAtom,
+	checklistShowWordLineCountAtom,
+	spicyLyricsApiKeyAtom,
+} from "$/modules/ttml-checklist/states";
 import { showReviewInEmptyStateAtom } from "$/modules/ttml-review/states";
 import { latencyTestDialogAtom } from "$/states/dialogs.ts";
 import {
@@ -183,6 +194,16 @@ export const SettingsCommonTab = ({
 	const [checklistShowUploadedToDb, setChecklistShowUploadedToDb] = useAtom(
 		checklistShowUploadedToDbAtom,
 	);
+	const [checklistShowPlayStats, setChecklistShowPlayStats] = useAtom(
+		checklistShowPlayStatsAtom,
+	);
+	const [checklistShowWordLineCount, setChecklistShowWordLineCount] = useAtom(
+		checklistShowWordLineCountAtom,
+	);
+	const [spicyLyricsApiKey, setSpicyLyricsApiKey] = useAtom(
+		spicyLyricsApiKeyAtom,
+	);
+	const [showSpicyKey, setShowSpicyKey] = useState(false);
 	const [showReviewInEmptyState, setShowReviewInEmptyState] = useAtom(
 		showReviewInEmptyStateAtom,
 	);
@@ -1543,6 +1564,130 @@ export const SettingsCommonTab = ({
 										</Box>
 									</Flex>
 								</Text>
+							</Card>
+
+							<Card>
+								<Text as="label">
+									<Flex gap="3" align="center">
+										<TopSpeed24Regular />
+										<Box flexGrow="1">
+											<Flex gap="2" align="center" justify="between">
+												<Flex direction="column" gap="1">
+													<Text>
+														{t(
+															"settings.common.checklist.showPlayStats",
+															"Show Spotify play stats",
+														)}
+													</Text>
+													<Text size="1" color="gray">
+														{t(
+															"settings.common.checklist.showPlayStatsDesc",
+															"Displays each track's Spotify lifetime play count on its checklist card.",
+														)}
+													</Text>
+												</Flex>
+												<Switch
+													checked={checklistShowPlayStats}
+													onCheckedChange={setChecklistShowPlayStats}
+												/>
+											</Flex>
+										</Box>
+									</Flex>
+								</Text>
+							</Card>
+
+							<Card>
+								<Text as="label">
+									<Flex gap="3" align="center">
+										<Keyboard12324Regular />
+										<Box flexGrow="1">
+											<Flex gap="2" align="center" justify="between">
+												<Flex direction="column" gap="1">
+													<Text>
+														{t(
+															"settings.common.checklist.showWordLineCount",
+															"Show word & line count",
+														)}
+													</Text>
+													<Text size="1" color="gray">
+														{t(
+															"settings.common.checklist.showWordLineCountDesc",
+															"Displays the lyric line and word count on checklist items linked to cloud saves, Genius, or the active project.",
+														)}
+													</Text>
+												</Flex>
+												<Switch
+													checked={checklistShowWordLineCount}
+													onCheckedChange={setChecklistShowWordLineCount}
+												/>
+											</Flex>
+										</Box>
+									</Flex>
+								</Text>
+							</Card>
+
+							<Card>
+								<Flex gap="3" align="center">
+									<Key24Regular />
+									<Box flexGrow="1">
+										<Flex direction="column" gap="2">
+											<Flex direction="column" gap="1">
+												<Text>
+													{t(
+														"settings.common.checklist.spicyLyricsApiKey",
+														"Spicy Lyrics API key",
+													)}
+												</Text>
+												<Text size="1" color="gray">
+													{t(
+														"settings.common.checklist.spicyLyricsApiKeyDesc",
+														"Connect a Spicy Lyrics API key (sl_pk_... or sl_sk_...) to enable a manual button on each checklist song that checks whether word-level sync already exists.",
+													)}
+												</Text>
+											</Flex>
+											<Flex gap="2" align="center">
+												<TextField.Root
+													style={{ flex: 1 }}
+													type={showSpicyKey ? "text" : "password"}
+													value={spicyLyricsApiKey}
+													onChange={(e) => setSpicyLyricsApiKey(e.target.value)}
+													placeholder="sl_pk_... or sl_sk_..."
+												>
+													<TextField.Slot side="right">
+														<IconButton
+															size="1"
+															variant="ghost"
+															type="button"
+															onClick={() => setShowSpicyKey((v) => !v)}
+															aria-label={
+																showSpicyKey
+																	? t("common.hide", "Hide")
+																	: t("common.show", "Show")
+															}
+														>
+															{showSpicyKey ? (
+																<EyeOff16Regular />
+															) : (
+																<Eye16Regular />
+															)}
+														</IconButton>
+														{spicyLyricsApiKey && (
+															<IconButton
+																size="1"
+																variant="ghost"
+																type="button"
+																onClick={() => setSpicyLyricsApiKey("")}
+																aria-label={t("common.clear", "Clear")}
+															>
+																<Dismiss16Regular />
+															</IconButton>
+														)}
+													</TextField.Slot>
+												</TextField.Root>
+											</Flex>
+										</Flex>
+									</Box>
+								</Flex>
 							</Card>
 						</>
 					)}

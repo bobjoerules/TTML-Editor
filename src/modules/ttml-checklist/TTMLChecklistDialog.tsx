@@ -2,8 +2,10 @@ import {
 	Add16Regular,
 	Album20Regular,
 	ArrowDownload16Regular,
+	ArrowSync16Regular,
 	CheckmarkCircle16Filled,
 	Circle16Regular,
+	Cloud16Regular,
 	CloudArrowDown16Regular,
 	Delete16Regular,
 	Dismiss16Regular,
@@ -15,9 +17,11 @@ import {
 	MusicNote2Filled,
 	ClipboardTaskListLtrFilled,
 	Search16Regular,
+	Sparkle16Regular,
 	Star16Filled,
 	Star16Regular,
 	Timer16Regular,
+	TopSpeed16Regular,
 	Database16Regular,
 	DataUsage20Regular,
 } from "@fluentui/react-icons";
@@ -116,10 +120,20 @@ import {
 	updateChecklistEntry,
 } from "./logic";
 import {
-	ttmlChecklistAtom,
-	checklistShowUploadedToDbAtom,
 	checklistDeletedTombstonesAtom,
+	checklistShowPlayStatsAtom,
+	checklistShowUploadedToDbAtom,
+	checklistShowWordLineCountAtom,
+	spicyLyricsApiKeyAtom,
+	ttmlChecklistAtom,
 } from "./states";
+import { fetchSpotifyPlayCount, formatCompactCount } from "./spotifyStats";
+import {
+	checkSpicyLyricsWordSync,
+	getCachedSpicyWordSync,
+	type SpicyWordSyncStatus,
+} from "./spicyLyricsApi";
+import { parseLyric } from "$/modules/project/logic/ttml-parser";
 
 type ProviderSearchResult = {
 	id: string | number;
@@ -871,6 +885,52 @@ const EntryForm = ({ initial, onCancel, onSubmit }: EntryFormProps) => {
 	);
 };
 
+const wordLineCountCache = new Map<
+	string,
+	{ lines: number; words: number } | null
+>();
+
+function countLinesAndWords(lines: { words?: { word: string }[] }[]): {
+	lines: number;
+	words: number;
+} {
+	let lineCount = 0;
+	let wordCount = 0;
+	for (const line of lines) {
+		const nonEmptyWords = (line.words ?? []).filter(
+			(w) => w.word.trim().length > 0,
+		);
+		if (nonEmptyWords.length > 0) {
+			lineCount++;
+			wordCount += nonEmptyWords.length;
+		}
+	}
+	return { lines: lineCount, words: wordCount };
+}
+
+function countPlainLyricsLinesAndWords(text: string): {
+	lines: number;
+	words: number;
+} {
+	let lineCount = 0;
+	let wordCount = 0;
+	for (const rawLine of text.split(/\r?\n/)) {
+		const trimmed = rawLine.trim();
+		if (!trimmed || /^\[[^\]]+\]$/.test(trimmed)) continue;
+		const cleaned = trimmed
+			.replace(/\[\d{1,2}:\d{2}(?:[.:]\d+)?\]/g, " ")
+			.replace(/<\d{1,2}:\d{2}(?:[.:]\d+)?>/g, " ")
+			.trim();
+		if (!cleaned) continue;
+		const words = cleaned.split(/\s+/).filter(Boolean);
+		if (words.length > 0) {
+			lineCount++;
+			wordCount += words.length;
+		}
+	}
+	return { lines: lineCount, words: wordCount };
+}
+
 const ChecklistEntryCard = memo(
 	({
 		entry,
@@ -883,6 +943,11 @@ const ChecklistEntryCard = memo(
 		isLoadingCloud,
 		onToggleFavorite,
 		showUploadedToDb,
+		showPlayStats,
+		showWordLineCount,
+		activeProjectStats,
+		spicyLyricsApiKey,
+		geniusApiKey,
 		onToggleUploadedToDb,
 		onToggleSharePublicly,
 	}: {
@@ -896,11 +961,209 @@ const ChecklistEntryCard = memo(
 		isLoadingCloud?: boolean;
 		onToggleFavorite?: (id: string) => void;
 		showUploadedToDb?: boolean;
+		showPlayStats?: boolean;
+		showWordLineCount?: boolean;
+		activeProjectStats?: { lines: number; words: number } | null;
+		spicyLyricsApiKey?: string;
+		geniusApiKey?: string;
 		onToggleUploadedToDb?: (id: string) => void;
 		onToggleSharePublicly?: (id: string) => void;
 	}) => {
 		const { t } = useTranslation();
 		const [editing, setEditing] = useState(false);
+		const [playCount, setPlayCount] = useState<number | null>(null);
+		const [wordLineCount, setWordLineCount] = useState<{
+			lines: number;
+			words: number;
+		} | null>(null);
+		const [spicySyncStatus, setSpicySyncStatus] = useState<
+			SpicyWordSyncStatus | undefined
+		>(() => getCachedSpicyWordSync(entry.id));
+		const [checkingSpicySync, setCheckingSpicySync] = useState(false);
+
+		useEffect(() => {
+			setSpicySyncStatus(getCachedSpicyWordSync(entry.id));
+		}, [entry.id]);
+
+		const handleCheckSpicySync = async (force = false) => {
+			if (!spicyLyricsApiKey?.trim() || checkingSpicySync) return;
+			setCheckingSpicySync(true);
+			try {
+				const result = await checkSpicyLyricsWordSync({
+					apiKey: spicyLyricsApiKey,
+					entry,
+					force,
+				});
+				setSpicySyncStatus(result);
+			} finally {
+				setCheckingSpicySync(false);
+			}
+		};
+
+		useEffect(() => {
+			if (!showPlayStats) {
+				setPlayCount(null);
+				return;
+			}
+			let cancelled = false;
+			void fetchSpotifyPlayCount({
+				source: entry.source,
+				sourceId: entry.sourceId,
+				sourceUrl: entry.sourceUrl,
+				song: entry.song,
+				artist: entry.artist,
+			}).then((count) => {
+				if (!cancelled) setPlayCount(count);
+			});
+			return () => {
+				cancelled = true;
+			};
+		}, [
+			showPlayStats,
+			entry.source,
+			entry.sourceId,
+			entry.sourceUrl,
+			entry.song,
+			entry.artist,
+		]);
+
+		useEffect(() => {
+			if (!showWordLineCount) {
+				setWordLineCount(null);
+				return;
+			}
+			if (activeProjectStats) {
+				setWordLineCount(activeProjectStats);
+				return;
+			}
+			if (entry.cloudDocId) {
+				const docId = entry.cloudDocId;
+				if (wordLineCountCache.has(docId)) {
+					setWordLineCount(wordLineCountCache.get(docId) ?? null);
+					return;
+				}
+				let cancelled = false;
+				void loadTTMLFromCloud(docId)
+					.then((doc) => {
+						const parsed = parseLyric(doc.rawTTML);
+						const counts = countLinesAndWords(parsed.lyricLines);
+						wordLineCountCache.set(docId, counts);
+						if (!cancelled) setWordLineCount(counts);
+					})
+					.catch(() => {});
+				return () => {
+					cancelled = true;
+				};
+			}
+
+			const cacheKey = `entry:${entry.id}:${entry.source ?? ""}:${entry.sourceId ?? ""}:${entry.song}:${entry.artist}`;
+			if (wordLineCountCache.has(cacheKey)) {
+				setWordLineCount(wordLineCountCache.get(cacheKey) ?? null);
+				return;
+			}
+
+			let cancelled = false;
+			void (async () => {
+				try {
+					let lyricsText = "";
+
+					const geniusSongId =
+						entry.source === "genius" &&
+						entry.sourceId !== undefined &&
+						Number.isFinite(Number(entry.sourceId)) &&
+						Number(entry.sourceId) > 0
+							? Number(entry.sourceId)
+							: null;
+					const geniusUrl =
+						entry.sourceUrl && isGeniusSongUrl(entry.sourceUrl)
+							? entry.sourceUrl
+							: null;
+
+					if (geniusSongId || geniusUrl) {
+						let targetId = geniusSongId;
+						if (!targetId && geniusUrl) {
+							const resolved = await GeniusResolver.resolveSong(geniusUrl);
+							if (resolved?.id) targetId = resolved.id;
+						}
+						if (targetId) {
+							lyricsText = await GeniusApi.getLyrics(targetId).catch(() => "");
+						}
+					} else if (
+						entry.source === "lrclib" &&
+						entry.sourceId !== undefined &&
+						Number.isFinite(Number(entry.sourceId)) &&
+						Number(entry.sourceId) > 0
+					) {
+						const track = await LrcLibApi.getById(Number(entry.sourceId)).catch(
+							() => null,
+						);
+						lyricsText = track?.plainLyrics || track?.syncedLyrics || "";
+					} else if (
+						entry.source === "lyrically" &&
+						entry.song &&
+						entry.artist
+					) {
+						const track = await LyricallyApi.getLyrics(
+							entry.song,
+							entry.artist,
+						).catch(() => null);
+						lyricsText = track?.lyrics || "";
+					}
+
+					if (!lyricsText.trim() && entry.song.trim()) {
+						const query = [entry.song, entry.artist].filter(Boolean).join(" ").trim();
+						const lrcResults = await LrcLibApi.search(query).catch(() => []);
+						const match = lrcResults.find(
+							(item) => item.plainLyrics || item.syncedLyrics,
+						);
+						if (match) {
+							lyricsText = match.plainLyrics || match.syncedLyrics || "";
+						}
+					}
+
+					if (!lyricsText.trim() && geniusApiKey?.trim() && entry.song.trim()) {
+						const query = [entry.song, entry.artist].filter(Boolean).join(" ").trim();
+						const hits = await GeniusApi.search(query, geniusApiKey.trim()).catch(
+							() => [],
+						);
+						if (hits[0]?.id) {
+							lyricsText = await GeniusApi.getLyrics(hits[0].id).catch(() => "");
+						}
+					}
+
+					if (!lyricsText.trim() && entry.song.trim() && entry.artist.trim()) {
+						const track = await LyricallyApi.getLyrics(
+							entry.song,
+							entry.artist,
+						).catch(() => null);
+						lyricsText = track?.lyrics || "";
+					}
+
+					if (!lyricsText.trim()) return;
+					const counts = countPlainLyricsLinesAndWords(lyricsText);
+					if (counts.lines <= 0) return;
+					wordLineCountCache.set(cacheKey, counts);
+					if (!cancelled) setWordLineCount(counts);
+				} catch {
+					// Ignore transient lookup failures so items can retry later.
+				}
+			})();
+
+			return () => {
+				cancelled = true;
+			};
+		}, [
+			showWordLineCount,
+			activeProjectStats,
+			entry.id,
+			entry.cloudDocId,
+			entry.source,
+			entry.sourceId,
+			entry.sourceUrl,
+			entry.song,
+			entry.artist,
+			geniusApiKey,
+		]);
 
 		if (editing) {
 			return (
@@ -997,17 +1260,15 @@ const ChecklistEntryCard = memo(
 							>
 								{entry.song}
 							</Text>
-							{entry.source && (
+							{entry.source && entry.source !== "genius" && (
 								<Badge
 									size="1"
 									color={
-										entry.source === "genius"
-											? "amber"
-											: entry.source === "lrclib"
-												? "cyan"
-												: entry.source === "spotify"
-													? "green"
-													: "indigo"
+										entry.source === "lrclib"
+											? "cyan"
+											: entry.source === "spotify"
+												? "green"
+												: "indigo"
 									}
 									variant="surface"
 									style={{
@@ -1020,62 +1281,90 @@ const ChecklistEntryCard = memo(
 								</Badge>
 							)}
 							{entry.cloudDocId && (
-								<Badge
-									size="1"
-									color="sky"
-									variant="surface"
-									style={{ fontWeight: 600, flexShrink: 0 }}
-								>
-									{t("ttmlChecklist.cloudLinked", "Cloud Linked")}
-								</Badge>
+								<Tooltip content={t("ttmlChecklist.cloudLinked", "Cloud Linked")}>
+									<Badge
+										size="1"
+										color="sky"
+										variant="surface"
+										aria-label={t("ttmlChecklist.cloudLinked", "Cloud Linked")}
+										style={{ padding: "2px 4px", flexShrink: 0 }}
+									>
+										<Cloud16Regular style={{ width: 12, height: 12 }} />
+									</Badge>
+								</Tooltip>
 							)}
 							{entry.completed ? (
-								<Badge
-									size="1"
-									color="green"
-									variant="soft"
-									style={{ flexShrink: 0 }}
-								>
-									{t("ttmlChecklist.completed", "Completed")}
-								</Badge>
+								<Tooltip content={t("ttmlChecklist.completed", "Completed")}>
+									<Badge
+										size="1"
+										color="green"
+										variant="soft"
+										aria-label={t("ttmlChecklist.completed", "Completed")}
+										style={{ padding: "2px 4px", flexShrink: 0 }}
+									>
+										<CheckmarkCircle16Filled style={{ width: 12, height: 12 }} />
+									</Badge>
+								</Tooltip>
 							) : isChecklistEntryInProgress(entry) ? (
-								<Badge
-									size="1"
-									color="amber"
-									variant="surface"
-									style={{ fontWeight: 600, flexShrink: 0 }}
-								>
-									{t("ttmlChecklist.pending", "In Progress")}
-								</Badge>
+								<Tooltip content={t("ttmlChecklist.pending", "In Progress")}>
+									<Badge
+										size="1"
+										color="amber"
+										variant="surface"
+										aria-label={t("ttmlChecklist.pending", "In Progress")}
+										style={{ padding: "2px 4px", flexShrink: 0 }}
+									>
+										<Timer16Regular style={{ width: 12, height: 12 }} />
+									</Badge>
+								</Tooltip>
 							) : (
-								<Badge
-									size="1"
-									color="gray"
-									variant="surface"
-									style={{ fontWeight: 500, flexShrink: 0 }}
-								>
-									{t("ttmlChecklist.notStarted", "Not Started")}
-								</Badge>
+								<Tooltip content={t("ttmlChecklist.notStarted", "Not Started")}>
+									<Badge
+										size="1"
+										color="gray"
+										variant="surface"
+										aria-label={t("ttmlChecklist.notStarted", "Not Started")}
+										style={{ padding: "2px 4px", flexShrink: 0 }}
+									>
+										<Circle16Regular style={{ width: 12, height: 12 }} />
+									</Badge>
+								</Tooltip>
 							)}
 							{entry.uploadedToDatabase && (
-								<Badge
-									size="1"
-									color="purple"
-									variant="surface"
-									style={{ fontWeight: 600, flexShrink: 0 }}
+								<Tooltip
+									content={t(
+										"ttmlChecklist.uploadedToDbBadge",
+										"Uploaded to Database",
+									)}
 								>
-									{t("ttmlChecklist.uploadedToDbBadge", "Uploaded to Database")}
-								</Badge>
+									<Badge
+										size="1"
+										color="purple"
+										variant="surface"
+										aria-label={t(
+											"ttmlChecklist.uploadedToDbBadge",
+											"Uploaded to Database",
+										)}
+										style={{ padding: "2px 4px", flexShrink: 0 }}
+									>
+										<Database16Regular style={{ width: 12, height: 12 }} />
+									</Badge>
+								</Tooltip>
 							)}
 							{entry.sharePublicly && (
-								<Badge
-									size="1"
-									color="indigo"
-									variant="surface"
-									style={{ fontWeight: 600, flexShrink: 0 }}
+								<Tooltip
+									content={t("ttmlChecklist.publiclySharedBadge", "Public")}
 								>
-									{t("ttmlChecklist.publiclySharedBadge", "🌐 Public")}
-								</Badge>
+									<Badge
+										size="1"
+										color="indigo"
+										variant="surface"
+										aria-label={t("ttmlChecklist.publiclySharedBadge", "Public")}
+										style={{ padding: "2px 4px", flexShrink: 0 }}
+									>
+										<Globe16Regular style={{ width: 12, height: 12 }} />
+									</Badge>
+								</Tooltip>
 							)}
 						</Flex>
 
@@ -1419,6 +1708,167 @@ const ChecklistEntryCard = memo(
 						</Tooltip>
 					</Flex>
 				</Flex>
+
+				{((showPlayStats && typeof playCount === "number") ||
+					(showWordLineCount && Boolean(wordLineCount)) ||
+					Boolean(spicyLyricsApiKey?.trim())) && (
+					<Flex
+						align="center"
+						gap="3"
+						wrap="wrap"
+						style={{
+							marginTop: "8px",
+							paddingTop: "6px",
+							borderTop: "1px solid var(--gray-a3)",
+						}}
+					>
+						{showPlayStats && typeof playCount === "number" && (
+							<Tooltip
+								content={t(
+									"ttmlChecklist.playStatsTooltip",
+									"{count} Spotify plays",
+									{ count: playCount.toLocaleString() },
+								)}
+							>
+								<Flex
+									align="center"
+									gap="1"
+									style={{ color: "var(--green-11)" }}
+								>
+									<TopSpeed16Regular style={{ width: 14, height: 14 }} />
+									<Text size="1" weight="medium">
+										{formatCompactCount(playCount)}{" "}
+										{t("ttmlChecklist.playsLabel", "plays")}
+									</Text>
+								</Flex>
+							</Tooltip>
+						)}
+
+						{showWordLineCount && wordLineCount && (
+							<Tooltip
+								content={t(
+									"ttmlChecklist.wordLineCountTooltip",
+									"{lines} lines, {words} words",
+									{
+										lines: wordLineCount.lines,
+										words: wordLineCount.words,
+									},
+								)}
+							>
+								<Flex
+									align="center"
+									gap="1"
+									style={{ color: "var(--violet-11)" }}
+								>
+									<List16Regular style={{ width: 14, height: 14 }} />
+									<Text size="1" weight="medium">
+										{wordLineCount.lines}{" "}
+										{t("ttmlChecklist.linesLabel", "lines")} ·{" "}
+										{wordLineCount.words}{" "}
+										{t("ttmlChecklist.wordsLabel", "words")}
+									</Text>
+								</Flex>
+							</Tooltip>
+						)}
+
+						{Boolean(spicyLyricsApiKey?.trim()) && (
+							<Flex align="center" gap="2">
+								{!spicySyncStatus ? (
+									<Button
+										size="1"
+										variant="soft"
+										color="gray"
+										disabled={checkingSpicySync}
+										onClick={() => void handleCheckSpicySync(false)}
+										style={{
+											cursor: checkingSpicySync ? "default" : "pointer",
+											height: "22px",
+										}}
+									>
+										<Sparkle16Regular style={{ width: 13, height: 13 }} />
+										{checkingSpicySync
+											? t("ttmlChecklist.checkingWordSync", "Checking...")
+											: t("ttmlChecklist.checkWordSync", "Check Word Sync")}
+									</Button>
+								) : (
+									<Flex align="center" gap="1">
+										<Sparkle16Regular
+											style={{
+												width: 14,
+												height: 14,
+												color:
+													spicySyncStatus.state === "synced"
+														? "var(--green-11)"
+														: spicySyncStatus.state === "line-only"
+															? "var(--amber-11)"
+															: spicySyncStatus.state === "error"
+																? "var(--red-11)"
+																: "var(--gray-10)",
+											}}
+										/>
+										<Text
+											size="1"
+											weight="medium"
+											style={{
+												color:
+													spicySyncStatus.state === "synced"
+														? "var(--green-11)"
+														: spicySyncStatus.state === "line-only"
+															? "var(--amber-11)"
+															: spicySyncStatus.state === "error"
+																? "var(--red-11)"
+																: "var(--gray-10)",
+											}}
+										>
+											{spicySyncStatus.state === "synced"
+												? t(
+														"ttmlChecklist.spicyWordSynced",
+														"Word Synced on Spicy Lyrics",
+													)
+												: spicySyncStatus.state === "line-only"
+													? t(
+															"ttmlChecklist.spicyLineOnly",
+															"Line Synced only on Spicy Lyrics",
+														)
+													: spicySyncStatus.state === "static"
+														? t(
+																"ttmlChecklist.spicyStaticOnly",
+																"Static lyrics only on Spicy Lyrics",
+															)
+														: spicySyncStatus.state === "not-found"
+															? t(
+																	"ttmlChecklist.spicyNotFound",
+																	"No Spicy Lyrics sync yet",
+																)
+															: spicySyncStatus.message}
+										</Text>
+										<Tooltip
+											content={t(
+												"ttmlChecklist.recheckWordSync",
+												"Re-check Spicy Lyrics word sync",
+											)}
+										>
+											<IconButton
+												size="1"
+												variant="ghost"
+												color="gray"
+												disabled={checkingSpicySync}
+												onClick={() => void handleCheckSpicySync(true)}
+												aria-label={t(
+													"ttmlChecklist.recheckWordSync",
+													"Re-check Spicy Lyrics word sync",
+												)}
+												style={{ cursor: "pointer" }}
+											>
+												<ArrowSync16Regular style={{ width: 12, height: 12 }} />
+											</IconButton>
+										</Tooltip>
+									</Flex>
+								)}
+							</Flex>
+						)}
+					</Flex>
+				)}
 			</Card>
 		);
 	},
@@ -1429,6 +1879,21 @@ export const TTMLChecklistDialog = () => {
 	const [open, setOpen] = useAtom(ttmlChecklistDialogAtom);
 	const [storedEntries, setStoredEntries] = useAtom(ttmlChecklistAtom);
 	const checklistShowUploadedToDb = useAtomValue(checklistShowUploadedToDbAtom);
+	const checklistShowPlayStats = useAtomValue(checklistShowPlayStatsAtom);
+	const checklistShowWordLineCount = useAtomValue(
+		checklistShowWordLineCountAtom,
+	);
+	const spicyLyricsApiKey = useAtomValue(spicyLyricsApiKeyAtom);
+	const geniusApiKey = useAtomValue(geniusApiKeyAtom);
+	const projectIdentity = useAtomValue(projectIdentityAtom);
+	const lyricLines = useAtomValue(lyricLinesAtom);
+	const activeProjectStats = useMemo(
+		() =>
+			checklistShowWordLineCount && lyricLines.lyricLines.length > 0
+				? countLinesAndWords(lyricLines.lyricLines)
+				: null,
+		[checklistShowWordLineCount, lyricLines.lyricLines],
+	);
 	const autoLoadCloudAudio = useAtomValue(autoLoadCloudAudioAtom);
 	const [jooxToken] = useAtom(jooxApiTokenAtom);
 	const [audioQuality] = useAtom(jooxAudioQualityAtom);
@@ -2719,23 +3184,39 @@ export const TTMLChecklistDialog = () => {
 									items={filteredEntries}
 									overscan={8}
 								>
-									{(entry) => (
-										<ChecklistEntryCard
-											key={entry.id}
-											entry={entry}
-											showUploadedToDb={checklistShowUploadedToDb}
-											onToggleUploadedToDb={handleToggleUploadedToDb}
-											onComplete={handleComplete}
-											onDelete={handleDelete}
-											onEdit={handleEdit}
-											onImportLyrics={handleImportLyricsForEntry}
-											onImportAppleTtml={handleImportAppleTtmlForEntry}
-											onLoadCloud={handleLoadCloudTTML}
-											isLoadingCloud={loadingCloudDocId === entry.cloudDocId}
-											onToggleFavorite={handleToggleFavorite}
-											onToggleSharePublicly={handleToggleSharePublicly}
-										/>
-									)}
+									{(entry) => {
+										const isCurrentSong =
+											checklistShowWordLineCount &&
+											projectIdentity.name &&
+											entry.song.toLowerCase().trim() ===
+												projectIdentity.name.toLowerCase().trim() &&
+											(!projectIdentity.artist ||
+												entry.artist.toLowerCase().trim() ===
+													projectIdentity.artist.toLowerCase().trim());
+										const activeStats = isCurrentSong ? activeProjectStats : null;
+										return (
+											<ChecklistEntryCard
+												key={entry.id}
+												entry={entry}
+												showUploadedToDb={checklistShowUploadedToDb}
+												showPlayStats={checklistShowPlayStats}
+												showWordLineCount={checklistShowWordLineCount}
+												activeProjectStats={activeStats}
+												spicyLyricsApiKey={spicyLyricsApiKey}
+												geniusApiKey={geniusApiKey}
+												onToggleUploadedToDb={handleToggleUploadedToDb}
+												onComplete={handleComplete}
+												onDelete={handleDelete}
+												onEdit={handleEdit}
+												onImportLyrics={handleImportLyricsForEntry}
+												onImportAppleTtml={handleImportAppleTtmlForEntry}
+												onLoadCloud={handleLoadCloudTTML}
+												isLoadingCloud={loadingCloudDocId === entry.cloudDocId}
+												onToggleFavorite={handleToggleFavorite}
+												onToggleSharePublicly={handleToggleSharePublicly}
+											/>
+										);
+									}}
 								</ViewportList>
 							)}
 						</Box>

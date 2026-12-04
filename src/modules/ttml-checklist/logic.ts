@@ -167,7 +167,7 @@ export function getBaseSongTitle(title: string): string {
 
 	// 5. Remove trailing dash versions: - Remastered..., - Live..., etc.
 	const dashVersionRegex =
-		/\s*[-–—~〜]\s*(?:remaster(?:ed)?(?:\s+\d{4})?|\d{4}\s+remaster|taylor'?s\s+version|from\s+the\s+vault|live(?:\s+at|\s+from)?(?:\s+.*)?|acoustic(?:\s+version)?|instrumental|clean(?:\s+version)?|explicit(?:\s+version)?|radio\s+edit|single\s+version|album\s+version|extended(?:\s+mix|\s+version)?|deluxe(?:\s+edition)?|bonus\s+track|official\s+.*|remix)$/gi;
+		/\s*[-–—~〜]\s*(?:remaster(?:ed)?(?:\s+\d{4})?|\d{4}\s+remaster|\d{4}\s+mix|taylor'?s\s+version|from\s+the\s+vault|from\s+["'][^"']+["']|from\s+the\s+.*|live(?:\s+at|\s+from)?(?:\s+.*)?|acoustic(?:\s+version|\s+mix)?|instrumental|clean(?:\s+version)?|explicit(?:\s+version)?|radio\s+(?:edit|mix)|single\s+(?:version|mix)|album\s+(?:version|mix)|extended(?:\s+mix|\s+version)?|deluxe(?:\s+edition)?|bonus\s+track|official\s+.*|soundtrack(?:\s+version)?|sped\s+up|slowed(?:\s*\+\s*reverb|\s+and\s+reverb)?|nightcore|demo|mono|stereo|remix)$/gi;
 	t = t.replace(dashVersionRegex, "");
 
 	// 6. If title still has trailing parenthetical e.g. "Song (Subtitle)", extract base if reasonable
@@ -212,18 +212,29 @@ export function extractArtistTokens(artist?: string): {
 	return res;
 }
 
+function isPlaceholderArtist(artist?: string): boolean {
+	const trimmed = (artist || "").trim().toLowerCase();
+	return (
+		!trimmed ||
+		trimmed === "unknown" ||
+		trimmed === "unknown artist" ||
+		trimmed === "various artists" ||
+		trimmed === "n/a"
+	);
+}
+
 export function areArtistsCompatible(
 	artistA?: string,
 	artistB?: string,
 ): boolean {
+	// If either artist is omitted or a placeholder, treat as compatible based on title
+	if (isPlaceholderArtist(artistA) || isPlaceholderArtist(artistB)) return true;
+
 	const a = (artistA || "").trim();
 	const b = (artistB || "").trim();
 
-	// If either artist is omitted, treat as compatible based on title
-	if (!a || !b) return true;
-
-	const normA = normalizeSongKey(a);
-	const normB = normalizeSongKey(b);
+	const normA = normalizeSongKey(a.replace(/\s*[&+]\s*/g, " and "));
+	const normB = normalizeSongKey(b.replace(/\s*[&+]\s*/g, " and "));
 
 	if (normA === normB) return true;
 
@@ -285,6 +296,10 @@ export function areSongTitlesDuplicate(songA: string, songB: string): boolean {
 	const normB = normalizeSongKey(songB);
 	if (normA && normB && normA === normB) return true;
 
+	const ampNormA = normalizeSongKey(songA.replace(/\s*[&+]\s*/g, " and "));
+	const ampNormB = normalizeSongKey(songB.replace(/\s*[&+]\s*/g, " and "));
+	if (ampNormA && ampNormB && ampNormA === ampNormB) return true;
+
 	const baseA = getBaseSongTitle(songA);
 	const baseB = getBaseSongTitle(songB);
 	if (baseA && baseB && baseA === baseB) return true;
@@ -292,7 +307,41 @@ export function areSongTitlesDuplicate(songA: string, songB: string): boolean {
 	if (baseA && normB && baseA.length >= 2 && baseA === normB) return true;
 	if (baseB && normA && baseB.length >= 2 && baseB === normA) return true;
 
+	// Strip trailing " - Subtitle" (e.g. "Sunflower - Spider-Man: Into the Spider-Verse" vs "Sunflower")
+	const dashSplitA = songA.match(/^(.+?)\s+[-–—]\s+.+$/);
+	const dashSplitB = songB.match(/^(.+?)\s+[-–—]\s+.+$/);
+	const beforeDashA = dashSplitA ? normalizeSongKey(dashSplitA[1]) : "";
+	const beforeDashB = dashSplitB ? normalizeSongKey(dashSplitB[1]) : "";
+	if (beforeDashA.length >= 3 && (beforeDashA === normB || beforeDashA === baseB)) {
+		return true;
+	}
+	if (beforeDashB.length >= 3 && (beforeDashB === normA || beforeDashB === baseA)) {
+		return true;
+	}
+	if (beforeDashA.length >= 3 && beforeDashB.length >= 3 && beforeDashA === beforeDashB) {
+		return true;
+	}
+
 	return false;
+}
+
+function stripLeadingArtistPrefix(
+	song: string,
+	artistA?: string,
+	artistB?: string,
+): string | null {
+	const match = song.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+	if (!match) return null;
+	const prefix = match[1].trim();
+	const title = match[2].trim();
+	if (!prefix || !title) return null;
+	if (
+		(!isPlaceholderArtist(artistA) && areArtistsCompatible(prefix, artistA)) ||
+		(!isPlaceholderArtist(artistB) && areArtistsCompatible(prefix, artistB))
+	) {
+		return title;
+	}
+	return null;
 }
 
 export function extractSpotifyTrackId(input?: string): string | null {
@@ -338,7 +387,17 @@ export function areChecklistEntriesDuplicate(
 
 	if (!a.song || !b.song) return false;
 
-	if (!areSongTitlesDuplicate(a.song, b.song)) {
+	const titleMatches =
+		areSongTitlesDuplicate(a.song, b.song) ||
+		(() => {
+			const strippedA = stripLeadingArtistPrefix(a.song, a.artist, b.artist);
+			if (strippedA && areSongTitlesDuplicate(strippedA, b.song)) return true;
+			const strippedB = stripLeadingArtistPrefix(b.song, a.artist, b.artist);
+			if (strippedB && areSongTitlesDuplicate(a.song, strippedB)) return true;
+			return false;
+		})();
+
+	if (!titleMatches) {
 		return false;
 	}
 

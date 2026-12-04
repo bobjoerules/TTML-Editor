@@ -266,14 +266,16 @@ export async function fetchGeniusSongwritersBySongId(
  * Searches Genius for a track by query and retrieves its songwriters.
  * Strips parenthetical/bracketed features for fallback search if needed.
  */
-export async function fetchGeniusSongwritersByQuery(
+export async function fetchGeniusSongwritersWithOptionsByQuery(
 	query: string,
 	options: FetchSongwritersOptions = {},
-): Promise<string[]> {
+): Promise<SongwritersWithOptionsResult> {
 	const rawQuery = query?.trim();
-	if (!rawQuery) return [];
+	if (!rawQuery) return { songwriters: [], optionsByName: {} };
 
-	const searchAndFetch = async (q: string): Promise<string[]> => {
+	const searchAndFetch = async (
+		q: string,
+	): Promise<SongwritersWithOptionsResult> => {
 		try {
 			const res = await GeniusApi.search(q, options.geniusApiKey || "");
 			const hits = res?.response?.hits;
@@ -281,12 +283,12 @@ export async function fetchGeniusSongwritersByQuery(
 				for (const hit of hits) {
 					const songId = hit?.result?.id;
 					if (songId) {
-						const writers = await fetchGeniusSongwritersBySongId(
+						const result = await fetchGeniusSongwritersWithOptionsBySongId(
 							songId,
 							options,
 						);
-						if (writers.length > 0) {
-							return writers;
+						if (result.songwriters.length > 0) {
+							return result;
 						}
 					}
 				}
@@ -294,23 +296,32 @@ export async function fetchGeniusSongwritersByQuery(
 		} catch (err) {
 			console.warn(`Genius search failed for query "${q}":`, err);
 		}
-		return [];
+		return { songwriters: [], optionsByName: {} };
 	};
 
-	// 1. Primary search with original query
 	const primaryResult = await searchAndFetch(rawQuery);
-	if (primaryResult.length > 0) {
+	if (primaryResult.songwriters.length > 0) {
 		return primaryResult;
 	}
 
-	// 2. Secondary search stripping parenthetical feature expressions
 	const stripped = stripParentheses(rawQuery);
 	if (stripped && stripped !== rawQuery) {
 		const secondaryResult = await searchAndFetch(stripped);
-		if (secondaryResult.length > 0) {
+		if (secondaryResult.songwriters.length > 0) {
 			return secondaryResult;
 		}
 	}
 
-	return [];
+	return { songwriters: [], optionsByName: {} };
+}
+
+export async function fetchGeniusSongwritersByQuery(
+	query: string,
+	options: FetchSongwritersOptions = {},
+): Promise<string[]> {
+	const { songwriters } = await fetchGeniusSongwritersWithOptionsByQuery(
+		query,
+		options,
+	);
+	return songwriters;
 }

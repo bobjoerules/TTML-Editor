@@ -61,6 +61,7 @@ import { parseLrc } from "$/utils/parse-lrc";
 import {
 	isTTML100PercentCompleted,
 	addChecklistEntry,
+	areChecklistEntriesDuplicate,
 } from "$/modules/ttml-checklist/logic";
 import { ttmlChecklistAtom } from "$/modules/ttml-checklist/states";
 import {
@@ -1382,8 +1383,11 @@ export const CloudFileManagerModal: FC = () => {
 			const exists = nextList.some(
 				(e) =>
 					e.cloudDocId === item.id ||
-					(e.song.toLowerCase() === itemTitle.toLowerCase() &&
-						(e.artist || "").toLowerCase() === itemArtist.toLowerCase()),
+					areChecklistEntriesDuplicate(e, {
+						cloudDocId: item.id,
+						song: itemTitle,
+						artist: itemArtist,
+					}),
 			);
 			if (!exists) {
 				nextList = addChecklistEntry(nextList, {

@@ -303,11 +303,11 @@ export const SETTINGS_SEARCH_ITEMS: SettingSearchItem[] = [
 	},
 	{
 		id: "files-checklist",
-		title: "TTML Checklist Database Status",
-		description: "Show button to mark songs as uploaded to the database in TTML checklist",
+		title: "TTML Checklist Options",
+		description: "Show database upload button, Spotify play stats, and word/line count in TTML checklist",
 		tab: "files",
 		tabName: "Files & Storage",
-		keywords: ["checklist", "database", "uploaded", "track", "status", "amll db", "mark as uploaded"],
+		keywords: ["checklist", "database", "uploaded", "track", "status", "amll db", "mark as uploaded", "play stats", "spotify", "playcount", "word count", "line count"],
 	},
 	{
 		id: "files-backup",

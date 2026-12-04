@@ -300,7 +300,15 @@ export const GeniusSearchDialog = () => {
 						);
 					}
 					if (songDetailsRes?.response?.song?.url) {
-						upsertIfMissing("geniusUrl", songDetailsRes.response.song.url);
+						const existing = prev.metadata.find((m) => m.key === "geniusUrl");
+						if (existing) {
+							existing.value = [songDetailsRes.response.song.url];
+						} else {
+							prev.metadata.push({
+								key: "geniusUrl",
+								value: [songDetailsRes.response.song.url],
+							});
+						}
 					}
 				});
 

@@ -27,12 +27,23 @@ import {
 } from "@radix-ui/themes";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useImmerAtom } from "jotai-immer";
-import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { resolveGeniusDirectTargetUrl } from "$/components/TitleBar/genius-shortcut";
 import { loadedAudioFileNameAtom } from "$/modules/audio/states/index.ts";
 import { getBetterGeniusCoverArt } from "$/modules/genius/utils/image";
-import { songwriterNameOptionsAtom } from "$/modules/genius/utils/fetchSongwriters";
+import {
+	fetchGeniusSongwritersWithOptionsByQuery,
+	fetchGeniusSongwritersWithOptionsBySongId,
+	songwriterNameOptionsAtom,
+} from "$/modules/genius/utils/fetchSongwriters";
 import { geniusApiKeyAtom } from "$/modules/settings/states/index.ts";
 import {
 	geniusSearchDialogAtom,
@@ -465,11 +476,66 @@ export const MetadataEditor = () => {
 	}, []);
 
 	const songwriters = getArrayValues("songwriter");
-	const songwriterNameOptions = useAtomValue(songwriterNameOptionsAtom);
+	const [songwriterNameOptions, setSongwriterNameOptions] = useAtom(
+		songwriterNameOptionsAtom,
+	);
 	const artists = getArrayValues("artists");
 	const songTitle = getSingleValue("musicName");
 	const album = getSingleValue("album");
 	const coverUrl = getSingleValue("cover_art");
+	const geniusSongIdMeta = getSingleValue("geniusSongId");
+	const prefetchedWritersKeyRef = useRef<string>("");
+
+	useEffect(() => {
+		if (!metadataEditorDialog || songwriters.length === 0) return;
+		const missingOptions = songwriters.some(
+			(name) => !(name in songwriterNameOptions),
+		);
+		if (!missingOptions) return;
+		const query = [songTitle, ...artists].filter(Boolean).join(" ").trim();
+		if (!geniusSongIdMeta && !query) return;
+		const fetchKey = `${geniusSongIdMeta}|${query}|${songwriters.join(",")}`;
+		if (prefetchedWritersKeyRef.current === fetchKey) return;
+		prefetchedWritersKeyRef.current = fetchKey;
+
+		let cancelled = false;
+		const load = async () => {
+			try {
+				const numericId = Number(geniusSongIdMeta);
+				const result =
+					geniusSongIdMeta && Number.isFinite(numericId) && numericId > 0
+						? await fetchGeniusSongwritersWithOptionsBySongId(numericId, {
+								geniusApiKey,
+								findRealNames: true,
+							})
+						: await fetchGeniusSongwritersWithOptionsByQuery(query, {
+								geniusApiKey,
+								findRealNames: true,
+							});
+				if (!cancelled && Object.keys(result.optionsByName).length > 0) {
+					setSongwriterNameOptions((prev) => ({
+						...prev,
+						...result.optionsByName,
+					}));
+				}
+			} catch {
+				// Ignore background prefetch errors
+			}
+		};
+		void load();
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		metadataEditorDialog,
+		songwriters,
+		songwriterNameOptions,
+		setSongwriterNameOptions,
+		songTitle,
+		artists,
+		geniusSongIdMeta,
+		geniusApiKey,
+	]);
 
 	// Key fields already handled in top section
 	const primaryKeys = useMemo(

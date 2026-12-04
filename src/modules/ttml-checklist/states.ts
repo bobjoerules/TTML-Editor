@@ -11,6 +11,21 @@ export const checklistShowUploadedToDbAtom = atomWithStorage<boolean>(
 	false,
 );
 
+export const checklistShowPlayStatsAtom = atomWithStorage<boolean>(
+	"checklistShowPlayStats",
+	false,
+);
+
+export const checklistShowWordLineCountAtom = atomWithStorage<boolean>(
+	"checklistShowWordLineCount",
+	false,
+);
+
+export const spicyLyricsApiKeyAtom = atomWithStorage<string>(
+	"spicyLyricsApiKey",
+	"",
+);
+
 export const checklistDeletedTombstonesAtom =
 	atomWithStorage<ChecklistTombstones>("checklistDeletedTombstones", {
 		ids: [],

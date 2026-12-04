@@ -1216,6 +1216,17 @@ export const ImportLyricsDialog = ({
 			let autoDuetResult: AutoDuetResult | null = null;
 
 			setLyricLines((prev) => {
+				const staleKeys = new Set([
+					"geniusUrl",
+					"geniusSongId",
+					"spotifyId",
+					"appleMusicId",
+					"ncmMusicId",
+					"qqMusicId",
+					"isrc",
+					"songwriter",
+				]);
+				prev.metadata = prev.metadata.filter((m) => !staleKeys.has(m.key));
 				if (selectedHit) {
 					const upsert = (key: string, value: string) => {
 						const existing = prev.metadata.find((m) => m.key === key);
@@ -1229,6 +1240,13 @@ export const ImportLyricsDialog = ({
 					upsert("artists", selectedHit.artist);
 					if (selectedHit.album) upsert("album", selectedHit.album);
 					if (selectedHit.cover) upsert("cover_art", selectedHit.cover);
+					if (source === "genius" && selectedHit.id) {
+						upsert("geniusSongId", String(selectedHit.id));
+						upsert(
+							"geniusUrl",
+							`https://genius.com/songs/${String(selectedHit.id)}`,
+						);
+					}
 				}
 				prev.lyricLines = normalizedLyrics.lyricLines;
 				prev.sections = [];

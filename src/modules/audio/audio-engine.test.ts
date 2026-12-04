@@ -415,4 +415,48 @@ describe("PCM engine lifecycle", () => {
 		expect(FakeContext.contexts.length).toBe(2);
 		expect(engine.musicLoaded).toBe(true);
 	});
+	it("recovers even when old AudioContext.close() hangs after long sleep", async () => {
+		await engine.loadMusic(new Blob());
+		context.close.mockImplementation(() => new Promise(() => {}));
+
+		const recovery = engine.recoverAudioContext();
+		await vi.advanceTimersByTimeAsync(1500);
+		await recovery;
+
+		expect(FakeContext.contexts.length).toBe(2);
+		expect(FakeNode.nodes.length).toBe(2);
+		const play = engine.play();
+		await flush();
+		FakeNode.nodes[1].report();
+		await play;
+		expect(engine.musicPlaying).toBe(true);
+	});
+	it("recovers on play() if an earlier wake recovery failed mid-way", async () => {
+		await engine.loadMusic(new Blob());
+		let intercepted = false;
+		const origFetch = globalThis.fetch;
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (...args: Parameters<typeof fetch>) => {
+				if (!intercepted) {
+					intercepted = true;
+					throw new Error("WASM fetch failed during wake");
+				}
+				return origFetch(...args);
+			}),
+		);
+
+		await expect(engine.recoverAudioContext()).rejects.toThrow(
+			"WASM fetch failed during wake",
+		);
+		expect(engine.musicLoaded).toBe(true);
+
+		// Now play() should recover and succeed instead of throwing "Please load an audio file first."
+		const play = engine.play();
+		await flush();
+		await flush();
+		FakeNode.nodes[FakeNode.nodes.length - 1].report();
+		await play;
+		expect(engine.musicPlaying).toBe(true);
+	});
 });

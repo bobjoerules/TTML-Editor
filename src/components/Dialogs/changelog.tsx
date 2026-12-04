@@ -54,6 +54,51 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.7.0
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 3, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>TTML Checklist Stats & Spicy Lyrics Check:</strong>{" "}
+											Added a dedicated stats row below each checklist song for
+											Spotify play counts, multi-source lyric line/word counts
+											(Cloud, Genius, LRCLIB, Lyrically), and an optional manual
+											Spicy Lyrics API word-sync check button, plus compact
+											icon-only status badges.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>macOS Sleep/Wake Audio Recovery:</strong> Fixed
+											playback stopping permanently after leaving a MacBook lid
+											closed for extended periods.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Cloud Save Checklist Linking:</strong> Improved
+											duplicate matching so cloud saves reliably link to
+											existing checklist items across title/artist variations.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Themes, Genius & Metadata Fixes:</strong>{" "}
+											Preserved distinct lyric section colors across themes,
+											cleared stale Genius links when opening a new song, and
+											pre-populated songwriter dropdown options when opening the
+											Metadata Editor.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.6.1
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

@@ -642,5 +642,65 @@ describe("TTML checklist", () => {
 		);
 		expect(updated[0].sharePublicly).toBeFalsy();
 	});
+
+	it("links cloud uploads to existing checklist entries across Artist - Title, Unknown Artist, &, and dash subtitles", () => {
+		const existing = [
+			{
+				id: "c1",
+				song: "Blinding Lights",
+				artist: "The Weeknd",
+				notes: "",
+				completed: false,
+				createdAt: 100,
+			},
+			{
+				id: "c2",
+				song: "Rock & Roll",
+				artist: "Daft Punk",
+				notes: "",
+				completed: false,
+				createdAt: 101,
+			},
+			{
+				id: "c3",
+				song: "Sunflower - Spider-Man: Into the Spider-Verse",
+				artist: "Post Malone & Swae Lee",
+				notes: "",
+				completed: false,
+				createdAt: 102,
+			},
+		];
+
+		// 1. "Artist - Title" with "Unknown Artist"
+		const r1 = linkUploadedTTMLToChecklist(existing, {
+			title: "The Weeknd - Blinding Lights",
+			artist: "Unknown Artist",
+			docId: "doc-blinding",
+			isCompleted: true,
+		});
+		expect(r1.added).toBe(false);
+		expect(r1.updated).toBe(true);
+		expect(r1.entries.find((e) => e.id === "c1")?.cloudDocId).toBe("doc-blinding");
+
+		// 2. "&" vs "and"
+		const r2 = linkUploadedTTMLToChecklist(r1.entries, {
+			title: "Rock and Roll",
+			artist: "Daft Punk",
+			docId: "doc-rock",
+			isCompleted: true,
+		});
+		expect(r2.added).toBe(false);
+		expect(r2.entries.find((e) => e.id === "c2")?.cloudDocId).toBe("doc-rock");
+
+		// 3. "- From ..." / dash subtitle vs base title
+		const r3 = linkUploadedTTMLToChecklist(r2.entries, {
+			title: "Sunflower - From \"Spider-Man\"",
+			artist: "Post Malone and Swae Lee",
+			docId: "doc-sunflower",
+			isCompleted: true,
+		});
+		expect(r3.added).toBe(false);
+		expect(r3.entries.find((e) => e.id === "c3")?.cloudDocId).toBe("doc-sunflower");
+	});
 });
 

@@ -298,7 +298,7 @@ export class AudioEngine extends EventTarget {
 			this.contextNeedsRecovery = true;
 		}
 		if (this.contextNeedsRecovery || this.hasSleepGap(ctx)) {
-			void this.recoverAudioContext();
+			void this.recoverAudioContext().catch(() => {});
 		} else {
 			this.resetSleepBaseline(ctx);
 		}
@@ -619,6 +619,7 @@ export class AudioEngine extends EventTarget {
 		if (!this._ctx) return false;
 		return (
 			this.contextNeedsRecovery ||
+			(this.musicBuffer !== null && !this.node) ||
 			(this._ctx.state as string) === "interrupted" ||
 			this.hasSleepGap(this._ctx)
 		);
@@ -656,33 +657,55 @@ export class AudioEngine extends EventTarget {
 			"music",
 		);
 	}
-	private async startMusic(offset: number) {
-		if (!this.musicBuffer || !this.node)
+	private async startMusic(offset: number, retried = false): Promise<void> {
+		if (!this.musicBuffer)
 			throw new Error(audioErrorMessage("noAudio"));
 		if (this.needsContextRecovery()) {
 			await this.ensureHealthyContext();
-			if (!this.musicBuffer || !this.node)
-				throw new Error(audioErrorMessage("noAudio"));
 		}
+		if (!this.musicBuffer || !this.node)
+			throw new Error(audioErrorMessage("noAudio"));
 		const load = this.loadGeneration;
 		const request = this.musicGeneration;
-		await this.resumeContext();
-		if (this.playerReady)
-			await this.withTimeout(
-				this.playerReady,
-				audioErrorMessage("workletInit"),
+		try {
+			await this.resumeContext();
+			if (this.playerReady)
+				await this.withTimeout(
+					this.playerReady,
+					audioErrorMessage("workletInit"),
+				);
+			if (load !== this.loadGeneration || request !== this.musicGeneration)
+				throw new DOMException("Playback replaced", "AbortError");
+			const frame = replayFrame(
+				seekFrame(offset, this.musicBuffer.sampleRate, this.musicBuffer.length),
+				this.musicBuffer.sampleRate,
+				this.musicBuffer.length,
 			);
-		if (load !== this.loadGeneration || request !== this.musicGeneration)
-			throw new DOMException("Playback replaced", "AbortError");
-		const frame = replayFrame(
-			seekFrame(offset, this.musicBuffer.sampleRate, this.musicBuffer.length),
-			this.musicBuffer.sampleRate,
-			this.musicBuffer.length,
-		);
-		const generation = this.setVoice("music", frame, true);
-		this.updateMediaSessionState();
-		this.dispatchEvent(new Event("music-seeked"));
-		await this.waitForStart("music", generation);
+			const generation = this.setVoice("music", frame, true);
+			this.updateMediaSessionState();
+			this.dispatchEvent(new Event("music-seeked"));
+			await this.waitForStart("music", generation);
+		} catch (error) {
+			const msg = error instanceof Error ? error.message : String(error);
+			const isRecoverableWorkletFailure =
+				msg === audioErrorMessage("workletInit") ||
+				msg === audioErrorMessage("workletStart") ||
+				(this._ctx?.state as string) === "interrupted";
+			if (
+				!retried &&
+				isRecoverableWorkletFailure &&
+				load === this.loadGeneration &&
+				request === this.musicGeneration &&
+				this.musicBuffer
+			) {
+				await this.recoverAudioContext();
+				return this.startMusic(offset, true);
+			}
+			if (isRecoverableWorkletFailure) {
+				this.contextNeedsRecovery = true;
+			}
+			throw error;
+		}
 	}
 	play() {
 		return this.resumeOrSeekMusic();
@@ -760,13 +783,13 @@ export class AudioEngine extends EventTarget {
 		return this.observePlayback(this.startAudition(start, end), "audition");
 	}
 	private async startAudition(start: number, end: number) {
-		if (!this.musicBuffer || !this.node)
+		if (!this.musicBuffer)
 			throw new Error(audioErrorMessage("noAudio"));
 		if (this.needsContextRecovery()) {
 			await this.ensureHealthyContext();
-			if (!this.musicBuffer || !this.node)
-				throw new Error(audioErrorMessage("noAudio"));
 		}
+		if (!this.musicBuffer || !this.node)
+			throw new Error(audioErrorMessage("noAudio"));
 		const load = this.loadGeneration;
 		this.stopAudition();
 		const request = this.auditionGeneration;
@@ -823,7 +846,7 @@ export class AudioEngine extends EventTarget {
 		const tick = () => {
 			this.updateTimer = null;
 			if (this._ctx && !this.recoverPromise && this.hasSleepGap(this._ctx)) {
-				void this.recoverAudioContext();
+				void this.recoverAudioContext().catch(() => {});
 				return;
 			}
 			if (this._ctx) this.resetSleepBaseline(this._ctx);
@@ -964,7 +987,10 @@ export class AudioEngine extends EventTarget {
 			this.disposeGraphNodes();
 			oldCtx.removeEventListener?.("statechange", this.handleContextStateChange);
 			try {
-				await oldCtx.close?.();
+				await Promise.race([
+					oldCtx.close?.() ?? Promise.resolve(),
+					new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+				]);
 			} catch {}
 			if (this._ctx === oldCtx) {
 				this._ctx = null;
@@ -979,36 +1005,49 @@ export class AudioEngine extends EventTarget {
 			const current = () =>
 				this.loadGeneration === generation && !abort.signal.aborted;
 
-			const wasm = await this.withTimeout(
-				this.prepareWorklet(),
-				audioErrorMessage("workletInit"),
-			);
-			if (!current()) return;
+			try {
+				const wasm = await this.withTimeout(
+					this.prepareWorklet(),
+					audioErrorMessage("workletInit"),
+				);
+				if (!current()) return;
 
-			const mounted = this.mountWorkletNode(savedBuffer, wasm, current, abort);
-			if (this.ctx.state === "running") {
-				await this.withTimeout(mounted.ready, audioErrorMessage("workletInit"));
-			}
-			if (!current()) {
-				mounted.node.port.postMessage({ type: "destroy" });
-				mounted.node.disconnect();
-				mounted.node.port.close();
-				return;
-			}
+				const mounted = this.mountWorkletNode(
+					savedBuffer,
+					wasm,
+					current,
+					abort,
+				);
+				if (this.ctx.state === "running") {
+					await this.withTimeout(
+						mounted.ready,
+						audioErrorMessage("workletInit"),
+					);
+				}
+				if (!current()) {
+					mounted.node.port.postMessage({ type: "destroy" });
+					mounted.node.disconnect();
+					mounted.node.port.close();
+					return;
+				}
 
-			this.node = mounted.node;
-			this.playerReady = mounted.ready;
-			this.musicBuffer = savedBuffer;
-			this.musicMetadata = savedMetadata;
-			this.currentFile = savedFile;
-			const frame = seekFrame(
-				savedTime,
-				savedBuffer.sampleRate,
-				savedBuffer.length,
-			);
-			this.musicClock.reset(++this.musicGeneration, frame);
-			this.updateMediaSessionState();
-			this.dispatchEvent(new Event("music-seeked"));
+				this.node = mounted.node;
+				this.playerReady = mounted.ready;
+				this.musicBuffer = savedBuffer;
+				this.musicMetadata = savedMetadata;
+				this.currentFile = savedFile;
+				const frame = seekFrame(
+					savedTime,
+					savedBuffer.sampleRate,
+					savedBuffer.length,
+				);
+				this.musicClock.reset(++this.musicGeneration, frame);
+				this.updateMediaSessionState();
+				this.dispatchEvent(new Event("music-seeked"));
+			} catch (error) {
+				this.contextNeedsRecovery = true;
+				throw error;
+			}
 		};
 		this.recoverPromise = run().finally(() => {
 			this.recoverPromise = null;
