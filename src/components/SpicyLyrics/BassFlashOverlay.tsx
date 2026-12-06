@@ -16,6 +16,7 @@ export const BassFlashOverlay = memo(
 
 			let rafId = 0;
 			let avgBass = 0;
+			let prevBass = 0;
 			let flash = 0;
 			let lastTime = 0;
 			const bins = new Uint8Array(audioEngine.analyserNode.frequencyBinCount);
@@ -25,28 +26,45 @@ export const BassFlashOverlay = memo(
 				lastTime = now;
 
 				audioEngine.analyserNode.getByteFrequencyData(bins);
-				const b0 = bins[0] ?? 0;
-				const b1 = bins[1] ?? 0;
-				const b2 = bins[2] ?? 0;
-				const b3 = bins[3] ?? 0;
-				const bassEnergy =
-					(b0 * 1.3 + b1 * 1.2 + b2 + b3 * 0.6) / (4.1 * 255);
+				const b0 = (bins[0] ?? 0) / 255;
+				const b1 = (bins[1] ?? 0) / 255;
+				const b2 = (bins[2] ?? 0) / 255;
+				const peakBass = Math.max(b0, b1);
+				const avgBand = (b0 + b1 + b2 * 0.65) / 2.65;
+				const bassEnergy = peakBass * 0.65 + avgBand * 0.35;
 
-				if (avgBass === 0) avgBass = bassEnergy;
-				avgBass += (bassEnergy - avgBass) * (1 - Math.exp(-4.5 * dt));
+				if (avgBass === 0) {
+					avgBass = bassEnergy;
+					prevBass = bassEnergy;
+				}
+
+				// Rise slowly so kicks and 808s stand out; fall faster so rapid beats re-arm quickly.
+				const avgRate = bassEnergy > avgBass ? 1.6 : 6.0;
+				avgBass += (bassEnergy - avgBass) * (1 - Math.exp(-avgRate * dt));
 
 				const punch = bassEnergy - avgBass;
-				if (punch > 0.045 && bassEnergy > 0.28) {
+				const deltaBass = bassEnergy - prevBass;
+				prevBass = bassEnergy;
+
+				const isOnset =
+					(punch > 0.022 && bassEnergy > 0.15) ||
+					(deltaBass > 0.014 && bassEnergy > 0.18);
+
+				if (isOnset) {
 					const target = Math.min(
 						1,
-						punch * 6.5 + Math.max(0, bassEnergy - 0.45) * 0.7,
+						Math.max(0, punch) * 8.5 +
+							Math.max(0, deltaBass) * 7.0 +
+							Math.max(0, bassEnergy - 0.35) * 0.45,
 					);
 					if (target > flash) flash = target;
 				} else {
-					flash *= Math.exp(-10 * dt);
+					flash *= Math.exp(-11 * dt);
+					const sustainFloor = Math.max(0, bassEnergy - 0.6) * 0.45;
+					if (sustainFloor > flash) flash = sustainFloor;
 				}
 
-				el.style.opacity = (flash * 0.48).toFixed(3);
+				el.style.opacity = (flash * 0.75).toFixed(3);
 				rafId = requestAnimationFrame(tick);
 			};
 
@@ -56,6 +74,9 @@ export const BassFlashOverlay = memo(
 				el.style.opacity = "0";
 			};
 		}, [isPlaying]);
+
+		const cornerGlow = (pos: string) =>
+			`radial-gradient(ellipse 55% 55% at ${pos}, color-mix(in srgb, var(--spicy-accent, #ffffff) 55%, rgba(255, 255, 255, 0.85)) 0%, color-mix(in srgb, var(--spicy-accent, #ffffff) 35%, rgba(255, 255, 255, 0.28)) 32%, transparent 72%)`;
 
 		return (
 			<div
@@ -68,8 +89,12 @@ export const BassFlashOverlay = memo(
 					zIndex: 4,
 					opacity: 0,
 					mixBlendMode: "screen",
-					background:
-						"radial-gradient(ellipse 90% 85% at 50% 50%, rgba(255, 255, 255, 0.28) 0%, color-mix(in srgb, var(--spicy-accent, #ffffff) 45%, rgba(255, 255, 255, 0.18)) 55%, rgba(255, 255, 255, 0.34) 100%)",
+					background: [
+						cornerGlow("0% 0%"),
+						cornerGlow("100% 0%"),
+						cornerGlow("0% 100%"),
+						cornerGlow("100% 100%"),
+					].join(", "),
 					willChange: "opacity",
 				}}
 			/>
