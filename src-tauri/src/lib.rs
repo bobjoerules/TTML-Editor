@@ -264,6 +264,46 @@ fn restart_app(app: tauri::AppHandle) {
     app.restart();
 }
 
+fn clamp_window_to_monitor(window: &tauri::WebviewWindow) {
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+    let Some(monitor) = monitor else {
+        return;
+    };
+
+    let work_area = monitor.work_area();
+    let max_w = work_area.size.width.max(640);
+    let max_h = work_area.size.height.max(480);
+
+    if let Ok(outer_size) = window.outer_size() {
+        let clamped_w = outer_size.width.min(max_w);
+        let clamped_h = outer_size.height.min(max_h);
+        if clamped_w != outer_size.width || clamped_h != outer_size.height {
+            let _ = window.set_size(tauri::PhysicalSize::new(clamped_w, clamped_h));
+        }
+
+        if let Ok(outer_pos) = window.outer_position() {
+            let min_x = work_area.position.x;
+            let min_y = work_area.position.y;
+            let max_x = min_x + (max_w as i32 - clamped_w as i32).max(0);
+            let max_y = min_y + (max_h as i32 - clamped_h as i32).max(0);
+            let clamped_x = outer_pos.x.clamp(min_x, max_x);
+            let clamped_y = outer_pos.y.clamp(min_y, max_y);
+            if clamped_x != outer_pos.x || clamped_y != outer_pos.y {
+                let _ = window.set_position(tauri::PhysicalPosition::new(clamped_x, clamped_y));
+            }
+        }
+    }
+}
+
+#[tauri::command]
+fn clamp_window_to_monitor_cmd(window: tauri::WebviewWindow) {
+    clamp_window_to_monitor(&window);
+}
+
 #[tauri::command]
 async fn create_new_window(app: tauri::AppHandle) -> Result<(), String> {
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -340,6 +380,7 @@ async fn create_new_window(app: tauri::AppHandle) -> Result<(), String> {
     }
 
     let webview_window = builder.build().map_err(|e| e.to_string())?;
+    clamp_window_to_monitor(&webview_window);
 
     #[cfg(target_os = "macos")]
     {
@@ -804,11 +845,13 @@ pub fn run() {
                 });
             }
 
-            // Safety fallback: Ensure main window is made visible after 1.5s even if frontend has delay or error
+            // Clamp main window to the current monitor so a size saved on a larger external monitor
+            // never overflows a laptop screen, and ensure it's shown after 1.5s as a safety fallback.
             #[cfg(desktop)]
             {
                 use tauri::Manager;
                 if let Some(main_window) = app.get_webview_window("main") {
+                    clamp_window_to_monitor(&main_window);
                     let fallback_window = main_window.clone();
                     std::thread::spawn(move || {
                         std::thread::sleep(std::time::Duration::from_millis(1500));
@@ -830,6 +873,7 @@ pub fn run() {
             set_discord_activity,
             clear_discord_activity,
             create_new_window,
+            clamp_window_to_monitor_cmd,
             restart_app,
             fetch_apple_ttml,
             fetch_url,

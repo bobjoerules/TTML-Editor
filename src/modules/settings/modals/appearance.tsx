@@ -100,6 +100,7 @@ import {
 } from "$/modules/settings/states/index.ts";
 import {
 	instantHighlightFadeAtom,
+	previewBassFlashAtom,
 	spicyChristmasThemeAtom,
 } from "$/modules/settings/states/preview.ts";
 import { fontSelectionDialogAtom } from "$/states/dialogs.ts";
@@ -1289,6 +1290,9 @@ export const SettingsAppearanceTab = () => {
 	const [spicyChristmasTheme, setSpicyChristmasTheme] = useAtom(
 		spicyChristmasThemeAtom,
 	);
+	const [previewBassFlash, setPreviewBassFlash] = useAtom(
+		previewBassFlashAtom,
+	);
 	const [selectedGradient, setSelectedGradient] = useAtom(selectedGradientAtom);
 	const [useCustomGradient, setUseCustomGradient] = useAtom(
 		useCustomGradientAtom,
@@ -1732,6 +1736,24 @@ export const SettingsAppearanceTab = () => {
 							<Switch
 								checked={spicyChristmasTheme}
 								onCheckedChange={setSpicyChristmasTheme}
+							/>
+						</Flex>
+
+						<Flex align="center" justify="between" gap="3">
+							<Flex direction="column" gap="1">
+								<Text size="2" weight="bold">
+									{t("settings.appearance.presets.bassFlash", "Bass Flash")}
+								</Text>
+								<Text size="1" color="gray">
+									{t(
+										"settings.appearance.presets.bassFlashDesc",
+										"Flashes the preview background in sync with low-frequency bass hits during playback.",
+									)}
+								</Text>
+							</Flex>
+							<Switch
+								checked={previewBassFlash}
+								onCheckedChange={setPreviewBassFlash}
 							/>
 						</Flex>
 

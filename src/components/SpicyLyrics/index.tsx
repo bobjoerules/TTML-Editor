@@ -28,6 +28,7 @@ import {
 	useCustomAccentAtom,
 } from "$/modules/settings/states";
 import {
+	previewBassFlashAtom,
 	previewShowAlbumArtworkAtom,
 	showFpsCounterAtom,
 	showRomanLinesAtom,
@@ -54,6 +55,7 @@ import {
 	type SpicyToken,
 } from "./model";
 import { WinterSnowOverlay } from "./WinterSnowOverlay";
+import { BassFlashOverlay } from "./BassFlashOverlay";
 
 type KawarpInstance = {
 	dispose(): void;
@@ -329,6 +331,7 @@ export const SpicyLyrics = memo(
 		const simple = useAtomValue(spicySimpleLyricsModeAtom);
 		const forceLineSynced = useAtomValue(spicyForceLineSyncedAtom);
 		const christmasTheme = useAtomValue(spicyChristmasThemeAtom);
+		const bassFlash = useAtomValue(previewBassFlashAtom);
 		const romanized = useAtomValue(showRomanLinesAtom);
 		const showTranslation = useAtomValue(showTranslationLinesAtom);
 		const showFps = useAtomValue(showFpsCounterAtom);
@@ -1255,6 +1258,7 @@ export const SpicyLyrics = memo(
 					<div className={styles.staticFallback} />
 				) : null}
 				<div className={styles.overlay} />
+				{bassFlash ? <BassFlashOverlay isPlaying={isPlaying} /> : null}
 				{christmasTheme ? <WinterSnowOverlay isPlaying={isPlaying} /> : null}
 				{showFps ? <div className={styles.fpsCounter}>FPS: {fps}</div> : null}
 

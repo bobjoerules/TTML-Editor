@@ -404,6 +404,14 @@ export const SETTINGS_SEARCH_ITEMS: SettingSearchItem[] = [
 		keywords: ["winter", "winter effect", "snow", "ice", "frost", "christmas", "icy", "spicy lyrics", "theme"],
 	},
 	{
+		id: "appearance-bass-flash",
+		title: "Bass Flash",
+		description: "Flash the preview background in sync with low-frequency bass hits during playback",
+		tab: "appearance",
+		tabName: "Appearance",
+		keywords: ["bass", "flash", "beat", "pulse", "reactive", "audio", "preview", "kick", "visualizer"],
+	},
+	{
 		id: "appearance-theme-mode",
 		title: "Theme Mode (Light / Dark)",
 		description: "Select Auto (matches operating system), Light theme, or Dark theme",

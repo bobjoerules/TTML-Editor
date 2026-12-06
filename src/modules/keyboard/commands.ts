@@ -443,7 +443,7 @@ export const cmdAuditionSelectionBefore = registerCommand(
 
 export const cmdAuditionSelection = registerCommand(
 	"auditionSelection",
-	["KeyB"],
+	[],
 	t("settingsDialog.keybindings.auditionSelection"),
 	"Spectrogram",
 	["sync"],
@@ -451,7 +451,7 @@ export const cmdAuditionSelection = registerCommand(
 
 export const cmdAuditionSelectionAfter = registerCommand(
 	"auditionSelectionAfter",
-	["KeyN"],
+	[],
 	t("settingsDialog.keybindings.auditionSelectionAfter"),
 	"Spectrogram",
 	["sync"],

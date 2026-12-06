@@ -54,6 +54,44 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.9.0
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 6, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Bass Flash Preview Effect:</strong> Added a{" "}
+											<strong>Bass Flash</strong> toggle in Appearance settings
+											that pulses the preview background in sync with
+											low-frequency bass hits during playback.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>macOS Laptop Window Sizing:</strong> Clamped
+											restored window dimensions and position to the active
+											display work area so sizes saved on a larger external
+											monitor no longer overflow a MacBook screen.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Keybinding Conflict Fix:</strong> Unbound the
+											default shortcuts for{" "}
+											<code>auditionSelection</code> and{" "}
+											<code>auditionSelectionAfter</code> so pressing{" "}
+											<code>B</code> to toggle background vocals no longer plays
+											audio snippets.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.8.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">
