@@ -33,6 +33,7 @@ import {
 	showRomanLinesAtom,
 	showTranslationLinesAtom,
 	spicyBackgroundModeAtom,
+	spicyChristmasThemeAtom,
 	spicyForceLineSyncedAtom,
 	spicySimpleLyricsModeAtom,
 	bgFollowsDuetAtom,
@@ -52,6 +53,7 @@ import {
 	type SpicyLine,
 	type SpicyToken,
 } from "./model";
+import { WinterSnowOverlay } from "./WinterSnowOverlay";
 
 type KawarpInstance = {
 	dispose(): void;
@@ -326,6 +328,7 @@ export const SpicyLyrics = memo(
 		const projectIdentity = useAtomValue(projectIdentityAtom);
 		const simple = useAtomValue(spicySimpleLyricsModeAtom);
 		const forceLineSynced = useAtomValue(spicyForceLineSyncedAtom);
+		const christmasTheme = useAtomValue(spicyChristmasThemeAtom);
 		const romanized = useAtomValue(showRomanLinesAtom);
 		const showTranslation = useAtomValue(showTranslationLinesAtom);
 		const showFps = useAtomValue(showFpsCounterAtom);
@@ -1218,7 +1221,11 @@ export const SpicyLyrics = memo(
 
 		return (
 			<div
-				className={classNames(styles.root, simple && styles.simple)}
+				className={classNames(
+					styles.root,
+					simple && styles.simple,
+					christmasTheme && styles.christmasFrosted,
+				)}
 				style={
 					{
 						"--spicy-accent":
@@ -1248,6 +1255,7 @@ export const SpicyLyrics = memo(
 					<div className={styles.staticFallback} />
 				) : null}
 				<div className={styles.overlay} />
+				{christmasTheme ? <WinterSnowOverlay isPlaying={isPlaying} /> : null}
 				{showFps ? <div className={styles.fpsCounter}>FPS: {fps}</div> : null}
 
 				<div className={styles.contentOverlay}>

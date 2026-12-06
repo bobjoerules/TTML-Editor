@@ -286,6 +286,9 @@ export const SettingsCommonTab = ({
 		(section === "files" || section === "all") &&
 		(shouldShow("files-autosave") ||
 			shouldShow("files-checklist") ||
+			shouldShow("files-checklist-play-stats") ||
+			shouldShow("files-checklist-word-count") ||
+			shouldShow("files-checklist-spicy-key") ||
 			shouldShow("files-cloud-audio") ||
 			shouldShow("files-download-audio"));
 
@@ -1530,13 +1533,17 @@ export const SettingsCommonTab = ({
 						</>
 					)}
 
-					{shouldShow("files-checklist") && (
+					{(shouldShow("files-checklist") ||
+						shouldShow("files-checklist-play-stats") ||
+						shouldShow("files-checklist-word-count") ||
+						shouldShow("files-checklist-spicy-key")) && (
 						<>
 							<Heading size="4" mt="4">
 								{t("settings.group.checklist", "TTML Checklist")}
 							</Heading>
 
-							<Card>
+							{shouldShow("files-checklist") && (
+								<Card>
 								<Text as="label">
 									<Flex gap="3" align="center">
 										<Database24Regular />
@@ -1565,8 +1572,11 @@ export const SettingsCommonTab = ({
 									</Flex>
 								</Text>
 							</Card>
+							)}
 
-							<Card>
+							{(shouldShow("files-checklist") ||
+								shouldShow("files-checklist-play-stats")) && (
+								<Card>
 								<Text as="label">
 									<Flex gap="3" align="center">
 										<TopSpeed24Regular />
@@ -1595,8 +1605,11 @@ export const SettingsCommonTab = ({
 									</Flex>
 								</Text>
 							</Card>
+							)}
 
-							<Card>
+							{(shouldShow("files-checklist") ||
+								shouldShow("files-checklist-word-count")) && (
+								<Card>
 								<Text as="label">
 									<Flex gap="3" align="center">
 										<Keyboard12324Regular />
@@ -1625,8 +1638,11 @@ export const SettingsCommonTab = ({
 									</Flex>
 								</Text>
 							</Card>
+							)}
 
-							<Card>
+							{(shouldShow("files-checklist") ||
+								shouldShow("files-checklist-spicy-key")) && (
+								<Card>
 								<Flex gap="3" align="center">
 									<Key24Regular />
 									<Box flexGrow="1">
@@ -1689,6 +1705,7 @@ export const SettingsCommonTab = ({
 									</Box>
 								</Flex>
 							</Card>
+							)}
 						</>
 					)}
 

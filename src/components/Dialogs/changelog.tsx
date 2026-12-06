@@ -54,6 +54,41 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.8.0
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 5, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Winter Effect:</strong> Added a Winter Effect
+											toggle in Appearance settings featuring a frosted-window
+											ice border, falling snow with soft bokeh, and icy lyric
+											glow in the Spicy Lyrics preview.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Genius Lookup Rate-Limit Safeguards:</strong>{" "}
+											Added persistent caching, request queuing, and 429
+											cooldowns for checklist word/line count lookups.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Settings Search & Segmentation Fixes:</strong>{" "}
+											Indexed all new checklist and Winter Effect settings in
+											search, and fixed closing quotes after commas being split
+											into standalone tokens.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.7.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

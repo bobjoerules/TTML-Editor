@@ -36,6 +36,10 @@ export const spicyForceLineSyncedAtom = atomWithStorage(
 	"spicyForceLineSynced",
 	false,
 );
+export const spicyChristmasThemeAtom = atomWithStorage(
+	"spicyChristmasTheme",
+	false,
+);
 export type SpicyBackgroundMode = "animated" | "color" | "static";
 export const spicyBackgroundModeAtom = atomWithStorage<SpicyBackgroundMode>(
 	"spicyBackgroundMode",

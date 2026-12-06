@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "amll-ttml-tool"
-version = "6.7.0"
+version = "6.8.0"
 dependencies = [
  "discord-rich-presence",
  "log",

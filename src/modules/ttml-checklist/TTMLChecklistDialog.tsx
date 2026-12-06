@@ -133,6 +133,13 @@ import {
 	getCachedSpicyWordSync,
 	type SpicyWordSyncStatus,
 } from "./spicyLyricsApi";
+import {
+	countLinesAndWords,
+	fetchEntryWordLineCount,
+	getCachedWordLineCount,
+	getEntryWordLineCacheKey,
+	setCachedWordLineCount,
+} from "./wordLineStats";
 import { parseLyric } from "$/modules/project/logic/ttml-parser";
 
 type ProviderSearchResult = {
@@ -885,52 +892,6 @@ const EntryForm = ({ initial, onCancel, onSubmit }: EntryFormProps) => {
 	);
 };
 
-const wordLineCountCache = new Map<
-	string,
-	{ lines: number; words: number } | null
->();
-
-function countLinesAndWords(lines: { words?: { word: string }[] }[]): {
-	lines: number;
-	words: number;
-} {
-	let lineCount = 0;
-	let wordCount = 0;
-	for (const line of lines) {
-		const nonEmptyWords = (line.words ?? []).filter(
-			(w) => w.word.trim().length > 0,
-		);
-		if (nonEmptyWords.length > 0) {
-			lineCount++;
-			wordCount += nonEmptyWords.length;
-		}
-	}
-	return { lines: lineCount, words: wordCount };
-}
-
-function countPlainLyricsLinesAndWords(text: string): {
-	lines: number;
-	words: number;
-} {
-	let lineCount = 0;
-	let wordCount = 0;
-	for (const rawLine of text.split(/\r?\n/)) {
-		const trimmed = rawLine.trim();
-		if (!trimmed || /^\[[^\]]+\]$/.test(trimmed)) continue;
-		const cleaned = trimmed
-			.replace(/\[\d{1,2}:\d{2}(?:[.:]\d+)?\]/g, " ")
-			.replace(/<\d{1,2}:\d{2}(?:[.:]\d+)?>/g, " ")
-			.trim();
-		if (!cleaned) continue;
-		const words = cleaned.split(/\s+/).filter(Boolean);
-		if (words.length > 0) {
-			lineCount++;
-			wordCount += words.length;
-		}
-	}
-	return { lines: lineCount, words: wordCount };
-}
-
 const ChecklistEntryCard = memo(
 	({
 		entry,
@@ -1038,8 +999,9 @@ const ChecklistEntryCard = memo(
 			}
 			if (entry.cloudDocId) {
 				const docId = entry.cloudDocId;
-				if (wordLineCountCache.has(docId)) {
-					setWordLineCount(wordLineCountCache.get(docId) ?? null);
+				const cached = getCachedWordLineCount(docId);
+				if (cached) {
+					setWordLineCount(cached);
 					return;
 				}
 				let cancelled = false;
@@ -1047,7 +1009,7 @@ const ChecklistEntryCard = memo(
 					.then((doc) => {
 						const parsed = parseLyric(doc.rawTTML);
 						const counts = countLinesAndWords(parsed.lyricLines);
-						wordLineCountCache.set(docId, counts);
+						setCachedWordLineCount(docId, counts);
 						if (!cancelled) setWordLineCount(counts);
 					})
 					.catch(() => {});
@@ -1056,112 +1018,30 @@ const ChecklistEntryCard = memo(
 				};
 			}
 
-			const cacheKey = `entry:${entry.id}:${entry.source ?? ""}:${entry.sourceId ?? ""}:${entry.song}:${entry.artist}`;
-			if (wordLineCountCache.has(cacheKey)) {
-				setWordLineCount(wordLineCountCache.get(cacheKey) ?? null);
+			const cacheKey = getEntryWordLineCacheKey(entry);
+			const cached = getCachedWordLineCount(cacheKey);
+			if (cached) {
+				setWordLineCount(cached);
 				return;
 			}
 
 			let cancelled = false;
-			void (async () => {
-				try {
-					let lyricsText = "";
-
-					const geniusSongId =
-						entry.source === "genius" &&
-						entry.sourceId !== undefined &&
-						Number.isFinite(Number(entry.sourceId)) &&
-						Number(entry.sourceId) > 0
-							? Number(entry.sourceId)
-							: null;
-					const geniusUrl =
-						entry.sourceUrl && isGeniusSongUrl(entry.sourceUrl)
-							? entry.sourceUrl
-							: null;
-
-					if (geniusSongId || geniusUrl) {
-						let targetId = geniusSongId;
-						if (!targetId && geniusUrl) {
-							const resolved = await GeniusResolver.resolveSong(geniusUrl);
-							if (resolved?.id) targetId = resolved.id;
-						}
-						if (targetId) {
-							lyricsText = await GeniusApi.getLyrics(targetId).catch(() => "");
-						}
-					} else if (
-						entry.source === "lrclib" &&
-						entry.sourceId !== undefined &&
-						Number.isFinite(Number(entry.sourceId)) &&
-						Number(entry.sourceId) > 0
-					) {
-						const track = await LrcLibApi.getById(Number(entry.sourceId)).catch(
-							() => null,
-						);
-						lyricsText = track?.plainLyrics || track?.syncedLyrics || "";
-					} else if (
-						entry.source === "lyrically" &&
-						entry.song &&
-						entry.artist
-					) {
-						const track = await LyricallyApi.getLyrics(
-							entry.song,
-							entry.artist,
-						).catch(() => null);
-						lyricsText = track?.lyrics || "";
+			const timer = setTimeout(() => {
+				void fetchEntryWordLineCount({ entry, geniusApiKey }).then((counts) => {
+					if (!cancelled && counts) {
+						setWordLineCount(counts);
 					}
-
-					if (!lyricsText.trim() && entry.song.trim()) {
-						const query = [entry.song, entry.artist].filter(Boolean).join(" ").trim();
-						const lrcResults = await LrcLibApi.search(query).catch(() => []);
-						const match = lrcResults.find(
-							(item) => item.plainLyrics || item.syncedLyrics,
-						);
-						if (match) {
-							lyricsText = match.plainLyrics || match.syncedLyrics || "";
-						}
-					}
-
-					if (!lyricsText.trim() && geniusApiKey?.trim() && entry.song.trim()) {
-						const query = [entry.song, entry.artist].filter(Boolean).join(" ").trim();
-						const hits = await GeniusApi.search(query, geniusApiKey.trim()).catch(
-							() => [],
-						);
-						if (hits[0]?.id) {
-							lyricsText = await GeniusApi.getLyrics(hits[0].id).catch(() => "");
-						}
-					}
-
-					if (!lyricsText.trim() && entry.song.trim() && entry.artist.trim()) {
-						const track = await LyricallyApi.getLyrics(
-							entry.song,
-							entry.artist,
-						).catch(() => null);
-						lyricsText = track?.lyrics || "";
-					}
-
-					if (!lyricsText.trim()) return;
-					const counts = countPlainLyricsLinesAndWords(lyricsText);
-					if (counts.lines <= 0) return;
-					wordLineCountCache.set(cacheKey, counts);
-					if (!cancelled) setWordLineCount(counts);
-				} catch {
-					// Ignore transient lookup failures so items can retry later.
-				}
-			})();
+				});
+			}, 250);
 
 			return () => {
 				cancelled = true;
+				clearTimeout(timer);
 			};
 		}, [
 			showWordLineCount,
 			activeProjectStats,
-			entry.id,
-			entry.cloudDocId,
-			entry.source,
-			entry.sourceId,
-			entry.sourceUrl,
-			entry.song,
-			entry.artist,
+			entry,
 			geniusApiKey,
 		]);
 

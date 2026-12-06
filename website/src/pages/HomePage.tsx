@@ -128,7 +128,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
         <div className="hero-badge">
           <span className="hero-badge-dot"></span>
-          <span>TTML Editor v6.7.0 Released</span>
+          <span>TTML Editor v6.8.0 Released</span>
         </div>
 
         <div className="hero-buttons">

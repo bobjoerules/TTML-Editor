@@ -98,7 +98,10 @@ import {
 	enableSyncGlowAnimationAtom,
 	highlightErrorsAtom,
 } from "$/modules/settings/states/index.ts";
-import { instantHighlightFadeAtom } from "$/modules/settings/states/preview.ts";
+import {
+	instantHighlightFadeAtom,
+	spicyChristmasThemeAtom,
+} from "$/modules/settings/states/preview.ts";
 import { fontSelectionDialogAtom } from "$/states/dialogs.ts";
 import {
 	isDarkThemeAtom,
@@ -1283,6 +1286,9 @@ export const SettingsAppearanceTab = () => {
 	);
 
 	const [backgroundMode, setBackgroundMode] = useAtom(backgroundModeAtom);
+	const [spicyChristmasTheme, setSpicyChristmasTheme] = useAtom(
+		spicyChristmasThemeAtom,
+	);
 	const [selectedGradient, setSelectedGradient] = useAtom(selectedGradientAtom);
 	const [useCustomGradient, setUseCustomGradient] = useAtom(
 		useCustomGradientAtom,
@@ -1700,6 +1706,34 @@ export const SettingsAppearanceTab = () => {
 								);
 							})}
 						</Grid>
+
+						<div
+							style={{
+								borderBottom: "1px solid var(--gray-a5)",
+								margin: "8px 0",
+							}}
+						/>
+
+						<Flex align="center" justify="between" gap="3">
+							<Flex direction="column" gap="1">
+								<Text size="2" weight="bold">
+									{t(
+										"settings.appearance.presets.spicyChristmas",
+										"Winter Effect",
+									)}
+								</Text>
+								<Text size="1" color="gray">
+									{t(
+										"settings.appearance.presets.spicyChristmasDesc",
+										"Adds falling winter snow, frosted ice edges, and icy lyric glow to the Spicy Lyrics preview.",
+									)}
+								</Text>
+							</Flex>
+							<Switch
+								checked={spicyChristmasTheme}
+								onCheckedChange={setSpicyChristmasTheme}
+							/>
+						</Flex>
 
 						<div
 							style={{

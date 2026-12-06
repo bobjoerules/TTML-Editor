@@ -10,6 +10,7 @@ import {
 	getMergeDirection,
 	MergeDirection,
 	PUNCT_AMBIGUOUS_QUOTES,
+	PUNCT_LEFT,
 } from "./charUtils";
 import { applyLearnedRule } from "./learned-rules";
 import {
@@ -186,6 +187,8 @@ function postProcess(
 	 */
 	let pendingPrefix = "";
 	let pendingPrefixWeight = 0;
+	let prevToken: string | null = null;
+	let prevCharType: CharType | null = null;
 
 	for (const token of tokens) {
 		const tokenWeight = calculateWeight(token, config);
@@ -198,19 +201,30 @@ function postProcess(
 			} else {
 				pendingPrefix += token;
 			}
+			prevToken = token;
+			prevCharType = charType;
 			continue;
 		}
 
 		if (config.punctuationMode === "merge" && charType === CharType.Other) {
 			let direction = getMergeDirection(token);
 
-			if (context && PUNCT_AMBIGUOUS_QUOTES.has(token)) {
-				if (context.isQuoteOpen) {
+			if (PUNCT_AMBIGUOUS_QUOTES.has(token)) {
+				const followsAttachedToken =
+					prevCharType !== null &&
+					prevCharType !== CharType.Whitespace &&
+					!(prevCharType === CharType.Other && PUNCT_LEFT.has(prevToken ?? ""));
+				if (followsAttachedToken) {
 					direction = MergeDirection.Left;
-					context.isQuoteOpen = false;
-				} else {
-					direction = MergeDirection.Right;
-					context.isQuoteOpen = true;
+					if (context) context.isQuoteOpen = false;
+				} else if (context) {
+					if (context.isQuoteOpen) {
+						direction = MergeDirection.Left;
+						context.isQuoteOpen = false;
+					} else {
+						direction = MergeDirection.Right;
+						context.isQuoteOpen = true;
+					}
 				}
 			}
 
@@ -240,6 +254,8 @@ function postProcess(
 			pendingPrefix = "";
 			pendingPrefixWeight = 0;
 		}
+		prevToken = token;
+		prevCharType = charType;
 	}
 
 	// 行尾缓冲区里还有应该向右合并的标点，拼接到上一个词中

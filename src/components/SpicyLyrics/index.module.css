@@ -878,6 +878,15 @@
 	transform: translateY(-8px) !important;
 }
 
+.christmasFrosted .lineActive,
+.christmasFrosted .lineActive .word,
+.christmasFrosted .lineActive .letter,
+.christmasFrosted .lineActive .letterGroup {
+	text-shadow:
+		0 0 8px rgba(240, 247, 255, 0.55),
+		0 0 20px rgba(110, 175, 255, 0.45);
+}
+
 @media (max-width: 680px) {
 	.twoColumnContainer {
 		flex-direction: column;
