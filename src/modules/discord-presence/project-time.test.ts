@@ -100,4 +100,18 @@ describe("ProjectTimeTracker", () => {
 		now = 23_000;
 		expect(tracker.getElapsedSeconds()).toBe(8);
 	});
+
+	it("resets elapsed time to zero when resetProject is called", () => {
+		const storage = new MemoryStorage();
+		let now = 0;
+		const tracker = new ProjectTimeTracker(storage, () => now);
+		tracker.switchProject("one");
+		now = 15_000;
+		expect(tracker.getElapsedSeconds("one")).toBe(15);
+
+		tracker.resetProject("one");
+		expect(tracker.getElapsedSeconds("one")).toBe(0);
+		now = 20_000;
+		expect(tracker.getElapsedSeconds("one")).toBe(5);
+	});
 });

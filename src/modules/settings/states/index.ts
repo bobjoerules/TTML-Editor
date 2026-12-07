@@ -174,6 +174,10 @@ export const discordActivityTypeAtom = atomWithStorage<DiscordActivityType>(
 	"listening",
 );
 
+export type DiscordStatusDisplayType = "name" | "details" | "state";
+export const discordStatusDisplayTypeAtom =
+	atomWithStorage<DiscordStatusDisplayType>("discordStatusDisplayType", "name");
+
 export type DiscordImageMode =
 	| "icon"
 	| "artwork"

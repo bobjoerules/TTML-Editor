@@ -1,7 +1,7 @@
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useRef } from "react";
 import { audioPlayingAtom } from "$/modules/audio/states";
-import { projectIdAtom } from "$/states/main";
+import { lyricDocumentVersionAtom, projectIdAtom } from "$/states/main";
 import { getProjectActiveTime, setProjectActiveTime } from "./project-timer";
 import {
 	currentProjectTimeSecondsAtom,
@@ -13,6 +13,7 @@ const INACTIVITY_TIMEOUT_MS = 60 * 1000; // 60 seconds
 
 export function ProjectTimerManager() {
 	const projectId = useAtomValue(projectIdAtom);
+	const documentVersion = useAtomValue(lyricDocumentVersionAtom);
 	const isAudioPlaying = useAtomValue(audioPlayingAtom);
 	const [currentTime, setCurrentTime] = useAtom(currentProjectTimeSecondsAtom);
 	const setIsInactive = useSetAtom(isTimerInactiveAtom);
@@ -30,16 +31,28 @@ export function ProjectTimerManager() {
 
 	const isUserInactiveRef = useRef(false);
 	const lastActivityTimeRef = useRef(Date.now());
+	const prevDocVersionRef = useRef(documentVersion);
 
-	// When project changes, load saved active time
+	// When project changes or a new TTML document is loaded, reset or load active time
 	useEffect(() => {
+		if (documentVersion !== prevDocVersionRef.current) {
+			prevDocVersionRef.current = documentVersion;
+			currentTimeRef.current = 0;
+			setCurrentTime(0);
+			if (projectId) {
+				setProjectActiveTime(projectId, 0);
+			}
+			return;
+		}
 		if (!projectId) {
+			currentTimeRef.current = 0;
 			setCurrentTime(0);
 			return;
 		}
 		const initialTime = getProjectActiveTime(projectId);
+		currentTimeRef.current = initialTime;
 		setCurrentTime(initialTime);
-	}, [projectId, setCurrentTime]);
+	}, [projectId, documentVersion, setCurrentTime]);
 
 	// Inactivity listener
 	useEffect(() => {

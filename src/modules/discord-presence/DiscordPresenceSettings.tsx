@@ -22,6 +22,7 @@ import {
 	VideoBackgroundEffect24Regular,
 	Link24Regular,
 	Headphones24Regular,
+	TextT24Regular,
 } from "@fluentui/react-icons";
 import { useAtom, useAtomValue } from "jotai";
 import { useMemo, useRef, useState } from "react";
@@ -51,6 +52,7 @@ import {
 	discordPrivacyPresetAtom,
 	discordShowProgressTimerAtom,
 	discordActivityTypeAtom,
+	discordStatusDisplayTypeAtom,
 } from "$/modules/settings/states";
 import { currentUserAtom } from "$/modules/cloud/states";
 import { ttmlChecklistAtom } from "$/modules/ttml-checklist/states";
@@ -177,6 +179,9 @@ export function DiscordPresenceSettings() {
 		discordShowProgressTimerAtom,
 	);
 	const [activityType, setActivityType] = useAtom(discordActivityTypeAtom);
+	const [statusDisplayType, setStatusDisplayType] = useAtom(
+		discordStatusDisplayTypeAtom,
+	);
 
 	const [detailsDraft, setDetailsDraft] = useState(detailsTemplate);
 	const [stateDraft, setStateDraft] = useState(stateTemplate);
@@ -354,10 +359,10 @@ export function DiscordPresenceSettings() {
 	// Preview details and state texts based on privacy preset and idle state
 	const detailsPreviewText = useMemo(() => {
 		if (privacyPreset === "none") return undefined;
-		if (isIdle) return "AMLL TTML Tool";
-		if (privacyPreset === "minimal") return "AMLL TTML Tool";
+		if (isIdle) return "TTML Editor";
+		if (privacyPreset === "minimal") return "TTML Editor";
 		return (
-			detailsPreview || (fileName ? `Editing ${fileName}` : "AMLL TTML Tool")
+			detailsPreview || (fileName ? `Editing ${fileName}` : "TTML Editor")
 		);
 	}, [isIdle, privacyPreset, detailsPreview, fileName]);
 
@@ -380,11 +385,11 @@ export function DiscordPresenceSettings() {
 					rendered ||
 					user?.displayName ||
 					user?.email?.split("@")[0] ||
-					"AMLL TTML Tool"
+					"TTML Editor"
 				);
 			} catch {
 				return (
-					user?.displayName || user?.email?.split("@")[0] || "AMLL TTML Tool"
+					user?.displayName || user?.email?.split("@")[0] || "TTML Editor"
 				);
 			}
 		}
@@ -457,9 +462,18 @@ export function DiscordPresenceSettings() {
 							fontSize: "11px",
 						}}
 					>
-						{activityType === "listening"
-							? "Listening to AMLL TTML Tool"
-							: "Playing AMLL TTML Tool"}
+						{(() => {
+							const prefix =
+								activityType === "listening" ? "Listening to" : "Playing";
+							const subject =
+								statusDisplayType === "details" &&
+								!isIdle &&
+								privacyPreset === "rich" &&
+								detailsPreviewText
+									? detailsPreviewText
+									: "TTML Editor";
+							return `${prefix} ${subject}`;
+						})()}
 					</Text>
 					<Flex gap="3" align="center">
 						<Box
@@ -914,6 +928,27 @@ export function DiscordPresenceSettings() {
 						/>
 
 						<SettingRow
+							icon={<TextT24Regular />}
+							title={t("settings.discord.statusDisplayType", "Status Display")}
+							description={t(
+								"settings.discord.statusDisplayTypeDesc",
+								"Choose whether Discord shows 'TTML Editor' or the song title in your status.",
+							)}
+							control={
+								<Select.Root
+									value={statusDisplayType}
+									onValueChange={(val: any) => setStatusDisplayType(val)}
+								>
+									<Select.Trigger style={{ width: "140px" }} />
+									<Select.Content>
+										<Select.Item value="name">TTML Editor</Select.Item>
+										<Select.Item value="details">Song Title</Select.Item>
+									</Select.Content>
+								</Select.Root>
+							}
+						/>
+
+						<SettingRow
 							icon={<Timer24Regular />}
 							title={t("settings.discord.timer", "Show Progress Timer")}
 							description={t(
@@ -1159,7 +1194,7 @@ export function DiscordPresenceSettings() {
 							<Button
 								size="1"
 								variant="surface"
-								onClick={() => setIdleBottomText("AMLL TTML Tool")}
+								onClick={() => setIdleBottomText("TTML Editor")}
 								style={{ fontSize: "11px", padding: "4px 8px" }}
 							>
 								📁 Tool Name

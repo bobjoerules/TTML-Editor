@@ -19,6 +19,7 @@ struct DiscordActivityPayload {
     state: Option<String>,
     playing: bool,
     activity_type: Option<String>,
+    status_display_type: Option<String>,
     show_repository_button: bool,
     start_timestamp: Option<i64>,
     end_timestamp: Option<i64>,
@@ -111,8 +112,15 @@ async fn set_discord_activity(
         _ => activity::ActivityType::Listening,
     };
 
+    let status_display_type = match payload.status_display_type.as_deref() {
+        Some("details") => activity::StatusDisplayType::Details,
+        Some("state") => activity::StatusDisplayType::State,
+        _ => activity::StatusDisplayType::Name,
+    };
+
     let mut rich_presence = activity::Activity::new()
         .activity_type(activity_type)
+        .status_display_type(status_display_type)
         .assets(assets);
 
     if let Some(details) = payload.details.as_deref() {
@@ -278,18 +286,39 @@ fn clamp_window_to_monitor(window: &tauri::WebviewWindow) {
     let max_w = work_area.size.width.max(640);
     let max_h = work_area.size.height.max(480);
 
-    if let Ok(outer_size) = window.outer_size() {
-        let clamped_w = outer_size.width.min(max_w);
-        let clamped_h = outer_size.height.min(max_h);
-        if clamped_w != outer_size.width || clamped_h != outer_size.height {
-            let _ = window.set_size(tauri::PhysicalSize::new(clamped_w, clamped_h));
+    if let (Ok(outer_size), Ok(inner_size)) = (window.outer_size(), window.inner_size()) {
+        let chrome_w = outer_size.width.saturating_sub(inner_size.width);
+        let chrome_h = outer_size.height.saturating_sub(inner_size.height);
+        let max_inner_w = max_w.saturating_sub(chrome_w).max(640);
+        let max_inner_h = max_h.saturating_sub(chrome_h).max(480);
+
+        let needs_resize = outer_size.width > max_w || outer_size.height > max_h;
+        let clamped_inner_w = inner_size.width.min(max_inner_w);
+        let clamped_inner_h = inner_size.height.min(max_inner_h);
+
+        if needs_resize {
+            if window.is_maximized().unwrap_or(false) {
+                let _ = window.unmaximize();
+            }
+            let _ = window.set_size(tauri::PhysicalSize::new(clamped_inner_w, clamped_inner_h));
         }
+
+        let effective_outer_w = if needs_resize {
+            (clamped_inner_w + chrome_w).min(max_w)
+        } else {
+            outer_size.width
+        };
+        let effective_outer_h = if needs_resize {
+            (clamped_inner_h + chrome_h).min(max_h)
+        } else {
+            outer_size.height
+        };
 
         if let Ok(outer_pos) = window.outer_position() {
             let min_x = work_area.position.x;
             let min_y = work_area.position.y;
-            let max_x = min_x + (max_w as i32 - clamped_w as i32).max(0);
-            let max_y = min_y + (max_h as i32 - clamped_h as i32).max(0);
+            let max_x = min_x + (max_w as i32 - effective_outer_w as i32).max(0);
+            let max_y = min_y + (max_h as i32 - effective_outer_h as i32).max(0);
             let clamped_x = outer_pos.x.clamp(min_x, max_x);
             let clamped_y = outer_pos.y.clamp(min_y, max_y);
             if clamped_x != outer_pos.x || clamped_y != outer_pos.y {
@@ -859,6 +888,7 @@ pub fn run() {
                             if !is_visible {
                                 log::info!("Safety fallback triggered: force-showing main window");
                                 let _ = fallback_window.show();
+                                clamp_window_to_monitor(&fallback_window);
                             }
                         }
                     });

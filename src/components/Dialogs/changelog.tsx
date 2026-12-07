@@ -54,6 +54,46 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.9.2
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 7, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Discord RPC Status Display &amp; Branding:</strong>{" "}
+											Replaced remaining <strong>AMLL TTML Tool</strong>{" "}
+											references in Discord RPC settings with{" "}
+											<strong>TTML Editor</strong>, and added a{" "}
+											<strong>Status Display</strong> option to choose between
+											showing <strong>TTML Editor</strong> or the{" "}
+											<strong>Song Title</strong> next to Listening / Playing.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Project &amp; Discord Timer Reset:</strong> Fixed
+											both the top bar active timer and the Discord RPC elapsed
+											timer not resetting to zero when opening another TTML file
+											from the checklist or elsewhere.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>macOS Window Sizing Fix:</strong> Unmaximized and
+											clamped window inner/outer dimensions after showing the
+											window so fresh launches on smaller MacBook screens never
+											overflow the display.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.9.1
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

@@ -78,6 +78,7 @@ export interface DiscordActivityPayload {
 	state?: string;
 	playing: boolean;
 	activityType?: string;
+	statusDisplayType?: "name" | "details" | "state";
 	showRepositoryButton: boolean;
 	startTimestamp?: number;
 	endTimestamp?: number;
@@ -98,6 +99,7 @@ export interface DiscordActivityOptions {
 	showProjectElapsed: boolean;
 	showRepositoryButton: boolean;
 	activityType?: string;
+	statusDisplayType?: "name" | "details" | "state";
 	showStatusBadge: boolean;
 	privacyPreset: "rich" | "minimal" | "none";
 	largeImageMode: "icon" | "artwork" | "state" | "tab" | "profile" | "none";
@@ -587,6 +589,9 @@ export function formatNativeDiscordActivity(
 		...(state ? { state } : {}),
 		playing: snapshot.playing,
 		...(options.activityType ? { activityType: options.activityType } : {}),
+		...(options.statusDisplayType
+			? { statusDisplayType: options.statusDisplayType }
+			: {}),
 		showRepositoryButton,
 		largeImage,
 		largeImageText,

@@ -176,6 +176,7 @@ export const editingWordStateAtom = atom({
 	lineIndex: -1,
 	word: "",
 });
+export const lyricDocumentVersionAtom = atom(0);
 export const newLyricLinesAtom = atom(
 	null,
 	(
@@ -196,6 +197,7 @@ export const newLyricLinesAtom = atom(
 		set(selectedLinesAtom, new Set());
 		set(selectedWordsAtom, new Set());
 		set(lastVisibleLineIndexAtom, -1);
+		set(lyricDocumentVersionAtom, (v) => v + 1);
 	},
 );
 export const selectedLinesAtom = atom(new Set<string>());

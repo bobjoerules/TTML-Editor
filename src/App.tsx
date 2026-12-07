@@ -1063,6 +1063,8 @@ function App() {
 
 				await invoke("clamp_window_to_monitor_cmd").catch(() => {});
 				await win.show().catch(() => {});
+				await new Promise((r) => setTimeout(r, 50));
+				await invoke("clamp_window_to_monitor_cmd").catch(() => {});
 			} catch (e) {
 				console.error("Window init error:", e);
 				try {

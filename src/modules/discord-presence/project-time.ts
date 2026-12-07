@@ -48,6 +48,18 @@ export class ProjectTimeTracker {
 		this.startedAt = now;
 	}
 
+	resetProject(projectId?: string) {
+		const now = this.now();
+		if (projectId) {
+			this.projectId = projectId;
+			this.times[projectId] = 0;
+		} else if (this.projectId) {
+			this.times[this.projectId] = 0;
+		}
+		this.startedAt = now;
+		this.flush();
+	}
+
 	touch(projectId?: string) {
 		if (projectId && projectId !== this.projectId) {
 			this.switchProject(projectId);

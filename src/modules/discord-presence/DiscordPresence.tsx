@@ -27,9 +27,11 @@ import {
 	discordSmallImageModeAtom,
 	discordStateTemplateAtom,
 	discordStatusBadgeAtom,
+	discordStatusDisplayTypeAtom,
 } from "$/modules/settings/states";
 import { ttmlChecklistAtom } from "$/modules/ttml-checklist/states";
 import {
+	lyricDocumentVersionAtom,
 	lyricLinesAtom,
 	projectIdAtom,
 	saveFileNameAtom,
@@ -86,13 +88,16 @@ export function DiscordPresence() {
 	const idleBottomText = useAtomValue(discordIdleBottomTextAtom);
 	const showProgressTimer = useAtomValue(discordShowProgressTimerAtom);
 	const activityType = useAtomValue(discordActivityTypeAtom);
+	const statusDisplayType = useAtomValue(discordStatusDisplayTypeAtom);
 	const projectId = useAtomValue(projectIdAtom);
+	const documentVersion = useAtomValue(lyricDocumentVersionAtom);
 	const [inactive, setInactive] = useState(false);
 	const trackerRef = useRef<ProjectTimeTracker | null>(null);
 	if (!trackerRef.current) {
 		trackerRef.current = new ProjectTimeTracker(window.localStorage);
 	}
 	const tracker = trackerRef.current;
+	const prevDocVersionRef = useRef(documentVersion);
 	const checklist = useAtomValue(ttmlChecklistAtom);
 	const checklistTotal = checklist?.length ?? 0;
 	const checklistCompleted = checklist?.filter((e) => e.completed).length ?? 0;
@@ -129,6 +134,17 @@ export function DiscordPresence() {
 			window.removeEventListener("keydown", markActivity);
 		};
 	}, [idleTimeoutEnabled, idleTimeoutMinutes, inactive, tracker]);
+
+	useEffect(() => {
+		if (documentVersion !== prevDocVersionRef.current) {
+			prevDocVersionRef.current = documentVersion;
+			tracker.resetProject(projectId);
+			return;
+		}
+		if (projectId) {
+			tracker.touch(projectId);
+		}
+	}, [projectId, documentVersion, tracker]);
 
 	useEffect(() => {
 		if (!checkIsTauri() || !enabled) return;
@@ -207,6 +223,7 @@ export function DiscordPresence() {
 						showProjectElapsed,
 						showRepositoryButton,
 						activityType,
+						statusDisplayType,
 						showStatusBadge,
 						privacyPreset,
 						largeImageMode,
@@ -241,6 +258,7 @@ export function DiscordPresence() {
 		showProjectElapsed,
 		showRepositoryButton,
 		activityType,
+		statusDisplayType,
 		showStatusBadge,
 		tracker,
 		privacyPreset,
