@@ -88,7 +88,6 @@ import {
 	checklistShowPlayStatsAtom,
 	checklistShowUploadedToDbAtom,
 	checklistShowWordLineCountAtom,
-	spicyLyricsApiKeyAtom,
 } from "$/modules/ttml-checklist/states";
 import { showReviewInEmptyStateAtom } from "$/modules/ttml-review/states";
 import { latencyTestDialogAtom } from "$/states/dialogs.ts";
@@ -200,10 +199,6 @@ export const SettingsCommonTab = ({
 	const [checklistShowWordLineCount, setChecklistShowWordLineCount] = useAtom(
 		checklistShowWordLineCountAtom,
 	);
-	const [spicyLyricsApiKey, setSpicyLyricsApiKey] = useAtom(
-		spicyLyricsApiKeyAtom,
-	);
-	const [showSpicyKey, setShowSpicyKey] = useState(false);
 	const [showReviewInEmptyState, setShowReviewInEmptyState] = useAtom(
 		showReviewInEmptyStateAtom,
 	);
@@ -288,7 +283,6 @@ export const SettingsCommonTab = ({
 			shouldShow("files-checklist") ||
 			shouldShow("files-checklist-play-stats") ||
 			shouldShow("files-checklist-word-count") ||
-			shouldShow("files-checklist-spicy-key") ||
 			shouldShow("files-cloud-audio") ||
 			shouldShow("files-download-audio"));
 
@@ -1535,8 +1529,7 @@ export const SettingsCommonTab = ({
 
 					{(shouldShow("files-checklist") ||
 						shouldShow("files-checklist-play-stats") ||
-						shouldShow("files-checklist-word-count") ||
-						shouldShow("files-checklist-spicy-key")) && (
+						shouldShow("files-checklist-word-count")) && (
 						<>
 							<Heading size="4" mt="4">
 								{t("settings.group.checklist", "TTML Checklist")}
@@ -1637,73 +1630,6 @@ export const SettingsCommonTab = ({
 										</Box>
 									</Flex>
 								</Text>
-							</Card>
-							)}
-
-							{(shouldShow("files-checklist") ||
-								shouldShow("files-checklist-spicy-key")) && (
-								<Card>
-								<Flex gap="3" align="center">
-									<Key24Regular />
-									<Box flexGrow="1">
-										<Flex direction="column" gap="2">
-											<Flex direction="column" gap="1">
-												<Text>
-													{t(
-														"settings.common.checklist.spicyLyricsApiKey",
-														"Spicy Lyrics API key",
-													)}
-												</Text>
-												<Text size="1" color="gray">
-													{t(
-														"settings.common.checklist.spicyLyricsApiKeyDesc",
-														"Connect a Spicy Lyrics API key (sl_pk_... or sl_sk_...) to enable a manual button on each checklist song that checks whether word-level sync already exists.",
-													)}
-												</Text>
-											</Flex>
-											<Flex gap="2" align="center">
-												<TextField.Root
-													style={{ flex: 1 }}
-													type={showSpicyKey ? "text" : "password"}
-													value={spicyLyricsApiKey}
-													onChange={(e) => setSpicyLyricsApiKey(e.target.value)}
-													placeholder="sl_pk_... or sl_sk_..."
-												>
-													<TextField.Slot side="right">
-														<IconButton
-															size="1"
-															variant="ghost"
-															type="button"
-															onClick={() => setShowSpicyKey((v) => !v)}
-															aria-label={
-																showSpicyKey
-																	? t("common.hide", "Hide")
-																	: t("common.show", "Show")
-															}
-														>
-															{showSpicyKey ? (
-																<EyeOff16Regular />
-															) : (
-																<Eye16Regular />
-															)}
-														</IconButton>
-														{spicyLyricsApiKey && (
-															<IconButton
-																size="1"
-																variant="ghost"
-																type="button"
-																onClick={() => setSpicyLyricsApiKey("")}
-																aria-label={t("common.clear", "Clear")}
-															>
-																<Dismiss16Regular />
-															</IconButton>
-														)}
-													</TextField.Slot>
-												</TextField.Root>
-											</Flex>
-										</Flex>
-									</Box>
-								</Flex>
 							</Card>
 							)}
 						</>

@@ -326,14 +326,6 @@ export const SETTINGS_SEARCH_ITEMS: SettingSearchItem[] = [
 		keywords: ["checklist", "word count", "line count", "words", "lines", "genius", "lrclib", "stats"],
 	},
 	{
-		id: "files-checklist-spicy-key",
-		title: "Spicy Lyrics API Key",
-		description: "Connect a Spicy Lyrics API key to check if checklist songs already have word-level sync",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["spicy", "spicy lyrics", "api key", "word sync", "syllable", "checklist", "sl_pk", "sl_sk"],
-	},
-	{
 		id: "files-backup",
 		title: "Data Backup & Restore",
 		description: "Export full backup file or restore all settings, autosaves, and custom themes",

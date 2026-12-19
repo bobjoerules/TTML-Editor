@@ -87,6 +87,34 @@ export function padAudioBufferStart(
 	return shiftAudioBufferStart(ctx, buffer, seconds);
 }
 
+async function resampleBufferIfNeeded(
+	ctx: AudioContext,
+	buffer: AudioBuffer,
+): Promise<AudioBuffer> {
+	if (
+		!buffer.sampleRate ||
+		!ctx.sampleRate ||
+		buffer.sampleRate === ctx.sampleRate ||
+		typeof OfflineAudioContext === "undefined"
+	) {
+		return buffer;
+	}
+	const targetLength = Math.max(
+		1,
+		Math.round((buffer.length / buffer.sampleRate) * ctx.sampleRate),
+	);
+	const offline = new OfflineAudioContext(
+		buffer.numberOfChannels,
+		targetLength,
+		ctx.sampleRate,
+	);
+	const source = offline.createBufferSource();
+	source.buffer = buffer;
+	source.connect(offline.destination);
+	source.start(0);
+	return await offline.startRendering();
+}
+
 interface PendingStart {
 	generation: number;
 	resolve: () => void;
@@ -917,6 +945,20 @@ export class AudioEngine extends EventTarget {
 		this.updateMediaSessionState();
 		this.dispatchEvent(new Event("music-unload"));
 	}
+	shutdown() {
+		this.unloadMusic();
+		this.disposeGraphNodes();
+		this._ctx?.removeEventListener?.(
+			"statechange",
+			this.handleContextStateChange,
+		);
+		try {
+			void this._ctx?.close?.();
+		} catch {}
+		this._ctx = null;
+		this.workletReady = null;
+		this.wasmBytes = null;
+	}
 	private withTimeout<T>(operation: Promise<T>, message: string): Promise<T> {
 		return new Promise((resolve, reject) => {
 			const timer = setTimeout(() => reject(new Error(message)), 10000);
@@ -1012,8 +1054,14 @@ export class AudioEngine extends EventTarget {
 				);
 				if (!current()) return;
 
-				const mounted = this.mountWorkletNode(
+				const resampledBuffer = await resampleBufferIfNeeded(
+					this.ctx,
 					savedBuffer,
+				);
+				if (!current()) return;
+
+				const mounted = this.mountWorkletNode(
+					resampledBuffer,
 					wasm,
 					current,
 					abort,
@@ -1033,13 +1081,16 @@ export class AudioEngine extends EventTarget {
 
 				this.node = mounted.node;
 				this.playerReady = mounted.ready;
-				this.musicBuffer = savedBuffer;
+				this.musicBuffer = resampledBuffer;
+				if (resampledBuffer !== savedBuffer) {
+					globalStore.set(audioBufferAtom, resampledBuffer);
+				}
 				this.musicMetadata = savedMetadata;
 				this.currentFile = savedFile;
 				const frame = seekFrame(
 					savedTime,
-					savedBuffer.sampleRate,
-					savedBuffer.length,
+					resampledBuffer.sampleRate,
+					resampledBuffer.length,
 				);
 				this.musicClock.reset(++this.musicGeneration, frame);
 				this.updateMediaSessionState();
@@ -1249,6 +1300,8 @@ export class AudioEngine extends EventTarget {
 				assertCurrent();
 				buffer = await this.ctx.decodeAudioData(wavBytes);
 			}
+			assertCurrent();
+			buffer = await resampleBufferIfNeeded(this.ctx, buffer);
 			assertCurrent();
 			const wasm = await this.withTimeout(
 				this.prepareWorklet(),

@@ -20,6 +20,7 @@ import {
 } from "@radix-ui/themes";
 import SuspensePlaceHolder from "$/components/SuspensePlaceHolder";
 import { TouchSyncPanel } from "$/modules/lyric-editor/components/TouchSyncPanel/index.tsx";
+import { audioEngine } from "$/modules/audio/audio-engine";
 import { log, error as logError } from "$/utils/logging.ts";
 import "@radix-ui/themes/styles.css";
 import { invoke } from "@tauri-apps/api/core";
@@ -1082,7 +1083,11 @@ function App() {
 				evt.returnValue = "";
 			}
 		};
+		const onPageHide = () => {
+			audioEngine.shutdown();
+		};
 		window.addEventListener("beforeunload", onBeforeClose);
+		window.addEventListener("pagehide", onPageHide);
 
 		let unlistenClose: (() => void) | undefined;
 		let cancelled = false;
@@ -1090,7 +1095,9 @@ function App() {
 
 		const isTauri =
 			typeof window !== "undefined" &&
-			(!!(window as any).__TAURI__ || !!import.meta.env.TAURI_ENV_PLATFORM);
+			(!!(window as any).__TAURI__ ||
+				!!(window as any).__TAURI_INTERNALS__ ||
+				!!import.meta.env.TAURI_ENV_PLATFORM);
 
 		if (isTauri) {
 			(async () => {
@@ -1099,6 +1106,7 @@ function App() {
 					const appWindow = getCurrentWindow();
 					const unlisten = await appWindow.onCloseRequested(async (event) => {
 						if (!store.get(isDirtyAtom)) {
+							audioEngine.shutdown();
 							return;
 						}
 
@@ -1135,6 +1143,7 @@ function App() {
 							}
 
 							if (confirmed) {
+								audioEngine.shutdown();
 								if (unlistenClose) {
 									unlistenClose();
 									unlistenClose = undefined;
@@ -1166,6 +1175,7 @@ function App() {
 		return () => {
 			cancelled = true;
 			window.removeEventListener("beforeunload", onBeforeClose);
+			window.removeEventListener("pagehide", onPageHide);
 			if (unlistenClose) {
 				unlistenClose();
 			}

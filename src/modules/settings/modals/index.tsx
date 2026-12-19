@@ -152,7 +152,6 @@ const COMMON_TAB_IDS = new Set([
 	"files-checklist",
 	"files-checklist-play-stats",
 	"files-checklist-word-count",
-	"files-checklist-spicy-key",
 	"editor-show-review-empty",
 	"audio-volume",
 	"audio-playback-rate",

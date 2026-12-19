@@ -857,7 +857,16 @@ pub fn run() {
                             let _ = create_new_window(handle_clone).await;
                         });
                     } else if id.starts_with("menu-") {
-                        let _ = app_handle_clone.emit(id, ());
+                        let target = app_handle_clone
+                            .webview_windows()
+                            .into_values()
+                            .find(|w| w.is_focused().unwrap_or(false))
+                            .or_else(|| app_handle_clone.get_webview_window("main"));
+                        if let Some(win) = target {
+                            let _ = win.emit(id, ());
+                        } else {
+                            let _ = app_handle_clone.emit(id, ());
+                        }
                     }
                 });
 

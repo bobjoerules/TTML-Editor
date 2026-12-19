@@ -124,15 +124,9 @@ import {
 	checklistShowPlayStatsAtom,
 	checklistShowUploadedToDbAtom,
 	checklistShowWordLineCountAtom,
-	spicyLyricsApiKeyAtom,
 	ttmlChecklistAtom,
 } from "./states";
 import { fetchSpotifyPlayCount, formatCompactCount } from "./spotifyStats";
-import {
-	checkSpicyLyricsWordSync,
-	getCachedSpicyWordSync,
-	type SpicyWordSyncStatus,
-} from "./spicyLyricsApi";
 import {
 	countLinesAndWords,
 	fetchEntryWordLineCount,
@@ -907,7 +901,6 @@ const ChecklistEntryCard = memo(
 		showPlayStats,
 		showWordLineCount,
 		activeProjectStats,
-		spicyLyricsApiKey,
 		geniusApiKey,
 		onToggleUploadedToDb,
 		onToggleSharePublicly,
@@ -925,7 +918,6 @@ const ChecklistEntryCard = memo(
 		showPlayStats?: boolean;
 		showWordLineCount?: boolean;
 		activeProjectStats?: { lines: number; words: number } | null;
-		spicyLyricsApiKey?: string;
 		geniusApiKey?: string;
 		onToggleUploadedToDb?: (id: string) => void;
 		onToggleSharePublicly?: (id: string) => void;
@@ -937,29 +929,6 @@ const ChecklistEntryCard = memo(
 			lines: number;
 			words: number;
 		} | null>(null);
-		const [spicySyncStatus, setSpicySyncStatus] = useState<
-			SpicyWordSyncStatus | undefined
-		>(() => getCachedSpicyWordSync(entry.id));
-		const [checkingSpicySync, setCheckingSpicySync] = useState(false);
-
-		useEffect(() => {
-			setSpicySyncStatus(getCachedSpicyWordSync(entry.id));
-		}, [entry.id]);
-
-		const handleCheckSpicySync = async (force = false) => {
-			if (!spicyLyricsApiKey?.trim() || checkingSpicySync) return;
-			setCheckingSpicySync(true);
-			try {
-				const result = await checkSpicyLyricsWordSync({
-					apiKey: spicyLyricsApiKey,
-					entry,
-					force,
-				});
-				setSpicySyncStatus(result);
-			} finally {
-				setCheckingSpicySync(false);
-			}
-		};
 
 		useEffect(() => {
 			if (!showPlayStats) {
@@ -1590,8 +1559,7 @@ const ChecklistEntryCard = memo(
 				</Flex>
 
 				{((showPlayStats && typeof playCount === "number") ||
-					(showWordLineCount && Boolean(wordLineCount)) ||
-					Boolean(spicyLyricsApiKey?.trim())) && (
+					(showWordLineCount && Boolean(wordLineCount))) && (
 					<Flex
 						align="center"
 						gap="3"
@@ -1650,103 +1618,6 @@ const ChecklistEntryCard = memo(
 								</Flex>
 							</Tooltip>
 						)}
-
-						{Boolean(spicyLyricsApiKey?.trim()) && (
-							<Flex align="center" gap="2">
-								{!spicySyncStatus ? (
-									<Button
-										size="1"
-										variant="soft"
-										color="gray"
-										disabled={checkingSpicySync}
-										onClick={() => void handleCheckSpicySync(false)}
-										style={{
-											cursor: checkingSpicySync ? "default" : "pointer",
-											height: "22px",
-										}}
-									>
-										<Sparkle16Regular style={{ width: 13, height: 13 }} />
-										{checkingSpicySync
-											? t("ttmlChecklist.checkingWordSync", "Checking...")
-											: t("ttmlChecklist.checkWordSync", "Check Word Sync")}
-									</Button>
-								) : (
-									<Flex align="center" gap="1">
-										<Sparkle16Regular
-											style={{
-												width: 14,
-												height: 14,
-												color:
-													spicySyncStatus.state === "synced"
-														? "var(--green-11)"
-														: spicySyncStatus.state === "line-only"
-															? "var(--amber-11)"
-															: spicySyncStatus.state === "error"
-																? "var(--red-11)"
-																: "var(--gray-10)",
-											}}
-										/>
-										<Text
-											size="1"
-											weight="medium"
-											style={{
-												color:
-													spicySyncStatus.state === "synced"
-														? "var(--green-11)"
-														: spicySyncStatus.state === "line-only"
-															? "var(--amber-11)"
-															: spicySyncStatus.state === "error"
-																? "var(--red-11)"
-																: "var(--gray-10)",
-											}}
-										>
-											{spicySyncStatus.state === "synced"
-												? t(
-														"ttmlChecklist.spicyWordSynced",
-														"Word Synced on Spicy Lyrics",
-													)
-												: spicySyncStatus.state === "line-only"
-													? t(
-															"ttmlChecklist.spicyLineOnly",
-															"Line Synced only on Spicy Lyrics",
-														)
-													: spicySyncStatus.state === "static"
-														? t(
-																"ttmlChecklist.spicyStaticOnly",
-																"Static lyrics only on Spicy Lyrics",
-															)
-														: spicySyncStatus.state === "not-found"
-															? t(
-																	"ttmlChecklist.spicyNotFound",
-																	"No Spicy Lyrics sync yet",
-																)
-															: spicySyncStatus.message}
-										</Text>
-										<Tooltip
-											content={t(
-												"ttmlChecklist.recheckWordSync",
-												"Re-check Spicy Lyrics word sync",
-											)}
-										>
-											<IconButton
-												size="1"
-												variant="ghost"
-												color="gray"
-												disabled={checkingSpicySync}
-												onClick={() => void handleCheckSpicySync(true)}
-												aria-label={t(
-													"ttmlChecklist.recheckWordSync",
-													"Re-check Spicy Lyrics word sync",
-												)}
-												style={{ cursor: "pointer" }}
-											>
-												<ArrowSync16Regular style={{ width: 12, height: 12 }} />
-											</IconButton>
-										</Tooltip>
-									</Flex>
-								)}
-							</Flex>
-						)}
 					</Flex>
 				)}
 			</Card>
@@ -1763,7 +1634,6 @@ export const TTMLChecklistDialog = () => {
 	const checklistShowWordLineCount = useAtomValue(
 		checklistShowWordLineCountAtom,
 	);
-	const spicyLyricsApiKey = useAtomValue(spicyLyricsApiKeyAtom);
 	const geniusApiKey = useAtomValue(geniusApiKeyAtom);
 	const projectIdentity = useAtomValue(projectIdentityAtom);
 	const lyricLines = useAtomValue(lyricLinesAtom);
@@ -3082,7 +2952,6 @@ export const TTMLChecklistDialog = () => {
 												showPlayStats={checklistShowPlayStats}
 												showWordLineCount={checklistShowWordLineCount}
 												activeProjectStats={activeStats}
-												spicyLyricsApiKey={spicyLyricsApiKey}
 												geniusApiKey={geniusApiKey}
 												onToggleUploadedToDb={handleToggleUploadedToDb}
 												onComplete={handleComplete}

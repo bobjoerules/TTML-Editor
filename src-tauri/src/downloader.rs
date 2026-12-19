@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -7,13 +8,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{Manager, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 
-struct ActiveDownload {
-    id: String,
-    cancelled: Arc<AtomicBool>,
-}
-
 #[derive(Default, Clone)]
-pub struct DownloaderState(Arc<Mutex<Option<ActiveDownload>>>);
+pub struct DownloaderState(Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>);
 
 #[derive(Clone, Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -656,11 +652,11 @@ pub async fn search_media(
         .map_err(|e| error("searchFailed", e))?
 }
 
-struct ActiveJob(DownloaderState);
+struct ActiveJob(DownloaderState, String);
 impl Drop for ActiveJob {
     fn drop(&mut self) {
         if let Ok(mut active) = self.0.0.lock() {
-            *active = None;
+            active.remove(&self.1);
         }
     }
 }
@@ -678,17 +674,14 @@ fn validate_job_id(id: &str) -> Result<(), DownloadError> {
     Ok(())
 }
 
-/// Claims the single download slot for `id`, or reports that it is busy.
+/// Claims a download slot for `id`, allowing concurrent jobs across windows.
 fn claim_job(state: &DownloaderState, id: &str) -> Result<Arc<AtomicBool>, DownloadError> {
     let mut active = state.0.lock().map_err(|e| error("failed", e))?;
-    if active.is_some() {
+    if active.contains_key(id) {
         return Err(error("busy", ""));
     }
     let cancelled = Arc::new(AtomicBool::new(false));
-    *active = Some(ActiveDownload {
-        id: id.to_owned(),
-        cancelled: Arc::clone(&cancelled),
-    });
+    active.insert(id.to_owned(), Arc::clone(&cancelled));
     Ok(cancelled)
 }
 
@@ -698,12 +691,11 @@ fn cancel_job(state: &DownloaderState, id: &str) -> bool {
     let Ok(active) = state.0.lock() else {
         return false;
     };
-    match active.as_ref() {
-        Some(job) if job.id == id => {
-            job.cancelled.store(true, Ordering::SeqCst);
-            true
-        }
-        _ => false,
+    if let Some(cancelled) = active.get(id) {
+        cancelled.store(true, Ordering::SeqCst);
+        true
+    } else {
+        false
     }
 }
 
@@ -730,7 +722,7 @@ pub async fn download_media(
     }
     let tools = tools_dir(window.app_handle())?;
     let cancelled = claim_job(&state, &job_id)?;
-    let guard = ActiveJob(state.inner().clone());
+    let guard = ActiveJob(state.inner().clone(), job_id.clone());
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = guard;
         let parent = match request.destination_dir.as_ref() {
@@ -862,10 +854,10 @@ mod tests {
     fn stale_cancel_does_not_stop_a_newer_job() {
         let state = DownloaderState::default();
         let first = claim_job(&state, "job-a").unwrap();
-        assert_eq!(claim_job(&state, "job-b").unwrap_err().code, "busy");
-        // Job A finishes and releases the slot; job B starts.
-        drop(ActiveJob(state.clone()));
+        assert_eq!(claim_job(&state, "job-a").unwrap_err().code, "busy");
+        // Another window's download can run concurrently with a different job id.
         let second = claim_job(&state, "job-b").unwrap();
+        drop(ActiveJob(state.clone(), "job-a".to_owned()));
         // A's late cancel arrives: it must not touch B.
         assert!(!cancel_job(&state, "job-a"));
         assert!(!second.load(Ordering::SeqCst));

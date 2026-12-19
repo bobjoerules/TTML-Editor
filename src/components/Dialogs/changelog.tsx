@@ -54,6 +54,49 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.9.3
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 18, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Audio Pitch &amp; Sample-Rate Fix:</strong>{" "}
+											Resamples decoded audio buffers when the hardware{" "}
+											<code>AudioContext</code> sample rate changes (e.g. after
+											sleep or switching output devices) so playback pitch and
+											speed stay accurate.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Window Close Audio Cleanup:</strong> Closing a
+											window now immediately shuts down its audio engine and
+											stops playback.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Multi-Window Audio Downloader:</strong> Native
+											menu actions now target only the focused window, and
+											concurrent downloads across multiple windows are supported.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Checklist Cleanup:</strong> Temporarily removed
+											the Spicy Lyrics word-sync check UI from the TTML
+											Checklist and settings.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.9.2
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">
