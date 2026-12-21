@@ -54,7 +54,7 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
-								v6.10.1
+								v6.10.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">
 								December 21, 2026
