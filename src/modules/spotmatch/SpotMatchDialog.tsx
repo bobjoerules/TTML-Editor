@@ -117,6 +117,7 @@ export function SpotMatchDialog() {
 	const [isSearching, setIsSearching] = useState(false);
 	const [progressMessage, setProgressMessage] = useState("");
 	const [progressPercent, setProgressPercent] = useState(0);
+	const [coverageSummary, setCoverageSummary] = useState("");
 	const [copiedNotice, setCopiedNotice] = useState(false);
 
 	// Load prefilled track if opened from outside
@@ -165,6 +166,7 @@ export function SpotMatchDialog() {
 
 				setSourceTrack(result.source);
 				setCandidates(result.matches);
+				setCoverageSummary(result.coverage);
 
 				// Pre-select all matching candidates by default
 				const initialSelected = new Set<string>();
@@ -504,6 +506,9 @@ export function SpotMatchDialog() {
 									<Select.Item value="Deep">
 										{t("spotmatch.presetDeep", "Deep")}
 									</Select.Item>
+									<Select.Item value="Exhaustive">
+										{t("spotmatch.presetExhaustive", "Exhaustive")}
+									</Select.Item>
 								</Select.Content>
 							</Select.Root>
 						</Flex>
@@ -660,12 +665,19 @@ export function SpotMatchDialog() {
 				{/* Results List */}
 				<Box style={{ flex: 1, minHeight: 0, position: "relative" }}>
 					<Flex justify="between" align="center" mb="2">
-						<Text size="2" weight="bold">
-							{t("spotmatch.matchesCount", {
-								count: candidates.length,
-								defaultValue: `${candidates.length} Alternate Recordings`,
-							})}
-						</Text>
+						<Flex align="center" gap="2">
+							<Text size="2" weight="bold">
+								{t("spotmatch.matchesCount", {
+									count: candidates.length,
+									defaultValue: `${candidates.length} Alternate Recordings`,
+								})}
+							</Text>
+							{coverageSummary && (
+								<Text size="1" color="gray">
+									({coverageSummary})
+								</Text>
+							)}
+						</Flex>
 
 						{candidates.length > 0 && (
 							<Button

@@ -54,6 +54,39 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.10.1
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 21, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Transcription Mode (Edit Tab):</strong> Added a{" "}
+											<strong>Text Mode</strong> toggle in the Edit ribbon to
+											view and edit lyrics and syllable splits (<code>|</code>{" "}
+											or <code>/</code>, plus <code>[bg]</code> for background
+											lines) in a plain-text editor while preserving existing
+											timestamps.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>SpotMatch Engine Update:</strong> Updated
+											SpotMatch to match the latest upstream{" "}
+											<strong>TheX24/SpotMatch</strong> engine with the{" "}
+											<strong>Exhaustive</strong> preset, bounded concurrent
+											multi-pass search, paginated track queries, album/playlist
+											scanning, and match coverage stats.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.9.3
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

@@ -1,7 +1,7 @@
 {
 	"name": "amll-ttml-tool",
 	"private": true,
-	"version": "6.9.3",
+	"version": "6.10.1",
 	"type": "module",
 	"scripts": {
 		"dev": "vite",

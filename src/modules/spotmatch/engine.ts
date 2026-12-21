@@ -43,7 +43,87 @@ export interface SpotMatchCandidate {
 	spotifyUrl: string;
 }
 
-export type SpotMatchPreset = "Quick" | "Balanced" | "Deep";
+export type SpotMatchPreset = "Quick" | "Balanced" | "Deep" | "Exhaustive";
+
+export interface SpotMatchPresetConfig {
+	searchPages: number;
+	searchRepeats: number;
+	globalAlbums: number;
+	globalPlaylists: number;
+	tracksPerPlaylist: number;
+	minimumTitleSimilarity: number;
+	variantQueries: boolean;
+}
+
+export const SPOTMATCH_PRESETS: Record<SpotMatchPreset, SpotMatchPresetConfig> =
+	{
+		Quick: {
+			searchPages: 1,
+			searchRepeats: 1,
+			globalAlbums: 0,
+			globalPlaylists: 0,
+			tracksPerPlaylist: 0,
+			minimumTitleSimilarity: 58,
+			variantQueries: false,
+		},
+		Balanced: {
+			searchPages: 1,
+			searchRepeats: 2,
+			globalAlbums: 0,
+			globalPlaylists: 0,
+			tracksPerPlaylist: 0,
+			minimumTitleSimilarity: 58,
+			variantQueries: false,
+		},
+		Deep: {
+			searchPages: 1,
+			searchRepeats: 3,
+			globalAlbums: 0,
+			globalPlaylists: 0,
+			tracksPerPlaylist: 0,
+			minimumTitleSimilarity: 58,
+			variantQueries: false,
+		},
+		Exhaustive: {
+			searchPages: 20,
+			searchRepeats: 3,
+			globalAlbums: 60,
+			globalPlaylists: 30,
+			tracksPerPlaylist: 500,
+			minimumTitleSimilarity: 58,
+			variantQueries: true,
+		},
+	};
+
+const MAX_CONCURRENCY = 12;
+const ENTITY_CONCURRENCY = 5;
+
+async function boundedGather<T>(
+	operations: Array<() => Promise<T>>,
+	limit = MAX_CONCURRENCY,
+	onComplete?: (completed: number) => void,
+): Promise<T[]> {
+	const results = new Array<T>(operations.length);
+	let nextIndex = 0;
+	let completed = 0;
+
+	const worker = async () => {
+		while (true) {
+			const idx = nextIndex++;
+			if (idx >= operations.length) return;
+			results[idx] = await operations[idx]();
+			completed++;
+			onComplete?.(completed);
+		}
+	};
+
+	const workers = Array.from(
+		{ length: Math.min(limit, Math.max(1, operations.length)) },
+		() => worker(),
+	);
+	await Promise.all(workers);
+	return results;
+}
 
 export interface SpotMatchOptions {
 	preset: SpotMatchPreset;
@@ -521,30 +601,39 @@ export async function resolveSourceTrack(
 	throw new Error(`Could not load Spotify track details for ID ${trackId}.`);
 }
 
+interface PathfinderTrackHit {
+	id: string;
+	title: string;
+	artists: string;
+	album: string;
+	albumId?: string;
+	cover?: string;
+	durationMs: number;
+}
+
+interface PathfinderSearchResult {
+	tracks: PathfinderTrackHit[];
+	albumIds: string[];
+	playlistIds: string[];
+	total: number;
+}
+
 /**
  * Searches Spotify's Partner GraphQL catalog
  */
 async function searchSpotifyPathfinder(
 	searchTerm: string,
 	token: string,
-	limit: number = 20,
-): Promise<
-	Array<{
-		id: string;
-		title: string;
-		artists: string;
-		album: string;
-		cover?: string;
-		durationMs: number;
-	}>
-> {
+	limit = 50,
+	offset = 0,
+): Promise<PathfinderSearchResult> {
 	try {
 		const variables = {
 			searchTerm,
-			offset: 0,
+			offset,
 			limit,
 			numberOfTopResults: 5,
-			includeAudiobooks: true,
+			includeAudiobooks: false,
 			includePreReleases: true,
 			includeAlbumPreReleases: false,
 			includeAuthors: false,
@@ -567,8 +656,10 @@ async function searchSpotifyPathfinder(
 		});
 		if (jsonText) {
 			const res = JSON.parse(jsonText);
-			const items = res?.data?.searchV2?.tracksV2?.items || [];
-			return items
+			const searchV2 = res?.data?.searchV2;
+			const items = searchV2?.tracksV2?.items || [];
+			const total = Number(searchV2?.tracksV2?.totalCount ?? items.length) || 0;
+			const tracks: PathfinderTrackHit[] = items
 				.map((item: any) => {
 					const data = item?.item?.data;
 					if (!data) return null;
@@ -583,16 +674,116 @@ async function searchSpotifyPathfinder(
 							.filter(Boolean)
 							.join(", ") || "";
 					const album = data.albumOfTrack?.name || "";
+					const albumUri = String(data.albumOfTrack?.uri || "");
+					const albumIdMatch = albumUri.match(/([A-Za-z0-9]{22})$/);
+					const albumId = albumIdMatch?.[1];
 					const cover = data.albumOfTrack?.coverArt?.sources?.[0]?.url;
 					const durationMs = data.duration?.totalMilliseconds || 0;
-					return { id: trackId, title, artists, album, cover, durationMs };
+					return {
+						id: trackId,
+						title,
+						artists,
+						album,
+						albumId,
+						cover,
+						durationMs,
+					};
 				})
 				.filter(Boolean);
+
+			const albumIds: string[] = [];
+			for (const item of searchV2?.albumsV2?.items || []) {
+				const uri = String(item?.data?.uri || item?.uri || "");
+				const m = uri.match(/([A-Za-z0-9]{22})$/);
+				if (m?.[1]) albumIds.push(m[1]);
+			}
+
+			const playlistIds: string[] = [];
+			for (const item of searchV2?.playlists?.items || []) {
+				const uri = String(item?.data?.uri || item?.uri || "");
+				const m = uri.match(/([A-Za-z0-9]{22})$/);
+				if (m?.[1]) playlistIds.push(m[1]);
+			}
+
+			return { tracks, albumIds, playlistIds, total };
 		}
 	} catch (e) {
 		console.warn("Spotify Pathfinder query error:", e);
 	}
-	return [];
+	return { tracks: [], albumIds: [], playlistIds: [], total: 0 };
+}
+
+async function paginatedTrackSearch(
+	query: string,
+	token: string,
+	maximum: number,
+	onPage?: (page: number, totalPages: number) => void,
+): Promise<PathfinderTrackHit[]> {
+	const pageSize = 50;
+	const totalPages = Math.max(1, Math.ceil(maximum / pageSize));
+	const seen = new Set<string>();
+	const tracks: PathfinderTrackHit[] = [];
+	let offset = 0;
+
+	while (offset < maximum) {
+		const currentPage = Math.floor(offset / pageSize) + 1;
+		onPage?.(currentPage, totalPages);
+		const res = await searchSpotifyPathfinder(query, token, pageSize, offset);
+		if (res.tracks.length === 0) break;
+		for (const track of res.tracks) {
+			if (!seen.has(track.id)) {
+				seen.add(track.id);
+				tracks.push(track);
+			}
+		}
+		offset += pageSize;
+		if (offset >= Math.min(res.total || maximum, maximum)) break;
+	}
+	return tracks;
+}
+
+async function fetchEmbedTrackList(
+	kind: "album" | "playlist",
+	id: string,
+	maxTracks = 500,
+): Promise<PathfinderTrackHit[]> {
+	try {
+		const html = await fetchSafeText(
+			`https://open.spotify.com/embed/${kind}/${id}`,
+		);
+		if (!html) return [];
+		const match = html.match(
+			/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/,
+		);
+		if (!match?.[1]) return [];
+		const nextData = JSON.parse(match[1]);
+		const entity = nextData?.props?.pageProps?.state?.data?.entity;
+		const trackList = Array.isArray(entity?.trackList) ? entity.trackList : [];
+		const albumName = kind === "album" ? String(entity?.name || "") : "";
+		const cover =
+			entity?.visualIdentity?.image?.[2]?.url ||
+			entity?.visualIdentity?.image?.[0]?.url ||
+			entity?.coverArt?.sources?.[0]?.url;
+		return trackList
+			.slice(0, maxTracks)
+			.map((t: any) => {
+				const uri = String(t?.uri || "");
+				const m = uri.match(/([A-Za-z0-9]{22})$/);
+				const trackId = m?.[1] || "";
+				if (!isValidSpotifyTrackId(trackId)) return null;
+				return {
+					id: trackId,
+					title: String(t?.title || ""),
+					artists: String(t?.subtitle || ""),
+					album: albumName,
+					cover,
+					durationMs: Number(t?.duration ?? 0) || 0,
+				};
+			})
+			.filter(Boolean) as PathfinderTrackHit[];
+	} catch {
+		return [];
+	}
 }
 
 /**
@@ -645,8 +836,14 @@ export async function findSpotMatches(
 	sourceInput: string | SpotMatchSourceTrack,
 	options: Partial<SpotMatchOptions> = {},
 	onProgress?: (message: string, current: number, total: number) => void,
-): Promise<{ source: SpotMatchSourceTrack; matches: SpotMatchCandidate[] }> {
+): Promise<{
+	source: SpotMatchSourceTrack;
+	matches: SpotMatchCandidate[];
+	coverage: string;
+}> {
 	const opts: SpotMatchOptions = { ...DEFAULT_OPTIONS, ...options };
+	const presetConfig =
+		SPOTMATCH_PRESETS[opts.preset] ?? SPOTMATCH_PRESETS.Balanced;
 
 	onProgress?.("Reading source track...", 0, 100);
 	const source =
@@ -654,7 +851,7 @@ export async function findSpotMatches(
 			? await resolveSourceTrack(extractSpotifyTrackId(sourceInput))
 			: sourceInput;
 
-	onProgress?.("Generating candidate queries...", 10, 100);
+	onProgress?.("Generating candidate queries...", 8, 100);
 
 	// Generate queries following SpotMatch methodology
 	const primaryArtist = source.primaryArtist || source.artists[0] || "";
@@ -670,11 +867,23 @@ export async function findSpotMatches(
 		baseQueries.push(`${source.title} ${album}`.trim());
 	}
 
-	if (opts.preset === "Deep") {
-		const variants = ["remaster", "deluxe", "live", "edit", "instrumental"];
-		for (const v of variants) {
-			baseQueries.push(`${source.title} ${v}`);
-		}
+	const variantTerms = presetConfig.variantQueries
+		? [
+				"cover",
+				"remix",
+				"instrumental",
+				"live",
+				"remaster",
+				"karaoke",
+				"sped up",
+				"slowed",
+				"deluxe",
+			]
+		: opts.preset === "Deep"
+			? ["remaster", "deluxe", "live", "edit", "instrumental"]
+			: [];
+	for (const v of variantTerms) {
+		baseQueries.push(`${source.title} ${v}`);
 	}
 
 	// Secondary search: remove the parenthetical part (e.g. features like "(feat. ...)")
@@ -692,96 +901,246 @@ export async function findSpotMatches(
 		if (album) {
 			baseQueries.push(`${cleanTitle} ${album}`.trim());
 		}
-		if (opts.preset === "Deep") {
-			const variants = ["remaster", "deluxe", "live", "edit", "instrumental"];
-			for (const v of variants) {
-				baseQueries.push(`${cleanTitle} ${v}`);
-			}
+		for (const v of variantTerms) {
+			baseQueries.push(`${cleanTitle} ${v}`);
 		}
 	}
 
-	// Deduplicate queries
 	const queries = Array.from(
 		new Set(baseQueries.map((q) => q.trim()).filter((q) => q.length > 0)),
 	);
 
-	onProgress?.("Connecting to Spotify catalog...", 20, 100);
+	onProgress?.("Connecting to Spotify catalog...", 12, 100);
 	const token = await getSpotifyAnonymousToken();
 
 	const candidatesMap = new Map<string, SpotMatchCandidate>();
+	const discoveredAlbumIds: string[] = [];
+	const seenAlbums = new Set<string>();
+	const discoveredPlaylistIds: string[] = [];
+	const seenPlaylists = new Set<string>();
 
-	const totalQueries = queries.length;
-	let completed = 0;
+	const considerHit = (hit: PathfinderTrackHit, checkTitleFloor = false) => {
+		if (!hit || !isValidSpotifyTrackId(hit.id)) return;
+		if (source.id && hit.id === source.id) return;
 
-	for (const query of queries) {
-		completed++;
-		const progressPercent = 20 + Math.round((completed / totalQueries) * 60);
-		onProgress?.(
-			`Searching catalog (${completed}/${totalQueries}): "${query}"...`,
-			progressPercent,
-			100,
+		if (
+			checkTitleFloor &&
+			similarity(source.title, hit.title) <
+				presetConfig.minimumTitleSimilarity / 100
+		) {
+			return;
+		}
+
+		if (opts.exactTitle) {
+			const normHit = normalize(hit.title);
+			const normSource = normalize(source.title);
+			const normCleanHit = normalize(stripParentheses(hit.title));
+			const normCleanSource = normalize(stripParentheses(source.title));
+			const isExact =
+				normHit === normSource ||
+				(normCleanHit.length > 0 &&
+					normCleanSource.length > 0 &&
+					normCleanHit === normCleanSource);
+			if (!isExact) return;
+		}
+
+		const scored = scoreCandidate(source, hit);
+		if (scored.score < opts.minimumScore) return;
+		if (
+			source.durationMs > 0 &&
+			scored.durationDeltaMs > opts.maxDurationSeconds * 1000
+		) {
+			return;
+		}
+
+		const existing = candidatesMap.get(hit.id);
+		if (!existing || scored.score > existing.score) {
+			candidatesMap.set(hit.id, scored);
+		}
+	};
+
+	if (token) {
+		const searchLimit = opts.preset === "Quick" ? 15 : 50;
+		const searchSpecs: Array<{ pass: number; query: string }> = [];
+		for (let pass = 0; pass < presetConfig.searchRepeats; pass++) {
+			for (const query of queries) {
+				searchSpecs.push({ pass, query });
+			}
+		}
+
+		const searchResults = await boundedGather(
+			searchSpecs.map(
+				({ query }) =>
+					() =>
+						searchSpotifyPathfinder(query, token, searchLimit, 0),
+			),
+			MAX_CONCURRENCY,
+			(done) => {
+				const pct = 15 + Math.round((done / searchSpecs.length) * 35);
+				onProgress?.(
+					`Searching catalog (${done}/${searchSpecs.length})...`,
+					pct,
+					100,
+				);
+			},
 		);
 
-		// Query Spotify catalog via Pathfinder API
-		const spotifyHits = token
-			? await searchSpotifyPathfinder(
-					query,
-					token,
-					opts.preset === "Quick" ? 10 : 25,
-				)
-			: [];
-
-		for (const hit of spotifyHits) {
-			if (!hit || !isValidSpotifyTrackId(hit.id)) continue;
-			// SpotMatch excludes the source track itself when searching from a Spotify ID
-			if (source.id && hit.id === source.id) continue;
-
-			// Check if candidate matches exact title requirement if enabled
-			if (opts.exactTitle) {
-				const normHit = normalize(hit.title);
-				const normSource = normalize(source.title);
-				const normCleanHit = normalize(stripParentheses(hit.title));
-				const normCleanSource = normalize(stripParentheses(source.title));
-				const isExact =
-					normHit === normSource ||
-					(normCleanHit.length > 0 &&
-						normCleanSource.length > 0 &&
-						normCleanHit === normCleanSource);
-				if (!isExact) continue;
+		for (const res of searchResults) {
+			for (const hit of res.tracks) {
+				considerHit(hit);
+				if (hit.albumId && !seenAlbums.has(hit.albumId)) {
+					seenAlbums.add(hit.albumId);
+					discoveredAlbumIds.push(hit.albumId);
+				}
 			}
-
-			const scored = scoreCandidate(source, hit);
-
-			// Check thresholds
-			if (scored.score < opts.minimumScore) continue;
-			if (
-				source.durationMs > 0 &&
-				scored.durationDeltaMs > opts.maxDurationSeconds * 1000
-			)
-				continue;
-
-			const existing = candidatesMap.get(hit.id);
-			if (!existing || scored.score > existing.score) {
-				candidatesMap.set(hit.id, scored);
+			for (const albumId of res.albumIds) {
+				if (!seenAlbums.has(albumId)) {
+					seenAlbums.add(albumId);
+					discoveredAlbumIds.push(albumId);
+				}
+			}
+			for (const playlistId of res.playlistIds) {
+				if (!seenPlaylists.has(playlistId)) {
+					seenPlaylists.add(playlistId);
+					discoveredPlaylistIds.push(playlistId);
+				}
 			}
 		}
 	}
 
-	onProgress?.("Ranking matches...", 90, 100);
+	let paginatedHits = 0;
+	if (token && presetConfig.searchPages > 1) {
+		const paginatedQueries = Array.from(
+			new Set(
+				[
+					`${source.title} ${primaryArtist}`.trim(),
+					`${primaryArtist} ${source.title}`.trim(),
+					source.title.trim(),
+				].filter(Boolean),
+			),
+		);
+		const pageLimit = presetConfig.searchPages * 50;
+		const totalPasses = presetConfig.searchRepeats;
+		let completedPasses = 0;
 
-	const matches = Array.from(candidatesMap.values()).sort((a, b) => {
-		// Primary sort: descending score
-		if (b.score !== a.score) return b.score - a.score;
-		// Secondary sort: ascending duration difference
-		if (a.durationDeltaMs !== b.durationDeltaMs)
-			return a.durationDeltaMs - b.durationDeltaMs;
-		// Tie-breaker: track ID
-		const trackIdA = String(a?.trackId ?? "");
-		const trackIdB = String(b?.trackId ?? "");
-		return trackIdA.localeCompare(trackIdB);
-	});
+		const paginatedPasses = await boundedGather(
+			Array.from({ length: totalPasses }, (_, passIdx) => async () => {
+				const q = paginatedQueries[passIdx % paginatedQueries.length];
+				const hits = await paginatedTrackSearch(
+					q,
+					token,
+					pageLimit,
+					(page, totalPages) => {
+						const pct =
+							50 +
+							Math.round(
+								((completedPasses + page / totalPages) / totalPasses) * 25,
+							);
+						onProgress?.(
+							`Paginated pass ${passIdx + 1}/${totalPasses} · page ${page}/${totalPages}`,
+							Math.min(75, pct),
+							100,
+						);
+					},
+				);
+				completedPasses++;
+				return hits;
+			}),
+			MAX_CONCURRENCY,
+		);
+
+		for (const passTracks of paginatedPasses) {
+			for (const hit of passTracks) {
+				paginatedHits++;
+				considerHit(hit);
+			}
+		}
+	}
+
+	let albumsScanned = 0;
+	if (presetConfig.globalAlbums > 0 && discoveredAlbumIds.length > 0) {
+		const albumTargets = discoveredAlbumIds.slice(0, presetConfig.globalAlbums);
+		const albumTrackLists = await boundedGather(
+			albumTargets.map(
+				(albumId) => () => fetchEmbedTrackList("album", albumId),
+			),
+			ENTITY_CONCURRENCY,
+			(done) => {
+				const pct = 75 + Math.round((done / albumTargets.length) * 10);
+				onProgress?.(
+					`Scanning albums (${done}/${albumTargets.length})...`,
+					pct,
+					100,
+				);
+			},
+		);
+		for (const list of albumTrackLists) {
+			if (list.length > 0) albumsScanned++;
+			for (const hit of list) {
+				considerHit(hit, true);
+			}
+		}
+	}
+
+	let playlistsScanned = 0;
+	if (presetConfig.globalPlaylists > 0 && discoveredPlaylistIds.length > 0) {
+		const playlistTargets = discoveredPlaylistIds.slice(
+			0,
+			presetConfig.globalPlaylists,
+		);
+		const playlistTrackLists = await boundedGather(
+			playlistTargets.map(
+				(playlistId) => () =>
+					fetchEmbedTrackList(
+						"playlist",
+						playlistId,
+						presetConfig.tracksPerPlaylist,
+					),
+			),
+			ENTITY_CONCURRENCY,
+			(done) => {
+				const pct = 85 + Math.round((done / playlistTargets.length) * 10);
+				onProgress?.(
+					`Scanning playlists (${done}/${playlistTargets.length})...`,
+					pct,
+					100,
+				);
+			},
+		);
+		for (const list of playlistTrackLists) {
+			if (list.length > 0) playlistsScanned++;
+			for (const hit of list) {
+				considerHit(hit, true);
+			}
+		}
+	}
+
+	onProgress?.("Ranking matches...", 96, 100);
+
+	const matches = Array.from(candidatesMap.values())
+		.sort((a, b) => {
+			if (b.score !== a.score) return b.score - a.score;
+			if (a.durationDeltaMs !== b.durationDeltaMs)
+				return a.durationDeltaMs - b.durationDeltaMs;
+			const trackIdA = String(a?.trackId ?? "");
+			const trackIdB = String(b?.trackId ?? "");
+			return trackIdA.localeCompare(trackIdB);
+		})
+		.slice(0, 1000);
+
+	const coverageParts = [`${presetConfig.searchRepeats} search passes`];
+	if (paginatedHits > 0) {
+		coverageParts.push(`${paginatedHits} paginated tracks checked`);
+	}
+	if (albumsScanned > 0) {
+		coverageParts.push(`${albumsScanned} albums`);
+	}
+	if (playlistsScanned > 0) {
+		coverageParts.push(`${playlistsScanned} playlists`);
+	}
+	const coverage = coverageParts.join(", ");
 
 	onProgress?.(`Found ${matches.length} matching recordings.`, 100, 100);
 
-	return { source, matches };
+	return { source, matches, coverage };
 }

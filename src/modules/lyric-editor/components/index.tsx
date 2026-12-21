@@ -73,6 +73,7 @@ import {
 import { hasCustomBackgroundAtom } from "$/modules/settings/modals/customBackground";
 import {
 	collapsedSectionIdsAtom,
+	editTranscriptionModeAtom,
 	lastVisibleLineIndexAtom,
 	lyricLinesAtom,
 	selectedLinesAtom,
@@ -94,6 +95,7 @@ import {
 	LyricEditorContextMenuContent,
 } from "./lyric-editor-context-menu";
 import { LyricLineView } from "./lyric-line-view";
+import { TranscriptionEditorView } from "./TranscriptionEditorView";
 import {
 	draggingIdAtom,
 	lastLineDragEndAtom,
@@ -125,6 +127,7 @@ export const LyricLinesView: FC = forwardRef<HTMLDivElement>((_props, ref) => {
 	const viewElRef = useRef<HTMLDivElement>(null);
 	const editLyricLines = useSetImmerAtom(lyricLinesAtom);
 	const toolMode = useAtomValue(toolModeAtom);
+	const editTranscriptionMode = useAtomValue(editTranscriptionModeAtom);
 	const setTimeLineEditor = useSetAtom(timeLineEditorAtom);
 	const wrapLyricLines = useAtomValue(wrapLyricLinesAtom);
 	const { t } = useTranslation();
@@ -734,6 +737,20 @@ export const LyricLinesView: FC = forwardRef<HTMLDivElement>((_props, ref) => {
 		},
 		[store],
 	);
+
+	if (toolMode === ToolMode.Edit && editTranscriptionMode) {
+		return (
+			<Flex
+				data-guide-target="editor"
+				direction="column"
+				flexGrow="1"
+				className={styles.lyricLinesWrapper}
+				ref={ref}
+			>
+				<TranscriptionEditorView />
+			</Flex>
+		);
+	}
 
 	if (editLyric.length === 0)
 		return (

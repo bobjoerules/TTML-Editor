@@ -45,6 +45,7 @@ import {
 	Settings24Regular,
 	DocumentAdd16Regular,
 	DocumentAdd20Regular,
+	DocumentText24Regular,
 	Sparkle16Regular,
 	TextT16Regular,
 	LocalLanguage16Regular,
@@ -68,6 +69,7 @@ import {
 	showWordRomanizationInputAtom,
 } from "$/modules/settings/states/index.ts";
 import {
+	editTranscriptionModeAtom,
 	editingTimeFieldAtom,
 	lyricLinesAtom,
 	requestFocusAtom,
@@ -1423,9 +1425,33 @@ export const EditModeRibbonBar: FC<{ isSidebar?: boolean }> = forwardRef<
 	const [selectedLines, setSelectedLines] = useAtom(selectedLinesAtom);
 	const selectedWords = useAtomValue(selectedWordsAtom);
 	const [showAdvanced, setShowAdvanced] = useAtom(advancedRibbonControlsAtom);
+	const [transcriptionMode, setTranscriptionMode] = useAtom(
+		editTranscriptionModeAtom,
+	);
 
 	return (
 		<RibbonFrame ref={ref} isSidebar={isSidebar} reserveControlRows={3}>
+			<RibbonSection
+				isSidebar={isSidebar}
+				label={
+					<Flex align="center" gap="1" style={{ display: "inline-flex" }}>
+						<DocumentText24Regular style={{ width: "14px", height: "14px" }} />
+						<span>{t("ribbonBar.editMode.transcription", "Transcription")}</span>
+					</Flex>
+				}
+			>
+				<Button
+					size="2"
+					variant={transcriptionMode ? "solid" : "soft"}
+					onClick={() => setTranscriptionMode((prev) => !prev)}
+					style={{ cursor: "pointer" }}
+				>
+					<DocumentText24Regular style={{ width: "16px", height: "16px" }} />
+					{transcriptionMode
+						? t("ribbonBar.editMode.transcriptionOn", "Text Mode")
+						: t("ribbonBar.editMode.transcriptionOff", "Text Mode")}
+				</Button>
+			</RibbonSection>
 			<RibbonSection
 				isSidebar={isSidebar}
 				label={
