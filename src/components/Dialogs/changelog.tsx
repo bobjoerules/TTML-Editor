@@ -54,6 +54,27 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.11.1
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 22, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Preview Syllable Wrapping Fix:</strong> Restored
+											nowrap behavior on syllable-split word groups in the Spicy
+											Lyrics preview so split syllables stay together on the
+											same line while wrapping whole words at the window edge.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.11.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">
