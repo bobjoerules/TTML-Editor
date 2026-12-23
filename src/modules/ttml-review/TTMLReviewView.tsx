@@ -55,6 +55,7 @@ import {
 	ttmlReviewShowPreviewAtom,
 	ttmlReviewTrackAtom,
 	ttmlReviewZoomAtom,
+	reviewSpectrogramLinesAtom,
 } from "./states";
 import type { ReviewFlag, ReviewLine, ReviewTrackInfo, ReviewWord } from "./types";
 import {
@@ -1113,6 +1114,12 @@ export const TTMLReviewView = () => {
 					: [],
 		};
 	}, [trackInfo, editorLyrics, reviewLines]);
+
+	const setReviewSpectrogramLines = useSetAtom(reviewSpectrogramLinesAtom);
+	useEffect(() => {
+		setReviewSpectrogramLines(activePreviewLyrics.lyricLines);
+		return () => setReviewSpectrogramLines(null);
+	}, [activePreviewLyrics.lyricLines, setReviewSpectrogramLines]);
 
 	return (
 		<Box

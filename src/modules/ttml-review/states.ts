@@ -1,6 +1,7 @@
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { ToolMode, toolModeAtom } from "$/states/main";
+import type { LyricLine } from "$/types/ttml";
 import type { ReviewFlag, ReviewPreset, ReviewTrackInfo } from "./types";
 
 export const ttmlReviewDialogAtom = atom(
@@ -11,6 +12,7 @@ export const ttmlReviewDialogAtom = atom(
 );
 
 export const reviewSpectrogramVisibleAtom = atom(false);
+export const reviewSpectrogramLinesAtom = atom<LyricLine[] | null>(null);
 
 export const showReviewInEmptyStateAtom = atomWithStorage<boolean>(
 	"showReviewInEmptyState",

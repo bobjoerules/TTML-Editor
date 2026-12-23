@@ -54,6 +54,42 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v6.10.1
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 22, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Review Mode Spectrogram Words:</strong> Synced
+											Review Mode lines (including external TTML files) into the
+											spectrogram timeline so words and timings appear properly
+											in Review Mode.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Transcription Mode Timing Preservation:</strong>{" "}
+											Switched line matching in Transcription Mode to
+											content-aware LCS anchoring so deleting or inserting lines
+											never shifts subsequent line timings.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Preview Line Wrapping Fix:</strong> Fixed long or
+											multi-syllable preview lines overflowing the window edge
+											instead of wrapping to the next line.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v6.10.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

@@ -91,4 +91,33 @@ describe("transcription utils", () => {
 		expect(updated[0].words[2].endTime).toBe(2200);
 		expect(updated[1].words.map((w) => w.word)).toEqual(["Second ", "line"]);
 	});
+
+	it("preserves subsequent line timestamps when deleting or inserting a line", () => {
+		const existing = [
+			makeLine([["First ", 1000, 1500], ["line", 1500, 2000]], {
+				startTime: 1000,
+				endTime: 2000,
+			}),
+			makeLine([["Deleted ", 2000, 2500], ["line", 2500, 3000]], {
+				startTime: 2000,
+				endTime: 3000,
+			}),
+			makeLine([["Third ", 3000, 3500], ["line", 3500, 4000]], {
+				startTime: 3000,
+				endTime: 4000,
+			}),
+		];
+
+		const afterDelete = applyTranscriptionTextToLines(
+			existing,
+			"First line\nThird line",
+			"|",
+		);
+
+		expect(afterDelete).toHaveLength(2);
+		expect(afterDelete[0].startTime).toBe(1000);
+		expect(afterDelete[1].startTime).toBe(3000);
+		expect(afterDelete[1].endTime).toBe(4000);
+		expect(afterDelete[1].words[0].startTime).toBe(3000);
+	});
 });

@@ -1,5 +1,6 @@
 import { atom } from "jotai";
-import { lyricLinesAtom } from "$/states/main.ts";
+import { reviewSpectrogramLinesAtom } from "$/modules/ttml-review/states.ts";
+import { lyricLinesAtom, ToolMode, toolModeAtom } from "$/states/main.ts";
 import type { LyricLine, LyricWord } from "$/types/ttml";
 
 export interface WordSegment extends LyricWord {
@@ -105,6 +106,10 @@ function createProcessedLyricLines(
 }
 
 export const processedLyricLinesAtom = atom<ProcessedLyricLine[]>((get) => {
+	if (get(toolModeAtom) === ToolMode.Review) {
+		const reviewLines = get(reviewSpectrogramLinesAtom);
+		if (reviewLines) return createProcessedLyricLines(reviewLines);
+	}
 	const { lyricLines } = get(lyricLinesAtom);
 	if (!lyricLines) return [];
 	return createProcessedLyricLines(lyricLines);
