@@ -195,36 +195,277 @@ const LYRIC_EXCEPTIONS = new Map<string, string[]>(
 		coulda: ["could", "a"],
 		shoulda: ["should", "a"],
 		woulda: ["would", "a"],
+		outta: ["out", "ta"],
+		tryna: ["try", "na"],
+		finna: ["fin", "na"],
 		cause: ["cause"],
 		bout: ["bout"],
 		til: ["til"],
 
 		// Common lyric words often left unsplit or awkward
+		about: ["a", "bout"],
+		above: ["a", "bove"],
+		across: ["a", "cross"],
+		after: ["af", "ter"],
+		again: ["a", "gain"],
+		against: ["a", "gainst"],
+		alive: ["a", "live"],
+		alone: ["a", "lone"],
+		along: ["a", "long"],
+		already: ["al", "read", "y"],
+		always: ["al", "ways"],
+		angel: ["an", "gel"],
+		angels: ["an", "gels"],
+		another: ["an", "oth", "er"],
+		around: ["a", "round"],
+		away: ["a", "way"],
+		beautiful: ["beau", "ti", "ful"],
+		because: ["be", "cause"],
+		become: ["be", "come"],
+		before: ["be", "fore"],
+		begin: ["be", "gin"],
+		behind: ["be", "hind"],
+		believe: ["be", "lieve"],
+		belong: ["be", "long"],
+		below: ["be", "low"],
+		beside: ["be", "side"],
+		better: ["bet", "ter"],
+		between: ["be", "tween"],
+		beyond: ["be", "yond"],
+		broken: ["bro", "ken"],
+		cannot: ["can", "not"],
+		closer: ["clo", "ser"],
+		control: ["con", "trol"],
+		dancer: ["dan", "cer"],
+		darkness: ["dark", "ness"],
+		darling: ["dar", "ling"],
+		desire: ["de", "sire"],
+		diamond: ["di", "a", "mond"],
+		diamonds: ["di", "a", "monds"],
+		distance: ["dis", "tance"],
+		echo: ["ech", "o"],
+		eleven: ["e", "lev", "en"],
+		emotion: ["e", "mo", "tion"],
+		emotions: ["e", "mo", "tions"],
+		empty: ["emp", "ty"],
+		energy: ["en", "er", "gy"],
+		enough: ["e", "nough"],
+		escape: ["es", "cape"],
+		even: ["e", "ven"],
+		evening: ["eve", "ning"],
+		ever: ["ev", "er"],
+		fantasy: ["fan", "ta", "sy"],
+		feelings: ["feel", "ings"],
+		finally: ["fi", "nal", "ly"],
+		follow: ["fol", "low"],
 		forever: ["for", "ev", "er"],
 		forevermore: ["for", "ev", "er", "more"],
-		water: ["wa", "ter"],
-		river: ["riv", "er"],
-		maybe: ["may", "be"],
-		over: ["o", "ver"],
+		forget: ["for", "get"],
+		forgive: ["for", "give"],
+		forgot: ["for", "got"],
+		forgotten: ["for", "got", "ten"],
+		freedom: ["free", "dom"],
+		future: ["fu", "ture"],
+		galaxy: ["gal", "ax", "y"],
+		glory: ["glo", "ry"],
+		golden: ["gold", "en"],
+		goodbye: ["good", "bye"],
+		gravity: ["grav", "i", "ty"],
+		happen: ["hap", "pen"],
+		happy: ["hap", "py"],
+		heaven: ["heav", "en"],
+		heavy: ["heav", "y"],
+		hello: ["hel", "lo"],
+		holiday: ["hol", "i", "day"],
+		honey: ["hon", "ey"],
+		human: ["hu", "man"],
+		inside: ["in", "side"],
+		instead: ["in", "stead"],
 		into: ["in", "to"],
+		island: ["is", "land"],
+		jealous: ["jeal", "ous"],
+		journey: ["jour", "ney"],
+		kingdom: ["king", "dom"],
+		lightning: ["light", "ning"],
+		listen: ["lis", "ten"],
+		little: ["lit", "tle"],
+		lonely: ["lone", "ly"],
+		lover: ["lov", "er"],
+		lucky: ["luck", "y"],
+		magic: ["mag", "ic"],
+		matter: ["mat", "ter"],
+		maybe: ["may", "be"],
+		melody: ["mel", "o", "dy"],
+		memory: ["mem", "o", "ry"],
+		memories: ["mem", "o", "ries"],
+		midnight: ["mid", "night"],
+		million: ["mil", "lion"],
+		minute: ["min", "ute"],
+		mirror: ["mir", "ror"],
+		moment: ["mo", "ment"],
+		moments: ["mo", "ments"],
+		money: ["mon", "ey"],
+		morning: ["morn", "ing"],
+		music: ["mu", "sic"],
+		myself: ["my", "self"],
+		naked: ["na", "ked"],
+		needed: ["need", "ed"],
+		never: ["ne", "ver"],
+		nobody: ["no", "bod", "y"],
+		nothing: ["noth", "ing"],
+		notice: ["no", "tice"],
+		number: ["num", "ber"],
+		ocean: ["o", "cean"],
+		only: ["on", "ly"],
 		onto: ["on", "to"],
+		open: ["o", "pen"],
+		other: ["oth", "er"],
+		outside: ["out", "side"],
+		over: ["o", "ver"],
+		paradise: ["par", "a", "dise"],
+		party: ["par", "ty"],
+		people: ["peo", "ple"],
+		perfect: ["per", "fect"],
+		picture: ["pic", "ture"],
+		pleasure: ["pleas", "ure"],
+		pretty: ["pret", "ty"],
+		promise: ["prom", "ise"],
+		question: ["ques", "tion"],
+		quiet: ["qui", "et"],
+		radio: ["ra", "di", "o"],
+		rainbow: ["rain", "bow"],
+		ready: ["read", "y"],
+		reason: ["rea", "son"],
+		remember: ["re", "mem", "ber"],
+		rhythm: ["rhy", "thm"],
+		river: ["riv", "er"],
+		second: ["sec", "ond"],
+		secret: ["se", "cret"],
+		secrets: ["se", "crets"],
+		seven: ["sev", "en"],
+		shadow: ["shad", "ow"],
+		shadows: ["shad", "ows"],
+		silence: ["si", "lence"],
+		silent: ["si", "lent"],
+		silver: ["sil", "ver"],
+		simple: ["sim", "ple"],
+		sinner: ["sin", "ner"],
+		slowly: ["slow", "ly"],
+		sorry: ["sor", "ry"],
+		special: ["spe", "cial"],
+		spirit: ["spir", "it"],
+		story: ["sto", "ry"],
+		stranger: ["stran", "ger"],
+		summer: ["sum", "mer"],
+		sunday: ["sun", "day"],
+		sunset: ["sun", "set"],
+		super: ["su", "per"],
+		sweetheart: ["sweet", "heart"],
+		thousand: ["thou", "sand"],
+		thunder: ["thun", "der"],
+		today: ["to", "day"],
+		together: ["to", "ge", "ther"],
+		tomorrow: ["to", "mor", "row"],
+		tonight: ["to", "night"],
+		trouble: ["trou", "ble"],
+		twenty: ["twen", "ty"],
+		under: ["un", "der"],
+		until: ["un", "til"],
 		upon: ["u", "pon"],
+		vision: ["vi", "sion"],
+		voices: ["voic", "es"],
+		water: ["wa", "ter"],
+		weather: ["weath", "er"],
+		weekend: ["week", "end"],
+		welcome: ["wel", "come"],
+		whatever: ["what", "ev", "er"],
+		whenever: ["when", "ev", "er"],
+		wherever: ["where", "ev", "er"],
+		whisper: ["whis", "per"],
+		wicked: ["wick", "ed"],
+		window: ["win", "dow"],
+		winter: ["win", "ter"],
+		woman: ["wom", "an"],
+		women: ["wom", "en"],
+		wonder: ["won", "der"],
+		worry: ["wor", "ry"],
+		yellow: ["yel", "low"],
+		yesterday: ["yes", "ter", "day"],
+		younger: ["youn", "ger"],
+		yourself: ["your", "self"],
 
 		// Gerunds & participles
-		saying: ["say", "ing"],
-		praying: ["pray", "ing"],
-		crying: ["cry", "ing"],
-		trying: ["try", "ing"],
-		flying: ["fly", "ing"],
-		playing: ["play", "ing"],
-		staying: ["stay", "ing"],
-		dying: ["dy", "ing"],
-		falling: ["fall", "ing"],
-		calling: ["call", "ing"],
-		singing: ["sing", "ing"],
-		screaming: ["scream", "ing"],
 		breathing: ["breath", "ing"],
+		calling: ["call", "ing"],
+		coming: ["com", "ing"],
+		crying: ["cry", "ing"],
+		dancing: ["dan", "cing"],
+		dreaming: ["dream", "ing"],
+		driving: ["dri", "ving"],
+		dying: ["dy", "ing"],
+		ending: ["end", "ing"],
+		falling: ["fall", "ing"],
+		feeling: ["feel", "ing"],
+		finding: ["find", "ing"],
+		floating: ["float", "ing"],
+		flying: ["fly", "ing"],
+		getting: ["get", "ting"],
+		giving: ["giv", "ing"],
+		going: ["go", "ing"],
+		growing: ["grow", "ing"],
+		holding: ["hold", "ing"],
+		hoping: ["hop", "ing"],
+		hurting: ["hurt", "ing"],
+		jumping: ["jump", "ing"],
+		keeping: ["keep", "ing"],
+		killing: ["kill", "ing"],
+		kissing: ["kiss", "ing"],
+		knowing: ["know", "ing"],
 		laughing: ["laugh", "ing"],
+		leaving: ["leav", "ing"],
+		letting: ["let", "ting"],
+		living: ["liv", "ing"],
+		looking: ["look", "ing"],
+		losing: ["los", "ing"],
+		loving: ["lov", "ing"],
+		making: ["mak", "ing"],
+		meaning: ["mean", "ing"],
+		missing: ["miss", "ing"],
+		moving: ["mov", "ing"],
+		passing: ["pass", "ing"],
+		playing: ["play", "ing"],
+		praying: ["pray", "ing"],
+		raining: ["rain", "ing"],
+		riding: ["rid", "ing"],
+		rising: ["ris", "ing"],
+		running: ["run", "ning"],
+		saving: ["sav", "ing"],
+		saying: ["say", "ing"],
+		screaming: ["scream", "ing"],
+		seeing: ["see", "ing"],
+		shaking: ["shak", "ing"],
+		shining: ["shin", "ing"],
+		singing: ["sing", "ing"],
+		sleeping: ["sleep", "ing"],
+		smiling: ["smil", "ing"],
+		spinning: ["spin", "ning"],
+		standing: ["stand", "ing"],
+		starving: ["starv", "ing"],
+		staying: ["stay", "ing"],
+		taking: ["tak", "ing"],
+		talking: ["talk", "ing"],
+		telling: ["tell", "ing"],
+		thinking: ["think", "ing"],
+		touching: ["touch", "ing"],
+		trying: ["try", "ing"],
+		turning: ["turn", "ing"],
+		waiting: ["wait", "ing"],
+		waking: ["wak", "ing"],
+		walking: ["walk", "ing"],
+		wanting: ["want", "ing"],
+		watching: ["watch", "ing"],
+		wishing: ["wish", "ing"],
+		working: ["work", "ing"],
 
 		// Short 2-syllable -y words
 		baby: ["ba", "by"],
@@ -264,6 +505,12 @@ const LYRIC_EXCEPTIONS = new Map<string, string[]>(
 
 		// Indefinite pronouns
 		someone: ["some", "one"],
+		somebody: ["some", "bod", "y"],
+		someday: ["some", "day"],
+		something: ["some", "thing"],
+		sometime: ["some", "time"],
+		sometimes: ["some", "times"],
+		somewhere: ["some", "where"],
 		everyone: ["eve", "ry", "one"],
 		everybody: ["eve", "ry", "bod", "y"],
 		everything: ["eve", "ry", "thing"],
@@ -272,7 +519,6 @@ const LYRIC_EXCEPTIONS = new Map<string, string[]>(
 		anyone: ["an", "y", "one"],
 		anymore: ["an", "y", "more"],
 		nowhere: ["no", "where"],
-		somewhere: ["some", "where"],
 		anywhere: ["an", "y", "where"],
 
 		// Miscellany
@@ -297,25 +543,71 @@ const applySplitsToWord = (word: string, parts: string[]): string[] => {
 	return result.filter(Boolean);
 };
 
+const isSingleWordContraction = (trimmed: string): boolean => {
+	if (!/^[\w]+[’'][a-z]+$/i.test(trimmed)) return false;
+	return (
+		/^(?:we|you|they|who|what|where|there)[’'](?:re|ve|ll|d)$/i.test(trimmed) ||
+		/^(?:i)[’'](?:m|ve|ll|d)$/i.test(trimmed) ||
+		/^(?:it|he|she)[’'](?:s|ll|d)$/i.test(trimmed) ||
+		/^(?:can|don|won|ain|isn|aren|wasn|weren|hasn|haven|hadn|doesn)[’']t$/i.test(
+			trimmed,
+		)
+	);
+};
+
+const lookupDictionaryParts = (trimmed: string): string[] | null => {
+	const key = trimmed.toLowerCase();
+
+	// 1. Direct Prosodic dictionary lookup (or dropped-g -in -> -ing)
+	const directEntry =
+		dictionary.get(key) ??
+		(key.endsWith("in") ? dictionary.get(`${key}g`) : undefined);
+	if (directEntry !== undefined) {
+		return splitAtLengths(
+			trimmed,
+			typeof directEntry === "number" ? [directEntry] : directEntry,
+		);
+	}
+
+	// 2. Inflected suffix lookup backed by Prosodic dictionary stems
+	for (const suffix of ["ness", "less", "ment", "ful", "ly"]) {
+		if (key.length > suffix.length + 2 && key.endsWith(suffix)) {
+			const stem = trimmed.slice(0, -suffix.length);
+			const stemEntry = dictionary.get(stem.toLowerCase());
+			if (stemEntry !== undefined) {
+				const stemParts = splitAtLengths(
+					stem,
+					typeof stemEntry === "number" ? [stemEntry] : stemEntry,
+				);
+				return [...stemParts, trimmed.slice(-suffix.length)];
+			}
+		}
+	}
+
+	// 3. Plural -s lookup backed by Prosodic dictionary stems
+	if (key.length > 3 && key.endsWith("s") && !key.endsWith("ss")) {
+		const singular = trimmed.slice(0, -1);
+		const singularEntry = dictionary.get(singular.toLowerCase());
+		if (singularEntry !== undefined) {
+			const parts = splitAtLengths(
+				singular,
+				typeof singularEntry === "number" ? [singularEntry] : singularEntry,
+			);
+			parts[parts.length - 1] += trimmed.slice(-1);
+			return parts;
+		}
+	}
+
+	return null;
+};
+
 export const enhancedEnglishSplit = (word: string): string[] => {
 	const trimmed = word.trim();
 	if (!trimmed) return [word];
 
 	const key = trimmed.toLowerCase();
-	if (NEVER_SPLIT_WORDS.has(key)) {
+	if (NEVER_SPLIT_WORDS.has(key) || isSingleWordContraction(trimmed)) {
 		return [word];
-	}
-
-	// Preserve standard single-word contractions
-	if (/^[\w]+[’'][a-z]+$/i.test(trimmed)) {
-		if (
-			/^(?:we|you|they|who|what|where|there)[’'](?:re|ve|ll|d)$/i.test(trimmed) ||
-			/^(?:i)[’'](?:m|ve|ll|d)$/i.test(trimmed) ||
-			/^(?:it|he|she)[’'](?:s|ll|d)$/i.test(trimmed) ||
-			/^(?:can|don|won|ain|isn|aren|wasn|weren|hasn|haven|hadn|doesn)[’']t$/i.test(trimmed)
-		) {
-			return [word];
-		}
 	}
 
 	// 1. Check curated lyric exceptions & morpheme boundaries
@@ -336,16 +628,10 @@ export const enhancedEnglishSplit = (word: string): string[] => {
 		// fallback to dictionary/prosodic
 	}
 
-	// 3. Prosodic Dictionary
-	const entry =
-		dictionary.get(key) ??
-		(key.endsWith("in") ? dictionary.get(`${key}g`) : undefined);
-	if (entry !== undefined) {
-		const parts = splitAtLengths(
-			trimmed,
-			typeof entry === "number" ? [entry] : entry,
-		);
-		const repaired = repairEnglishSyllables(parts);
+	// 3. Prosodic Dictionary + morphological inflections
+	const dictParts = lookupDictionaryParts(trimmed);
+	if (dictParts && dictParts.length > 1) {
+		const repaired = repairEnglishSyllables(dictParts);
 		return applySplitsToWord(word, repaired);
 	}
 
@@ -373,22 +659,23 @@ export const prosodicSplit = (word: string): string[] => {
 	if (!trimmed) return [word];
 
 	const key = trimmed.toLowerCase();
-	if (NEVER_SPLIT_WORDS.has(key)) {
+	if (NEVER_SPLIT_WORDS.has(key) || isSingleWordContraction(trimmed)) {
 		return [word];
 	}
 
-	const entry =
-		dictionary.get(key) ??
-		(key.endsWith("in") ? dictionary.get(`${key}g`) : undefined);
-	if (entry !== undefined) {
-		const parts = splitAtLengths(
-			trimmed,
-			typeof entry === "number" ? [entry] : entry,
-		);
-		return applySplitsToWord(word, parts);
+	const lyricException = LYRIC_EXCEPTIONS.get(key);
+	if (lyricException) {
+		return applySplitsToWord(word, lyricException);
 	}
 
-	const compromiseParts = mergeContractionSuffix(compromiseSplit(trimmed));
+	const dictParts = lookupDictionaryParts(trimmed);
+	if (dictParts && dictParts.length > 1) {
+		return applySplitsToWord(word, repairEnglishSyllables(dictParts));
+	}
+
+	const compromiseParts = repairEnglishSyllables(
+		mergeContractionSuffix(compromiseSplit(trimmed)),
+	);
 	return applySplitsToWord(word, compromiseParts);
 };
 
