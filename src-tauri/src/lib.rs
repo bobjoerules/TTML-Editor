@@ -890,6 +890,108 @@ pub fn run() {
                 use tauri::Manager;
                 if let Some(main_window) = app.get_webview_window("main") {
                     clamp_window_to_monitor(&main_window);
+                    let bridge_handle = app.handle().clone();
+                    std::thread::spawn(move || {
+                        use std::io::{Read, Write};
+                        use std::net::TcpListener;
+                        use tauri::Emitter;
+                        let Ok(listener) = TcpListener::bind("127.0.0.1:45821") else {
+                            return;
+                        };
+                        for stream in listener.incoming().flatten() {
+                            let handle = bridge_handle.clone();
+                            std::thread::spawn(move || {
+                                let mut stream = stream;
+                                let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                                let mut buf = Vec::new();
+                                let mut chunk = [0u8; 4096];
+                                let mut content_length: usize = 0;
+                                let mut header_end: Option<usize> = None;
+
+                                while buf.len() < 2 * 1024 * 1024 {
+                                    let Ok(n) = stream.read(&mut chunk) else {
+                                        break;
+                                    };
+                                    if n == 0 {
+                                        break;
+                                    }
+                                    buf.extend_from_slice(&chunk[..n]);
+                                    if header_end.is_none() {
+                                        if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                                            header_end = Some(pos + 4);
+                                            let headers = String::from_utf8_lossy(&buf[..pos]);
+                                            for line in headers.lines() {
+                                                if let Some(val) = line
+                                                    .strip_prefix("Content-Length:")
+                                                    .or_else(|| line.strip_prefix("content-length:"))
+                                                {
+                                                    content_length = val.trim().parse().unwrap_or(0);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if let Some(end) = header_end {
+                                        if buf.len() >= end + content_length {
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                let req_head = String::from_utf8_lossy(
+                                    &buf[..header_end.unwrap_or(buf.len())],
+                                );
+                                let first_line = req_head.lines().next().unwrap_or("");
+                                let cors = "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: POST, GET, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\n";
+
+                                if first_line.starts_with("OPTIONS ") {
+                                    let resp = format!("HTTP/1.1 204 No Content\r\n{cors}Content-Length: 0\r\n\r\n");
+                                    let _ = stream.write_all(resp.as_bytes());
+                                    return;
+                                }
+
+                                if first_line.starts_with("GET /health") {
+                                    let body = r#"{"ok":true}"#;
+                                    let resp = format!(
+                                        "HTTP/1.1 200 OK\r\n{cors}Content-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                                        body.len()
+                                    );
+                                    let _ = stream.write_all(resp.as_bytes());
+                                    return;
+                                }
+
+                                if first_line.starts_with("POST /review") {
+                                    if let Some(end) = header_end {
+                                        let body_bytes = &buf[end..buf.len().min(end + content_length)];
+                                        if let Ok(payload) = serde_json::from_slice::<serde_json::Value>(body_bytes) {
+                                            if let Some(win) = handle.get_webview_window("main") {
+                                                let _ = win.unminimize();
+                                                let _ = win.show();
+                                                let _ = win.set_focus();
+                                            }
+                                            let _ = handle.emit("equicord-review-ttml", payload);
+                                            let body = r#"{"ok":true}"#;
+                                            let resp = format!(
+                                                "HTTP/1.1 200 OK\r\n{cors}Content-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                                                body.len()
+                                            );
+                                            let _ = stream.write_all(resp.as_bytes());
+                                            return;
+                                        }
+                                    }
+                                    let body = r#"{"ok":false}"#;
+                                    let resp = format!(
+                                        "HTTP/1.1 400 Bad Request\r\n{cors}Content-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                                        body.len()
+                                    );
+                                    let _ = stream.write_all(resp.as_bytes());
+                                    return;
+                                }
+
+                                let resp = format!("HTTP/1.1 404 Not Found\r\n{cors}Content-Length: 0\r\n\r\n");
+                                let _ = stream.write_all(resp.as_bytes());
+                            });
+                        }
+                    });
                     let fallback_window = main_window.clone();
                     std::thread::spawn(move || {
                         std::thread::sleep(std::time::Duration::from_millis(1500));

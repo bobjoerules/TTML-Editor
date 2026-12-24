@@ -1,12 +1,19 @@
 import {
 	Checkmark16Regular,
 	DocumentText24Regular,
+	Sparkle16Regular,
 } from "@fluentui/react-icons";
-import { Badge, Box, Button, Flex, Select, Text } from "@radix-ui/themes";
-import { useAtom, useSetAtom } from "jotai";
+import { Badge, Box, Button, Flex, Select, Spinner, Text } from "@radix-ui/themes";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useSetImmerAtom } from "jotai-immer";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
+import { aiSidebarApiKeyAtom } from "$/modules/ai-sidebar/states";
+import {
+	aiSidebarBaseUrlAtom,
+	aiSidebarModelAtom,
+} from "$/modules/settings/states";
 import {
 	editTranscriptionModeAtom,
 	lyricLinesAtom,
@@ -22,8 +29,12 @@ export function TranscriptionEditorView() {
 	const [lyricLines] = useAtom(lyricLinesAtom);
 	const setLyricLines = useSetImmerAtom(lyricLinesAtom);
 	const setTranscriptionMode = useSetAtom(editTranscriptionModeAtom);
+	const aiBaseUrl = useAtomValue(aiSidebarBaseUrlAtom);
+	const aiModel = useAtomValue(aiSidebarModelAtom);
+	const aiApiKey = useAtomValue(aiSidebarApiKeyAtom);
 
 	const [delimiter, setDelimiter] = useState<TranscriptionDelimiter>("|");
+	const [isProofreading, setIsProofreading] = useState(false);
 	const [draft, setDraft] = useState(() =>
 		linesToTranscriptionText(lyricLines.lyricLines, "|"),
 	);
@@ -77,6 +88,71 @@ export function TranscriptionEditorView() {
 		}
 		setDelimiter(nextDelimiter);
 		setDraft(linesToTranscriptionText(lyricLines.lyricLines, nextDelimiter));
+	};
+
+	const handleAiProofread = async () => {
+		if (!draft.trim()) return;
+		if (!aiApiKey.trim()) {
+			toast.info(
+				t(
+					"lyricEditor.transcription.missingAiKey",
+					"Set an AI API key in Settings -> AI to use AI proofreading.",
+				),
+			);
+			return;
+		}
+		setIsProofreading(true);
+		try {
+			const endpoint = `${aiBaseUrl.replace(/\/+$/, "")}/chat/completions`;
+			const res = await fetch(endpoint, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Authorization: `Bearer ${aiApiKey.trim()}`,
+				},
+				body: JSON.stringify({
+					model: aiModel || "gpt-4o-mini",
+					temperature: 0.1,
+					messages: [
+						{
+							role: "system",
+							content: `You proofread song lyric transcriptions for grammar, spelling, capitalization, and punctuation mistakes.\nStrict rules:\n1. Keep the exact same number of lines and line order.\n2. Preserve all "${delimiter}" syllable split markers and "[bg] " prefixes.\n3. Only fix clear grammar, spelling, apostrophe, or punctuation errors—do not rewrite lyrics or change slang intentionally used in songs (like gonna, wanna, ain't, 'cause).\n4. Return ONLY the corrected plain text, with no markdown fences or commentary.`,
+						},
+						{ role: "user", content: draft },
+					],
+				}),
+			});
+			if (!res.ok) {
+				throw new Error(`HTTP ${res.status}`);
+			}
+			const json = await res.json();
+			const content: string | undefined =
+				json?.choices?.[0]?.message?.content;
+			if (!content?.trim()) {
+				throw new Error("Empty AI response");
+			}
+			const cleaned = content
+				.replace(/^```[^\n]*\n?/i, "")
+				.replace(/\n?```$/i, "");
+			dirtyRef.current = true;
+			setDraft(cleaned);
+			commitDraft(cleaned, delimiter);
+			toast.success(
+				t(
+					"lyricEditor.transcription.proofreadDone",
+					"AI grammar proofread applied!",
+				),
+			);
+		} catch (err) {
+			toast.error(
+				t("lyricEditor.transcription.proofreadFailed", {
+					error: err instanceof Error ? err.message : String(err),
+					defaultValue: `AI proofread failed: ${err instanceof Error ? err.message : String(err)}`,
+				}),
+			);
+		} finally {
+			setIsProofreading(false);
+		}
 	};
 
 	const stats = useMemo(() => {
@@ -148,6 +224,19 @@ export function TranscriptionEditorView() {
 							</Select.Content>
 						</Select.Root>
 					</Flex>
+					<Button
+						size="1"
+						variant="soft"
+						color="indigo"
+						disabled={isProofreading || !draft.trim()}
+						onClick={() => void handleAiProofread()}
+						style={{ cursor: isProofreading ? "default" : "pointer" }}
+					>
+						{isProofreading ? <Spinner size="1" /> : <Sparkle16Regular />}
+						{isProofreading
+							? t("lyricEditor.transcription.proofreading", "Proofreading...")
+							: t("lyricEditor.transcription.aiProofread", "AI Proofread")}
+					</Button>
 					<Button
 						size="1"
 						variant="soft"

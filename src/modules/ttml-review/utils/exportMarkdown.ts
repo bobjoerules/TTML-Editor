@@ -29,6 +29,31 @@ export function getWordsText(words: { word: string }[]): string {
 	return words.map((w) => w.word).join(" ");
 }
 
+/**
+ * Reconstructs text from words while inserting `\` between syllables of the
+ * same word (i.e. adjacent tokens without whitespace between them).
+ */
+export function getWordsSplitText(words: { word: string }[]): string {
+	if (!words || words.length === 0) return "";
+	let out = "";
+	for (let i = 0; i < words.length; i++) {
+		const w = words[i].word ?? "";
+		if (!w) continue;
+		if (i > 0) {
+			const prev = words[i - 1].word ?? "";
+			const prevIsSpace = prev.length > 0 && prev.trim().length === 0;
+			const currIsSpace = w.length > 0 && w.trim().length === 0;
+			if (!prevIsSpace && !currIsSpace) {
+				if (!/\s$/.test(prev) && !/^\s/.test(w)) {
+					out += "\\";
+				}
+			}
+		}
+		out += w;
+	}
+	return out.trim();
+}
+
 export interface BuildDiscordMarkdownOptions {
 	flags: ReviewFlag[];
 	lines: ReviewLine[];
@@ -119,5 +144,5 @@ export function buildDiscordReviewMarkdown({
 		return `${header}${body}${footer}`;
 	});
 
-	return `${flagBlocks.join("\n\n")}\n\n-# Made with TTML Editor`;
+	return flagBlocks.join("\n\n");
 }

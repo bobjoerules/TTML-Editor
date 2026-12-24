@@ -6,9 +6,13 @@ import { FinishedTTMLsPage } from './pages/FinishedTTMLsPage';
 import { PublicChecklistPage } from './pages/PublicChecklistPage';
 import { StatsPage } from './pages/StatsPage';
 import { LiquidPlayerPage } from './pages/LiquidPlayerPage';
+import { TermsPage } from './pages/TermsPage';
+import { PrivacyPage } from './pages/PrivacyPage';
+
+export type WebsiteTab = 'home' | 'finished' | 'checklist' | 'stats' | 'liquid' | 'terms' | 'privacy';
 
 export const App: React.FC = () => {
-  const [currentTab, setCurrentTab] = useState<'home' | 'finished' | 'checklist' | 'stats' | 'liquid'>(() => {
+  const [currentTab, setCurrentTab] = useState<WebsiteTab>(() => {
     if (typeof window === 'undefined') return 'home';
     const hash = window.location.hash.toLowerCase();
     const path = window.location.pathname.toLowerCase();
@@ -20,6 +24,10 @@ export const App: React.FC = () => {
       return 'finished';
     } else if (hash.includes('liquid') || hash.includes('tinko') || path.includes('/liquid')) {
       return 'liquid';
+    } else if (hash.includes('terms') || path.includes('/terms') || path.includes('/tos')) {
+      return 'terms';
+    } else if (hash.includes('privacy') || path.includes('/privacy')) {
+      return 'privacy';
     }
     return 'home';
   });
@@ -44,6 +52,10 @@ export const App: React.FC = () => {
         window.history.replaceState(null, '', '/finished');
       } else if (lowerHash.startsWith('#liquid') || lowerHash.startsWith('#tinko')) {
         window.history.replaceState(null, '', '/liquid');
+      } else if (lowerHash.startsWith('#terms') || lowerHash.startsWith('#tos')) {
+        window.history.replaceState(null, '', '/terms');
+      } else if (lowerHash.startsWith('#privacy')) {
+        window.history.replaceState(null, '', '/privacy');
       }
 
       const activePath = window.location.pathname.toLowerCase();
@@ -55,6 +67,10 @@ export const App: React.FC = () => {
         setCurrentTab('finished');
       } else if (activePath.startsWith('/liquid') || activePath.startsWith('/tinko')) {
         setCurrentTab('liquid');
+      } else if (activePath.startsWith('/terms') || activePath.startsWith('/tos')) {
+        setCurrentTab('terms');
+      } else if (activePath.startsWith('/privacy')) {
+        setCurrentTab('privacy');
       } else {
         setCurrentTab('home');
       }
@@ -88,6 +104,12 @@ export const App: React.FC = () => {
     } else if (currentTab === 'liquid') {
       title = 'Liquid Player — Apple Music Style Fluid Lyrics Canvas | TTML Editor';
       desc = 'Sleek Apple Music style desktop & mobile player with fluid, glowing lyrics canvas.';
+    } else if (currentTab === 'terms') {
+      title = 'Terms of Service — TTML Editor';
+      desc = 'Terms of Service for TTML Editor, community hub, and Liquid Player.';
+    } else if (currentTab === 'privacy') {
+      title = 'Privacy Policy — TTML Editor';
+      desc = 'Privacy Policy for TTML Editor, community hub, and Liquid Player.';
     }
     document.title = title;
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -96,7 +118,7 @@ export const App: React.FC = () => {
     }
   }, [currentTab]);
 
-  const handleSelectTab = (tab: 'home' | 'finished' | 'checklist' | 'stats' | 'liquid') => {
+  const handleSelectTab = (tab: WebsiteTab) => {
     setCurrentTab(tab);
     const targetPath = tab === 'home' ? '/' : `/${tab}`;
     window.history.pushState(null, '', targetPath);
@@ -117,6 +139,8 @@ export const App: React.FC = () => {
         {currentTab === 'checklist' && <PublicChecklistPage onNavigateTab={handleSelectTab} />}
         {currentTab === 'stats' && <StatsPage onNavigateTab={handleSelectTab} />}
         {currentTab === 'liquid' && <LiquidPlayerPage />}
+        {currentTab === 'terms' && <TermsPage />}
+        {currentTab === 'privacy' && <PrivacyPage />}
       </main>
 
       <Footer onSelectTab={handleSelectTab} />

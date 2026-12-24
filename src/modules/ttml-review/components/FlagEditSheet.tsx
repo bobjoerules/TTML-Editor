@@ -47,7 +47,7 @@ import {
 	TIMING_WHERE_LABELS,
 	WRITER_CATEGORIES,
 } from "../utils/templateDefaults";
-import { getWordsText } from "../utils/exportMarkdown";
+import { getWordsSplitText, getWordsText } from "../utils/exportMarkdown";
 
 interface FlagEditSheetProps {
 	isOpen: boolean;
@@ -69,10 +69,13 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 	Timing: <Timer16Regular />,
 	"Suggest syllable split": <Cut16Regular />,
 	Spelling: <DocumentText16Regular />,
+	"Missing word": <TextQuote16Regular />,
 	"Line break": <TextWrap16Regular />,
 	"Background vocals": <Mic16Regular />,
+	"Missing background vocal": <Mic16Regular />,
 	Punctuation: <TextQuote16Regular />,
 	"Incorrect writer": <Dismiss16Regular />,
+	"Suggest spelling change": <DocumentText16Regular />,
 	"Missing writer": <PersonAdd16Regular />,
 	"Extra writer": <PersonDelete16Regular />,
 	"Writer formatting": <TextQuote16Regular />,
@@ -113,6 +116,13 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 	const [autoNote, setAutoNote] = useState("");
 	const [isAddingPreset, setIsAddingPreset] = useState(false);
 	const [newPresetName, setNewPresetName] = useState("");
+
+	const currentSplitPreview = useMemo(() => {
+		if (isWriter || !lineWords || lineWords.length === 0) return "";
+		const s = Math.max(0, Math.min(rangeStart, lineWords.length - 1));
+		const e = Math.max(s, Math.min(rangeEnd, lineWords.length - 1));
+		return getWordsSplitText(lineWords.slice(s, e + 1));
+	}, [isWriter, lineWords, rangeStart, rangeEnd]);
 
 	const currentQuoted = useMemo(() => {
 		if (isWriter) {
@@ -156,6 +166,7 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 				initialWhere,
 				initialWhen,
 				presets,
+				currentSplitPreview,
 			);
 			setAutoNote(defaultNote);
 
@@ -187,6 +198,7 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 			where,
 			when,
 			presets,
+			currentSplitPreview,
 		);
 		setAutoNote(defaultNote);
 		setNotes((prev) => {
@@ -195,7 +207,7 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 			}
 			return prev;
 		});
-	}, [isOpen, currentQuoted, tpl, where, when, presets]);
+	}, [isOpen, currentQuoted, currentSplitPreview, tpl, where, when, presets]);
 
 	const handleCategoryClick = (category: ReviewFlagCategory) => {
 		setTpl(category);
@@ -205,6 +217,7 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 			where,
 			when,
 			presets,
+			currentSplitPreview,
 		);
 		setAutoNote(newDefault);
 		if (!notes.trim() || notes === autoNote) {

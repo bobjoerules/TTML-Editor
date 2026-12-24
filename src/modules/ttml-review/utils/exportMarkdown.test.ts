@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	buildDiscordReviewMarkdown,
 	formatTimestampClock,
+	getWordsSplitText,
 	getWordsText,
 } from "./exportMarkdown";
 import type { ReviewFlag, ReviewLine } from "../types";

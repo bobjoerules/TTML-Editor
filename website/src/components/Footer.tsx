@@ -3,8 +3,10 @@ import { ExternalLink } from 'lucide-react';
 import { GithubIcon } from './GithubIcon';
 import { LiquidPlayerIcon } from './LiquidPlayerIcon';
 
+import type { WebsiteTab } from '../App';
+
 interface FooterProps {
-  onSelectTab: (tab: 'home' | 'finished' | 'checklist' | 'stats' | 'liquid') => void;
+  onSelectTab: (tab: WebsiteTab) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
@@ -40,6 +42,12 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
           </button>
           <button className="footer-link" onClick={() => onSelectTab('liquid')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
             Liquid Player
+          </button>
+          <button className="footer-link" onClick={() => onSelectTab('terms')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+            Terms of Service
+          </button>
+          <button className="footer-link" onClick={() => onSelectTab('privacy')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+            Privacy Policy
           </button>
           <a
             href="https://ttmleditor.com"

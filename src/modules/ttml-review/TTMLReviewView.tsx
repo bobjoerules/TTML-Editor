@@ -35,6 +35,13 @@ import {
 	currentTimeAtom,
 } from "$/modules/audio/states";
 import { jooxAudioSearchDialogAtom } from "$/states/dialogs.ts";
+import { downloadTrackWithYtDlp } from "$/modules/downloader/download-helper";
+import { JooxApi } from "$/modules/joox/api/client";
+import {
+	jooxAudioQualityAtom,
+	lyricImportAudioSourceAtom,
+	lyricImportYtDlpFormatAtom,
+} from "$/modules/settings/states";
 import { parseLyric as parseTTML } from "$/modules/project/logic/ttml-parser";
 import { ResizablePanel } from "$/components/ResizablePanel";
 import { PreviewModeSwitcher } from "$/components/PreviewModeSwitcher";
@@ -56,6 +63,7 @@ import {
 	ttmlReviewTrackAtom,
 	ttmlReviewZoomAtom,
 	reviewSpectrogramLinesAtom,
+	pendingReviewImportAtom,
 } from "./states";
 import type { ReviewFlag, ReviewLine, ReviewTrackInfo, ReviewWord } from "./types";
 import {
@@ -334,7 +342,7 @@ export const TTMLReviewView = () => {
 
 	// Editor state
 	const editorLyrics = useAtomValue(lyricLinesAtom);
-	const editorSaveFileName = useAtomValue(saveFileNameAtom);
+	const [editorSaveFileName, setEditorSaveFileName] = useAtom(saveFileNameAtom);
 	const setSelectedLines = useSetAtom(selectedLinesAtom);
 
 	const store = useStore();
@@ -342,6 +350,65 @@ export const TTMLReviewView = () => {
 	// Audio state
 	const isAudioPlaying = useAtomValue(audioPlayingAtom);
 	const setJooxAudioSearch = useSetAtom(jooxAudioSearchDialogAtom);
+	const audioDownloadSource = useAtomValue(lyricImportAudioSourceAtom);
+	const ytdlpFormat = useAtomValue(lyricImportYtDlpFormatAtom);
+	const audioQuality = useAtomValue(jooxAudioQualityAtom);
+
+	const autoDownloadAudioForTrack = useCallback(
+		async (songTitle: string, songArtist: string) => {
+			if (!songTitle.trim()) return;
+			const toastId = toast.loading(
+				t("ttmlReview.autoDownloadingAudio", 'Downloading audio for "{title}"…', {
+					title: songTitle,
+				}),
+			);
+			try {
+				let audioFile: File | null = null;
+				if (audioDownloadSource === "ytdlp") {
+					const res = await downloadTrackWithYtDlp({
+						trackTitle: songTitle,
+						trackArtist: songArtist,
+						format: (ytdlpFormat as any) || "mp3",
+					});
+					audioFile = res?.audioFile ?? null;
+				}
+				if (!audioFile) {
+					const res = await JooxApi.searchAndGetAudio(
+						songTitle,
+						songArtist,
+						undefined,
+						audioQuality,
+						audioDownloadSource,
+					);
+					if (res?.audioBlob) {
+						audioFile = new File(
+							[res.audioBlob],
+							res.fileName || `${songTitle}.mp3`,
+							{ type: res.audioBlob.type || "audio/mpeg" },
+						);
+						(audioFile as any).isAutoDownloaded = true;
+					}
+				}
+				if (audioFile) {
+					await audioEngine.loadMusic(audioFile, false, true);
+					toast.update(toastId, {
+						render: t("joox.audioLoaded", 'Loaded audio for "{title}"', {
+							title: songTitle,
+						}),
+						type: "success",
+						isLoading: false,
+						autoClose: 3000,
+					});
+				} else {
+					toast.dismiss(toastId);
+				}
+			} catch (err) {
+				console.warn("Review auto-download audio failed:", err);
+				toast.dismiss(toastId);
+			}
+		},
+		[audioDownloadSource, ytdlpFormat, audioQuality, t],
+	);
 
 	// Review settings
 	const [zoom, setZoom] = useAtom(ttmlReviewZoomAtom);
@@ -488,6 +555,11 @@ export const TTMLReviewView = () => {
 				};
 			});
 
+			const resolvedFileName =
+				info.fileName ||
+				(songArtist || songTitle
+					? `${songArtist || "Unknown Artist"} - ${songTitle || "Untitled Track"}`
+					: undefined);
 			setReviewLines(lines);
 			setTrackInfo({
 				title: songTitle || "Untitled Track",
@@ -495,11 +567,20 @@ export const TTMLReviewView = () => {
 				album: songAlbum,
 				songwriters: songWriters,
 				sourceType: info.sourceType || "current-project",
-				fileName: info.fileName || `${songArtist} - ${songTitle}`,
+				fileName: resolvedFileName,
 				rawXml: info.rawXml,
 			});
+			if (
+				(info.sourceType === "file" || info.sourceType === "url") &&
+				resolvedFileName
+			) {
+				setEditorSaveFileName(resolvedFileName);
+				if (songTitle) {
+					void autoDownloadAudioForTrack(songTitle, songArtist);
+				}
+			}
 		},
-		[setTrackInfo],
+		[setTrackInfo, setEditorSaveFileName, autoDownloadAudioForTrack],
 	);
 
 	// Load Current Editor Project
@@ -604,6 +685,39 @@ export const TTMLReviewView = () => {
 		},
 		[loadLinesFromSource, t],
 	);
+
+	// Consume external review imports (e.g. from Equicord Discord plugin)
+	const [pendingImport, setPendingImport] = useAtom(pendingReviewImportAtom);
+	useEffect(() => {
+		if (!pendingImport) return;
+		const payload = pendingImport;
+		setPendingImport(null);
+
+		void (async () => {
+			try {
+				let xmlText = payload.content;
+				if (!xmlText && payload.url) {
+					const res = await fetch(payload.url);
+					if (!res.ok) throw new Error(`HTTP ${res.status}`);
+					xmlText = await res.text();
+				}
+				if (xmlText) {
+					loadFromXmlString(
+						xmlText,
+						payload.filename || "discord-review.ttml",
+					);
+				}
+			} catch (err) {
+				console.error("Failed to import TTML from Equicord:", err);
+				toast.error(
+					t(
+						"ttmlReview.equicordImportError",
+						"Failed to load TTML from Discord.",
+					),
+				);
+			}
+		})();
+	}, [pendingImport, setPendingImport, loadFromXmlString, t]);
 
 	// Handle File Upload
 	const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1115,11 +1229,53 @@ export const TTMLReviewView = () => {
 		};
 	}, [trackInfo, editorLyrics, reviewLines]);
 
-	const setReviewSpectrogramLines = useSetAtom(reviewSpectrogramLinesAtom);
+	const [reviewSpectrogramLines, setReviewSpectrogramLines] = useAtom(
+		reviewSpectrogramLinesAtom,
+	);
 	useEffect(() => {
 		setReviewSpectrogramLines(activePreviewLyrics.lyricLines);
 		return () => setReviewSpectrogramLines(null);
 	}, [activePreviewLyrics.lyricLines, setReviewSpectrogramLines]);
+
+	// Sync spectrogram edits back into reviewLines when timestamps change
+	useEffect(() => {
+		if (!reviewSpectrogramLines || reviewSpectrogramLines.length !== reviewLines.length) {
+			return;
+		}
+		let changed = false;
+		const nextLines = reviewLines.map((rl, idx) => {
+			const sl = reviewSpectrogramLines[idx];
+			if (!sl || sl.id !== rl.id) return rl;
+			const wordsChanged =
+				sl.words.length === rl.words.length &&
+				sl.words.some(
+					(sw, wi) =>
+						sw.startTime !== rl.words[wi].startTime ||
+						sw.endTime !== rl.words[wi].endTime,
+				);
+			if (
+				sl.startTime === rl.startTime &&
+				sl.endTime === rl.endTime &&
+				!wordsChanged
+			) {
+				return rl;
+			}
+			changed = true;
+			return {
+				...rl,
+				startTime: sl.startTime,
+				endTime: sl.endTime,
+				words: rl.words.map((rw, wi) => ({
+					...rw,
+					startTime: sl.words[wi]?.startTime ?? rw.startTime,
+					endTime: sl.words[wi]?.endTime ?? rw.endTime,
+				})),
+			};
+		});
+		if (changed) {
+			setReviewLines(nextLines);
+		}
+	}, [reviewSpectrogramLines, reviewLines]);
 
 	return (
 		<Box
@@ -1151,7 +1307,7 @@ export const TTMLReviewView = () => {
 						</Heading>
 						<Text size="1" color="gray">
 							{trackInfo?.title
-								? `${trackInfo.title} • ${trackInfo.artist}`
+								? `${trackInfo.title} • ${trackInfo.artist}${trackInfo.fileName ? ` (${trackInfo.fileName})` : ""}`
 								: t("ttmlReview.subtitle", "Review TTML & export for Discord")}
 						</Text>
 					</Flex>
@@ -1673,6 +1829,8 @@ export const TTMLReviewView = () => {
 												style={{
 													fontFamily: "var(--editor-font-family, inherit)",
 													position: "relative",
+													minWidth: 0,
+													maxWidth: "100%",
 													padding: "10px 14px",
 													borderRadius: "var(--global-radius, var(--radius-3))",
 													backgroundColor: isPlaying

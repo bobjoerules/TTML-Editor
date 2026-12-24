@@ -31,12 +31,17 @@ import {
 } from "$/modules/settings/states";
 import { ttmlChecklistAtom } from "$/modules/ttml-checklist/states";
 import {
+	reviewSpectrogramLinesAtom,
+	ttmlReviewTrackAtom,
+} from "$/modules/ttml-review/states";
+import {
 	lyricDocumentVersionAtom,
 	lyricLinesAtom,
 	projectIdAtom,
 	saveFileNameAtom,
 	selectedLinesAtom,
 	selectedWordsAtom,
+	ToolMode,
 	toolModeAtom,
 } from "$/states/main";
 import { log } from "$/utils/logging";
@@ -99,6 +104,8 @@ export function DiscordPresence() {
 	const tracker = trackerRef.current;
 	const prevDocVersionRef = useRef(documentVersion);
 	const checklist = useAtomValue(ttmlChecklistAtom);
+	const reviewLines = useAtomValue(reviewSpectrogramLinesAtom);
+	const reviewTrack = useAtomValue(ttmlReviewTrackAtom);
 	const checklistTotal = checklist?.length ?? 0;
 	const checklistCompleted = checklist?.filter((e) => e.completed).length ?? 0;
 
@@ -163,9 +170,34 @@ export function DiscordPresence() {
 		const positionSeconds = audioEngine.musicCurrentTime || 0;
 		const durationSeconds = audioEngine.musicDuration || 0;
 		const projectElapsedSeconds = tracker.getElapsedSeconds(projectId);
+		const effectiveLyrics =
+			mode === ToolMode.Review &&
+			reviewTrack &&
+			reviewTrack.sourceType !== "current-project" &&
+			reviewLines
+				? {
+						...lyrics,
+						lyricLines: reviewLines,
+						metadata: [
+							...(reviewTrack.title
+								? [{ key: "musicName", value: [reviewTrack.title] }]
+								: []),
+							...(reviewTrack.artist
+								? [{ key: "artists", value: [reviewTrack.artist] }]
+								: []),
+							...(reviewTrack.album
+								? [{ key: "album", value: [reviewTrack.album] }]
+								: []),
+						],
+					}
+				: lyrics;
+		const effectiveFileName =
+			mode === ToolMode.Review && reviewTrack?.fileName
+				? reviewTrack.fileName
+				: fileName;
 		const snapshot = createPresenceSnapshot({
-			lyrics,
-			fileName,
+			lyrics: effectiveLyrics,
+			fileName: effectiveFileName,
 			mode,
 			selectedLineIds,
 			playing,
@@ -202,8 +234,8 @@ export function DiscordPresence() {
 				: bottomLineTemplate;
 			const context = createDiscordTemplateContext({
 				snapshot,
-				lyrics,
-				fileName,
+				lyrics: effectiveLyrics,
+				fileName: effectiveFileName,
 				selectedLineIds,
 				selectedWordIds,
 			});
@@ -272,6 +304,8 @@ export function DiscordPresence() {
 		checklistTotal,
 		checklistCompleted,
 		audioCoverArt,
+		reviewLines,
+		reviewTrack,
 	]);
 
 	useEffect(() => {

@@ -1435,27 +1435,6 @@ export const EditModeRibbonBar: FC<{ isSidebar?: boolean }> = forwardRef<
 				isSidebar={isSidebar}
 				label={
 					<Flex align="center" gap="1" style={{ display: "inline-flex" }}>
-						<DocumentText24Regular style={{ width: "14px", height: "14px" }} />
-						<span>{t("ribbonBar.editMode.transcription", "Transcription")}</span>
-					</Flex>
-				}
-			>
-				<Button
-					size="2"
-					variant={transcriptionMode ? "solid" : "soft"}
-					onClick={() => setTranscriptionMode((prev) => !prev)}
-					style={{ cursor: "pointer" }}
-				>
-					<DocumentText24Regular style={{ width: "16px", height: "16px" }} />
-					{transcriptionMode
-						? t("ribbonBar.editMode.transcriptionOn", "Text Mode")
-						: t("ribbonBar.editMode.transcriptionOff", "Text Mode")}
-				</Button>
-			</RibbonSection>
-			<RibbonSection
-				isSidebar={isSidebar}
-				label={
-					<Flex align="center" gap="1" style={{ display: "inline-flex" }}>
 						<Timer24Regular style={{ width: "12px", height: "12px" }} />
 						<span>{t("ribbonBar.syncMode.syncProgress", "Sync Progress")}</span>
 					</Flex>
@@ -1479,6 +1458,26 @@ export const EditModeRibbonBar: FC<{ isSidebar?: boolean }> = forwardRef<
 					direction={isSidebar ? "column" : "row"}
 					style={{ height: "100%" }}
 				>
+					<Tooltip
+						content={t(
+							"ribbonBar.editMode.transcriptionTooltip",
+							"Transcription / Text Mode",
+						)}
+					>
+						<span style={{ display: "inline-flex" }}>
+							<IconButton
+								size="2"
+								variant={transcriptionMode ? "solid" : "soft"}
+								onClick={() => setTranscriptionMode((prev) => !prev)}
+								aria-label={t(
+									"ribbonBar.editMode.transcription",
+									"Transcription Mode",
+								)}
+							>
+								<DocumentText24Regular />
+							</IconButton>
+						</span>
+					</Tooltip>
 					<Tooltip content={t("ribbonBar.editMode.newLine", "New Line")}>
 						<span style={{ display: "inline-flex" }}>
 							<IconButton

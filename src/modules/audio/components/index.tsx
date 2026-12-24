@@ -28,6 +28,7 @@ import {
 	HoverCard,
 	IconButton,
 	Inset,
+	SegmentedControl,
 	Separator,
 	Slider,
 	Switch,
@@ -50,12 +51,17 @@ import { audioEngine } from "$/modules/audio/audio-engine";
 import { AudioSlider } from "$/modules/audio/components/AudioSlider";
 import { SpectrogramVisibilityContext } from "$/modules/audio/components/SpectrogramVisibilityContext";
 import {
+	activeAudioSlotAtom,
 	audioPlayingAtom,
+	type AudioTrackSlot,
 	currentDurationAtom,
 	currentTimeAtom,
+	loadedAudioAtom,
+	originalAudioFileAtom,
 	playbackRateAtom,
 	preservesPitchAtom,
 	spectrogramVisibleAtom,
+	vocalsAudioFileAtom,
 	volumeAtom,
 } from "$/modules/audio/states";
 import { AuditionKeyBinding } from "$/modules/keyboard/components/AuditionKeyBinding";
@@ -204,19 +210,72 @@ export const AudioControls: FC<AudioControlsProps> = memo(({
 		});
 	}, [onDownloadAudio, setJooxAudioSearch, store]);
 
-	const onLoadMusic = useCallback(async () => {
-		const file = await openFileWithDialog({
-			multiple: false,
-			filters: [
-				{
-					name: "Audio",
-					extensions: ["mp3", "flac", "wav", "ogg", "m4a", "opus", "webm"],
-				},
-			],
-		});
-		if (!file || Array.isArray(file)) return;
-		openFile(file);
-	}, [openFile]);
+	const [activeSlot, setActiveSlot] = useAtom(activeAudioSlotAtom);
+	const [originalTrack, setOriginalTrack] = useAtom(originalAudioFileAtom);
+	const [vocalsTrack, setVocalsTrack] = useAtom(vocalsAudioFileAtom);
+	const loadedAudio = useAtomValue(loadedAudioAtom);
+
+	useEffect(() => {
+		if (activeSlot === "original" && loadedAudio && loadedAudio.size > 0) {
+			setOriginalTrack(loadedAudio);
+		}
+	}, [activeSlot, loadedAudio, setOriginalTrack]);
+
+	const switchAudioTrackSlot = useCallback(
+		async (nextSlot: AudioTrackSlot) => {
+			if (nextSlot === activeSlot) return;
+			const target = nextSlot === "original" ? originalTrack : vocalsTrack;
+			if (!target || target.size === 0) return;
+			const prevTime = audioEngine.musicCurrentTime || 0;
+			const wasPlaying = audioEngine.musicPlaying;
+			setActiveSlot(nextSlot);
+			try {
+				await audioEngine.loadMusic(target);
+				if (prevTime > 0) {
+					audioEngine.seekMusic(prevTime);
+				}
+				if (wasPlaying) {
+					await audioEngine.resumeOrSeekMusic();
+				}
+			} catch (err) {
+				console.warn("Failed to switch audio track:", err);
+			}
+		},
+		[activeSlot, originalTrack, vocalsTrack, setActiveSlot],
+	);
+
+	const onLoadMusicSlot = useCallback(
+		async (slot: AudioTrackSlot) => {
+			const file = await openFileWithDialog({
+				multiple: false,
+				filters: [
+					{
+						name: "Audio",
+						extensions: ["mp3", "flac", "wav", "ogg", "m4a", "opus", "webm"],
+					},
+				],
+			});
+			if (!file || Array.isArray(file)) return;
+			if (slot === "original") {
+				setOriginalTrack(file);
+				setActiveSlot("original");
+				openFile(file);
+			} else {
+				setVocalsTrack(file);
+				setActiveSlot("vocals");
+				const prevTime = audioEngine.musicCurrentTime || 0;
+				const wasPlaying = audioEngine.musicPlaying;
+				await audioEngine.loadMusic(file);
+				if (prevTime > 0) {
+					audioEngine.seekMusic(prevTime);
+				}
+				if (wasPlaying) {
+					await audioEngine.resumeOrSeekMusic();
+				}
+			}
+		},
+		[openFile, setActiveSlot, setOriginalTrack, setVocalsTrack],
+	);
 
 	const onTogglePlay = useCallback(() => {
 		if (audioEngine.musicPlaying) {
@@ -302,8 +361,7 @@ export const AudioControls: FC<AudioControlsProps> = memo(({
 							<IconButton
 								my="2"
 								variant="soft"
-								onClick={onLoadMusic}
-								title={t("audioPanel.openAudioFile", "Open Local Audio File")}
+								title={t("audioPanel.audioMenu", "Audio Menu")}
 							>
 								<MusicNote2Filled />
 							</IconButton>
@@ -368,7 +426,7 @@ export const AudioControls: FC<AudioControlsProps> = memo(({
 										size="1"
 										variant="soft"
 										color="gray"
-										style={{ flex: 1, cursor: "pointer" }}
+										style={{ flex: 1, cursor: "pointer", whiteSpace: "nowrap" }}
 										onClick={() => {
 											setSettingsTab("audio");
 											setSettingsOpen(true);
@@ -376,9 +434,46 @@ export const AudioControls: FC<AudioControlsProps> = memo(({
 										title={t("spectrogram.settings", "Spectrogram Settings")}
 									>
 										<SettingsFilled />
-										{t("spectrogram.settings", "Spectrogram Settings")}
+										{t("audioPanel.settingsShort", "Settings")}
 									</Button>
 								</Flex>
+								<Flex gap="2" width="100%" mt="2">
+									<Button
+										size="1"
+										variant="soft"
+										style={{ flex: 1, cursor: "pointer" }}
+										onClick={() => void onLoadMusicSlot("original")}
+									>
+										{t("audioPanel.loadOriginal", "Load Original")}
+									</Button>
+									<Button
+										size="1"
+										variant="soft"
+										color="purple"
+										style={{ flex: 1, cursor: "pointer" }}
+										onClick={() => void onLoadMusicSlot("vocals")}
+									>
+										{t("audioPanel.loadVocals", "Load Vocals")}
+									</Button>
+								</Flex>
+								{originalTrack && vocalsTrack && (
+									<SegmentedControl.Root
+										size="1"
+										mt="2"
+										style={{ width: "100%" }}
+										value={activeSlot}
+										onValueChange={(v) =>
+											void switchAudioTrackSlot(v as AudioTrackSlot)
+										}
+									>
+										<SegmentedControl.Item value="original">
+											{t("audioPanel.originalTrack", "Original")}
+										</SegmentedControl.Item>
+										<SegmentedControl.Item value="vocals">
+											{t("audioPanel.vocalsTrack", "Vocals")}
+										</SegmentedControl.Item>
+									</SegmentedControl.Root>
+								)}
 								<Button
 									size="1"
 									variant="soft"
@@ -405,12 +500,25 @@ export const AudioControls: FC<AudioControlsProps> = memo(({
 								>
 									{t("audioPanel.resetAudio", "Reset Audio Engine")}
 								</Button>
-								<Text wrap="nowrap" align="center" mt="2" size="1" color="gray">
-									{t("audioPanel.clickToLoadMusic", "Click icon to load music")}
-								</Text>
 							</Flex>
 						</HoverCard.Content>
 					</HoverCard.Root>
+					{originalTrack && vocalsTrack && (
+						<SegmentedControl.Root
+							size="1"
+							value={activeSlot}
+							onValueChange={(v) =>
+								void switchAudioTrackSlot(v as AudioTrackSlot)
+							}
+						>
+							<SegmentedControl.Item value="original">
+								{t("audioPanel.originalTrack", "Original")}
+							</SegmentedControl.Item>
+							<SegmentedControl.Item value="vocals">
+								{t("audioPanel.vocalsTrack", "Vocals")}
+							</SegmentedControl.Item>
+						</SegmentedControl.Root>
+					)}
 					{(onDownloadAudio || showDownloadAudioButton) && (
 						<Tooltip
 							content={t(

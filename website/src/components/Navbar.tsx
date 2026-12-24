@@ -7,9 +7,11 @@ import { AuthModal } from './AuthModal';
 import { ProfileModal } from './ProfileModal';
 import { isUserModerator, subscribeToAuth } from '../utils/firebase';
 
+import type { WebsiteTab } from '../App';
+
 interface NavbarProps {
-  currentTab: 'home' | 'finished' | 'checklist' | 'stats' | 'liquid';
-  onSelectTab: (tab: 'home' | 'finished' | 'checklist' | 'stats' | 'liquid') => void;
+  currentTab: WebsiteTab;
+  onSelectTab: (tab: WebsiteTab) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab }) => {

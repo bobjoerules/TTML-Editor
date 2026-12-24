@@ -14,6 +14,14 @@ export const ttmlReviewDialogAtom = atom(
 export const reviewSpectrogramVisibleAtom = atom(false);
 export const reviewSpectrogramLinesAtom = atom<LyricLine[] | null>(null);
 
+export interface PendingReviewImport {
+	url?: string;
+	filename?: string;
+	content?: string;
+}
+
+export const pendingReviewImportAtom = atom<PendingReviewImport | null>(null);
+
 export const showReviewInEmptyStateAtom = atomWithStorage<boolean>(
 	"showReviewInEmptyState",
 	false,

@@ -19,6 +19,10 @@ import {
 	Theme,
 } from "@radix-ui/themes";
 import SuspensePlaceHolder from "$/components/SuspensePlaceHolder";
+import {
+	pendingReviewImportAtom,
+	type PendingReviewImport,
+} from "$/modules/ttml-review/states";
 import { TouchSyncPanel } from "$/modules/lyric-editor/components/TouchSyncPanel/index.tsx";
 import { audioEngine } from "$/modules/audio/audio-engine";
 import { log, error as logError } from "$/utils/logging.ts";
@@ -1066,6 +1070,13 @@ function App() {
 				await win.show().catch(() => {});
 				await new Promise((r) => setTimeout(r, 50));
 				await invoke("clamp_window_to_monitor_cmd").catch(() => {});
+
+				const { listen } = await import("@tauri-apps/api/event");
+				await listen<PendingReviewImport>("equicord-review-ttml", (event) => {
+					if (!event.payload) return;
+					store.set(pendingReviewImportAtom, event.payload);
+					store.set(toolModeAtom, ToolMode.Review);
+				});
 			} catch (e) {
 				console.error("Window init error:", e);
 				try {

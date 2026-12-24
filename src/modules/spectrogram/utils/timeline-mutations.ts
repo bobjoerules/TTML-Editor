@@ -4,7 +4,11 @@ import {
 	processSingleLine,
 	type WordSegment,
 } from "$/modules/segmentation/utils/segment-processing";
-import { lyricLinesAtom } from "$/states/main";
+import {
+	reviewSpectrogramLinesAtom,
+	ttmlReviewTrackAtom,
+} from "$/modules/ttml-review/states";
+import { lyricLinesAtom, ToolMode, toolModeAtom } from "$/states/main";
 import { globalStore } from "$/states/store.ts";
 import type { LyricLine, LyricWord } from "$/types/ttml";
 
@@ -151,8 +155,8 @@ export function commitUpdatedLine(updatedLine: ProcessedLyricLine) {
 		}
 	}
 
-	globalStore.set(lyricLinesAtom, (prev) => {
-		const newLines = prev.lyricLines.map((line) => {
+	const applyUpdatesToLines = (lines: LyricLine[]): LyricLine[] =>
+		lines.map((line) => {
 			if (line.id !== updatedLine.id) {
 				return line;
 			}
@@ -212,11 +216,22 @@ export function commitUpdatedLine(updatedLine: ProcessedLyricLine) {
 			};
 		});
 
-		return {
-			...prev,
-			lyricLines: newLines,
-		};
-	});
+	const isReviewMode = globalStore.get(toolModeAtom) === ToolMode.Review;
+	const reviewLines = isReviewMode
+		? globalStore.get(reviewSpectrogramLinesAtom)
+		: null;
+	if (isReviewMode && reviewLines) {
+		globalStore.set(reviewSpectrogramLinesAtom, applyUpdatesToLines(reviewLines));
+		const reviewTrack = globalStore.get(ttmlReviewTrackAtom);
+		if (reviewTrack?.sourceType !== "current-project") {
+			return;
+		}
+	}
+
+	globalStore.set(lyricLinesAtom, (prev) => ({
+		...prev,
+		lyricLines: applyUpdatesToLines(prev.lyricLines),
+	}));
 }
 
 export function getUpdatedLineForWordPan(

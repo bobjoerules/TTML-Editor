@@ -9,14 +9,17 @@ export const BUILTIN_CATEGORIES: ReviewFlagCategory[] = [
 	"Timing",
 	"Suggest syllable split",
 	"Spelling",
+	"Missing word",
 	"Line break",
 	"Background vocals",
+	"Missing background vocal",
 	"Punctuation",
 	"Other",
 ];
 
 export const WRITER_CATEGORIES: ReviewFlagCategory[] = [
 	"Incorrect writer",
+	"Suggest spelling change",
 	"Spelling",
 	"Missing writer",
 	"Extra writer",
@@ -59,6 +62,7 @@ export function getDefaultFlagNote(
 	where?: TimingWhere,
 	when?: TimingWhen,
 	presets: ReviewPreset[] = [],
+	splitPreview?: string,
 ): string {
 	if (tpl === "Timing") {
 		const dir = when || "early";
@@ -74,11 +78,20 @@ export function getDefaultFlagNote(
 	}
 
 	if (tpl === "Suggest syllable split") {
-		return `The word "${quotedText.trim()}" should be split into "".`;
+		const suggestion =
+			splitPreview && splitPreview.includes("\\") ? splitPreview : "";
+		return `The word "${quotedText.trim()}" should be split into "${suggestion}" instead.`;
 	}
 
 	if (tpl === "Spelling") {
-		return `Fix spelling on "${quotedText.trim()}".`;
+		return `Fix spelling on "${quotedText.trim()}" to "".`;
+	}
+
+	if (tpl === "Missing word") {
+		const target = quotedText.trim();
+		return target
+			? `Missing word "" near "${target}".`
+			: 'Missing word "".';
 	}
 
 	if (tpl === "Line break") {
@@ -89,6 +102,10 @@ export function getDefaultFlagNote(
 		return "Should be marked as background vocal (x-bg).";
 	}
 
+	if (tpl === "Missing background vocal") {
+		return "Missing background vocal (x-bg) here.";
+	}
+
 	if (tpl === "Punctuation") {
 		return "Check punctuation / apostrophes.";
 	}
@@ -96,6 +113,11 @@ export function getDefaultFlagNote(
 	if (tpl === "Incorrect writer") {
 		const target = quotedText.trim() || "this writer";
 		return `Incorrect songwriter credit for "${target}".`;
+	}
+
+	if (tpl === "Suggest spelling change") {
+		const target = quotedText.trim() || "this artist";
+		return `Suggest spelling change for "${target}" to "".`;
 	}
 
 	if (tpl === "Missing writer") {
