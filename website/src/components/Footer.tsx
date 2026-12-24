@@ -28,25 +28,25 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
         </div>
 
         <div className="footer-links">
-          <button className="footer-link" onClick={() => onSelectTab('home')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+          <button type="button" className="footer-link" onClick={() => onSelectTab('home')}>
             Home
           </button>
-          <button className="footer-link" onClick={() => onSelectTab('finished')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+          <button type="button" className="footer-link" onClick={() => onSelectTab('finished')}>
             Finished TTMLs
           </button>
-          <button className="footer-link" onClick={() => onSelectTab('checklist')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+          <button type="button" className="footer-link" onClick={() => onSelectTab('checklist')}>
             Public Checklist
           </button>
-          <button className="footer-link" onClick={() => onSelectTab('stats')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+          <button type="button" className="footer-link" onClick={() => onSelectTab('stats')}>
             Stats & Profiles
           </button>
-          <button className="footer-link" onClick={() => onSelectTab('liquid')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+          <button type="button" className="footer-link" onClick={() => onSelectTab('liquid')}>
             Liquid Player
           </button>
-          <button className="footer-link" onClick={() => onSelectTab('terms')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+          <button type="button" className="footer-link" onClick={() => onSelectTab('terms')}>
             Terms of Service
           </button>
-          <button className="footer-link" onClick={() => onSelectTab('privacy')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+          <button type="button" className="footer-link" onClick={() => onSelectTab('privacy')}>
             Privacy Policy
           </button>
           <a
@@ -54,7 +54,6 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
             target="_blank"
             rel="noopener noreferrer"
             className="footer-link"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
           >
             <ExternalLink size={13} />
             Web App (Browser)
@@ -64,7 +63,6 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
             target="_blank"
             rel="noopener noreferrer"
             className="footer-link"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
           >
             <GithubIcon size={14} />
             Repository
@@ -74,7 +72,6 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
             target="_blank"
             rel="noopener noreferrer"
             className="footer-link"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
             <LiquidPlayerIcon size={14} />
             Liquid Player Repo
