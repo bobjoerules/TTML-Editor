@@ -18,6 +18,7 @@ import {
 	discordIdleTimeoutEnabledAtom,
 	discordIdleTimeoutMinutesAtom,
 	discordLargeImageModeAtom,
+	discordModeTemplatesAtom,
 	discordPlaybackTimelineAtom,
 	discordPrivacyPresetAtom,
 	discordProjectElapsedAtom,
@@ -32,6 +33,7 @@ import {
 import { ttmlChecklistAtom } from "$/modules/ttml-checklist/states";
 import {
 	reviewSpectrogramLinesAtom,
+	ttmlReviewFlagsAtom,
 	ttmlReviewTrackAtom,
 } from "$/modules/ttml-review/states";
 import {
@@ -54,6 +56,7 @@ import {
 	DEFAULT_DISCORD_DETAILS_TEMPLATE,
 	DEFAULT_DISCORD_STATE_TEMPLATE,
 	formatNativeDiscordActivity,
+	getDefaultDiscordTemplatesForMode,
 	PRESENCE_META_NAME,
 	validateDiscordTemplate,
 } from "./presence";
@@ -79,6 +82,7 @@ export function DiscordPresence() {
 	const detailsTemplate = useAtomValue(discordDetailsTemplateAtom);
 	const stateTemplate = useAtomValue(discordStateTemplateAtom);
 	const bottomLineTemplate = useAtomValue(discordBottomLineTemplateAtom);
+	const modeTemplates = useAtomValue(discordModeTemplatesAtom);
 	const showPlaybackTimeline = useAtomValue(discordPlaybackTimelineAtom);
 	const showProjectElapsed = useAtomValue(discordProjectElapsedAtom);
 	const showRepositoryButton = useAtomValue(discordRepositoryButtonAtom);
@@ -106,6 +110,8 @@ export function DiscordPresence() {
 	const checklist = useAtomValue(ttmlChecklistAtom);
 	const reviewLines = useAtomValue(reviewSpectrogramLinesAtom);
 	const reviewTrack = useAtomValue(ttmlReviewTrackAtom);
+	const reviewFlags = useAtomValue(ttmlReviewFlagsAtom);
+	const reviewFlagCount = reviewFlags.length;
 	const checklistTotal = checklist?.length ?? 0;
 	const checklistCompleted = checklist?.filter((e) => e.completed).length ?? 0;
 
@@ -170,30 +176,50 @@ export function DiscordPresence() {
 		const positionSeconds = audioEngine.musicCurrentTime || 0;
 		const durationSeconds = audioEngine.musicDuration || 0;
 		const projectElapsedSeconds = tracker.getElapsedSeconds(projectId);
-		const effectiveLyrics =
+		const isReviewingExternal =
 			mode === ToolMode.Review &&
-			reviewTrack &&
-			reviewTrack.sourceType !== "current-project" &&
-			reviewLines
-				? {
-						...lyrics,
-						lyricLines: reviewLines,
-						metadata: [
-							...(reviewTrack.title
-								? [{ key: "musicName", value: [reviewTrack.title] }]
-								: []),
-							...(reviewTrack.artist
-								? [{ key: "artists", value: [reviewTrack.artist] }]
-								: []),
-							...(reviewTrack.album
-								? [{ key: "album", value: [reviewTrack.album] }]
-								: []),
-						],
+			Boolean(reviewTrack) &&
+			reviewTrack?.sourceType !== "current-project";
+		const effectiveLyrics = isReviewingExternal && reviewTrack
+			? (() => {
+					const baseMeta =
+						reviewTrack.metadata && reviewTrack.metadata.length > 0
+							? [...reviewTrack.metadata]
+							: [];
+					const hasMetaKey = (keys: string[]) =>
+						baseMeta.some((m) =>
+							keys.includes(m.key.toLowerCase()),
+						);
+					const cleanTitle =
+						reviewTrack.title &&
+						reviewTrack.title.toLowerCase() !== "untitled track"
+							? reviewTrack.title
+							: "";
+					const cleanArtist =
+						reviewTrack.artist &&
+						reviewTrack.artist.toLowerCase() !== "unknown artist"
+							? reviewTrack.artist
+							: "";
+					if (cleanTitle && !hasMetaKey(["musicname", "title", "trackname"])) {
+						baseMeta.push({ key: "musicName", value: [cleanTitle] });
 					}
-				: lyrics;
+					if (cleanArtist && !hasMetaKey(["artists", "artist", "author"])) {
+						baseMeta.push({ key: "artists", value: [cleanArtist] });
+					}
+					if (reviewTrack.album && !hasMetaKey(["album"])) {
+						baseMeta.push({ key: "album", value: [reviewTrack.album] });
+					}
+					return {
+						lyricLines: reviewLines ?? [],
+						metadata: baseMeta,
+						sections: [],
+						marks: [],
+					};
+				})()
+			: lyrics;
 		const effectiveFileName =
-			mode === ToolMode.Review && reviewTrack?.fileName
-				? reviewTrack.fileName
+			isReviewingExternal && reviewTrack
+				? reviewTrack.fileName || ""
 				: fileName;
 		const snapshot = createPresenceSnapshot({
 			lyrics: effectiveLyrics,
@@ -210,6 +236,7 @@ export function DiscordPresence() {
 			checklistTotal,
 			checklistCompleted,
 			audioCoverArt,
+			reviewFlagCount: mode === ToolMode.Review ? reviewFlagCount : 0,
 		});
 
 		let meta = document.head.querySelector<HTMLMetaElement>(
@@ -223,15 +250,32 @@ export function DiscordPresence() {
 		meta.content = JSON.stringify(snapshot);
 
 		if (checkIsTauri() && enabled) {
-			const safeDetailsTemplate = validateDiscordTemplate(detailsTemplate)
-				? DEFAULT_DISCORD_DETAILS_TEMPLATE
-				: detailsTemplate;
-			const safeStateTemplate = validateDiscordTemplate(stateTemplate)
-				? DEFAULT_DISCORD_STATE_TEMPLATE
-				: stateTemplate;
-			const safeBottomLineTemplate = validateDiscordTemplate(bottomLineTemplate)
-				? DEFAULT_DISCORD_BOTTOM_LINE_TEMPLATE
-				: bottomLineTemplate;
+			const modeDefaults = getDefaultDiscordTemplatesForMode(mode);
+			const overrides = modeTemplates[mode];
+			const effectiveDetailsTemplate =
+				overrides?.details ??
+				(mode === ToolMode.Review ? modeDefaults.details : detailsTemplate);
+			const effectiveStateTemplate =
+				overrides?.state ??
+				(mode === ToolMode.Review ? modeDefaults.state : stateTemplate);
+			const effectiveBottomLineTemplate =
+				overrides?.bottomLine ??
+				(mode === ToolMode.Review
+					? modeDefaults.bottomLine
+					: bottomLineTemplate);
+			const safeDetailsTemplate = validateDiscordTemplate(
+				effectiveDetailsTemplate,
+			)
+				? modeDefaults.details
+				: effectiveDetailsTemplate;
+			const safeStateTemplate = validateDiscordTemplate(effectiveStateTemplate)
+				? modeDefaults.state
+				: effectiveStateTemplate;
+			const safeBottomLineTemplate = validateDiscordTemplate(
+				effectiveBottomLineTemplate,
+			)
+				? modeDefaults.bottomLine
+				: effectiveBottomLineTemplate;
 			const context = createDiscordTemplateContext({
 				snapshot,
 				lyrics: effectiveLyrics,
@@ -277,6 +321,7 @@ export function DiscordPresence() {
 		detailsTemplate,
 		stateTemplate,
 		bottomLineTemplate,
+		modeTemplates,
 		fileName,
 		inactive,
 		lyrics,
@@ -306,6 +351,7 @@ export function DiscordPresence() {
 		audioCoverArt,
 		reviewLines,
 		reviewTrack,
+		reviewFlagCount,
 	]);
 
 	useEffect(() => {

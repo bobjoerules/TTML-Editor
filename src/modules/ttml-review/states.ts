@@ -2,7 +2,12 @@ import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { ToolMode, toolModeAtom } from "$/states/main";
 import type { LyricLine } from "$/types/ttml";
-import type { ReviewFlag, ReviewPreset, ReviewTrackInfo } from "./types";
+import type {
+	ReviewFlag,
+	ReviewPreset,
+	ReviewTrackInfo,
+	SavedReview,
+} from "./types";
 
 export const ttmlReviewDialogAtom = atom(
 	(get) => get(toolModeAtom) === ToolMode.Review,
@@ -59,3 +64,8 @@ export const ttmlReviewPresetsAtom = atomWithStorage<ReviewPreset[]>(
 export const ttmlReviewFlagsAtom = atom<ReviewFlag[]>([]);
 
 export const ttmlReviewTrackAtom = atom<ReviewTrackInfo | null>(null);
+
+export const ttmlSavedReviewsAtom = atomWithStorage<SavedReview[]>(
+	"tf:savedReviews",
+	[],
+);

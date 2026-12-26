@@ -34,6 +34,7 @@ import {
 } from "$/modules/segmentation/utils/segmentation";
 import { SYLLABIFICATION_ENGINES } from "$/modules/segmentation/utils/syllabification-engines";
 import { useSegmentationConfig } from "$/modules/segmentation/utils/useSegmentationConfig";
+import { ttmlReviewTrackAtom } from "$/modules/ttml-review/states";
 import {
 	allowConsecutiveBackgroundLinesAtom,
 	lyricTextNormalizationOptionsAtom,
@@ -859,6 +860,36 @@ export const useTopMenuActions = () => {
 	}, [openAccountSettings]);
 
 	const onDownloadAudio = useCallback(() => {
+		const toolMode = store.get(toolModeAtom);
+		const reviewTrack = store.get(ttmlReviewTrackAtom);
+		if (
+			toolMode === ToolMode.Review &&
+			reviewTrack &&
+			reviewTrack.sourceType !== "current-project"
+		) {
+			const rawTitle = reviewTrack.title?.trim() || "";
+			const rawArtist = reviewTrack.artist?.trim() || "";
+			let title = rawTitle.toLowerCase() === "untitled track" ? "" : rawTitle;
+			let artist = rawArtist.toLowerCase() === "unknown artist" ? "" : rawArtist;
+			if (!title && !artist && reviewTrack.fileName) {
+				const base = reviewTrack.fileName
+					.replace(/\.(ttml|xml|lrc|txt|mp3|flac|wav|m4a|ogg|opus|aac)$/i, "")
+					.trim();
+				if (base && base.includes(" - ")) {
+					const parts = base.split(" - ");
+					artist = parts[0]?.trim() || "";
+					title = parts.slice(1).join(" - ")?.trim() || "";
+				} else if (base) {
+					title = base;
+				}
+			}
+			store.set(jooxAudioSearchDialogAtom, {
+				open: true,
+				title,
+				artist,
+			});
+			return;
+		}
 		const lyrics = store.get(lyricLinesAtom);
 		const titleMeta = lyrics?.metadata?.find((m) => {
 			const key = (m?.key || (m as any)?.name || "").toLowerCase();

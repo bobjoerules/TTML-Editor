@@ -54,6 +54,46 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v7.0.1
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 25, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Review Mode Fixes &amp; Saves:</strong> Fixed the
+											TitleBar Genius button, flag resets when opening a new
+											TTML, Discord plugin track-name detection for audio
+											search, removed the flag-saved toast notification, fixed
+											syllable split suggestion order, and added Save / Saved
+											Reviews support.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Discord RPC Modes:</strong> Added per-mode RPC
+											settings tabs (Edit, Sync, Preview, Review), added a
+											dedicated Review badge icon, and removed the sync count
+											from Review Mode&apos;s default presence.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>UI &amp; Performance Polish:</strong> Redesigned
+											and widened the Raise Flag and Settings dialogs, reduced
+											Spicy Lyrics / Kawarp CPU and GPU load with constant
+											animation speed and paused loop idling, and synced the
+											updated Equicord review plugin.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v7.0.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

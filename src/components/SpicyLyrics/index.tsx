@@ -275,7 +275,6 @@ function useKawarpBackground(
 		if (mode !== "animated" || !image || !container.current) return;
 		let disposed = false;
 		let instance: KawarpInstance | null = null;
-		let frame = 0;
 		const canvas = document.createElement("canvas");
 		canvas.className = styles.backgroundCanvas;
 		container.current.replaceChildren(canvas);
@@ -284,8 +283,8 @@ function useKawarpBackground(
 				if (disposed) return;
 				instance = new Kawarp(canvas, {
 					warpIntensity: 1,
-					blurPasses: 8,
-					animationSpeed: 0.1,
+					blurPasses: 5,
+					animationSpeed: 0.15,
 					saturation: 1.5,
 					dithering: 0.008,
 					tintIntensity: 0,
@@ -299,20 +298,10 @@ function useKawarpBackground(
 				}
 				if (disposed) return;
 				instance.start();
-				const bins = new Uint8Array(audioEngine.analyserNode.frequencyBinCount);
-				const animate = () => {
-					audioEngine.analyserNode.getByteFrequencyData(bins);
-					const energy =
-						bins.reduce((sum, value) => sum + value, 0) / (bins.length * 255);
-					instance?.setOptions({ animationSpeed: 0.1 + energy * 0.35 });
-					frame = requestAnimationFrame(animate);
-				};
-				frame = requestAnimationFrame(animate);
 			})
 			.catch(() => container.current?.replaceChildren());
 		return () => {
 			disposed = true;
-			cancelAnimationFrame(frame);
 			instance?.dispose();
 		};
 	}, [container, image, mode]);
@@ -502,6 +491,14 @@ export const SpicyLyrics = memo(
 						(audioEngine.musicPlaying ? 100 : 0) -
 						(simple ? 33.5 : 0),
 				);
+				if (
+					!audioEngine.musicPlaying &&
+					previousPosition !== -Infinity &&
+					Math.abs(time - previousPosition) < 0.5
+				) {
+					raf = requestAnimationFrame(animate);
+					return;
+				}
 				const activeIndices = lines.flatMap((line, index) =>
 					stateAt(time, line.startTime, line.endTime) === "active"
 						? [index]

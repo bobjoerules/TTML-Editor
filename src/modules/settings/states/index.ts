@@ -143,6 +143,14 @@ export const discordBottomLineTemplateAtom = atomWithStorage(
 	"discordBottomLineTemplate",
 	DEFAULT_DISCORD_BOTTOM_LINE_TEMPLATE,
 );
+export interface DiscordModeTemplates {
+	details?: string;
+	state?: string;
+	bottomLine?: string;
+}
+export const discordModeTemplatesAtom = atomWithStorage<
+	Partial<Record<string, DiscordModeTemplates>>
+>("discordModeTemplates", {});
 export const discordPlaybackTimelineAtom = atomWithStorage(
 	"discordPlaybackTimeline",
 	true,

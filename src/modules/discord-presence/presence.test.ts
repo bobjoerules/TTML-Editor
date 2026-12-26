@@ -14,6 +14,8 @@ import {
 	DISCORD_EDIT_URL,
 	DISCORD_SYNC_URL,
 	DISCORD_PREVIEW_URL,
+	DISCORD_REVIEW_URL,
+	getDefaultDiscordTemplatesForMode,
 } from "./presence";
 
 const lyrics = {
@@ -516,11 +518,20 @@ describe("Discord presence", () => {
 		expect(payload.activityType).toBe("listening");
 	});
 
+	it("returns Review default templates without sync amount", () => {
+		const reviewDefaults = getDefaultDiscordTemplatesForMode(ToolMode.Review);
+		expect(reviewDefaults.state).toBe("Reviewing");
+		expect(reviewDefaults.bottomLine).not.toContain("syncPercentage");
+		expect(reviewDefaults.bottomLine).not.toContain("timedLines");
+		expect(reviewDefaults.state).not.toContain("Synced");
+	});
+
 	it("uses the active tab image and label when image mode is set to 'tab'", () => {
 		const modes = [
 			{ mode: ToolMode.Edit, url: DISCORD_EDIT_URL, text: "Editing" },
 			{ mode: ToolMode.Sync, url: DISCORD_SYNC_URL, text: "Syncing" },
 			{ mode: ToolMode.Preview, url: DISCORD_PREVIEW_URL, text: "Previewing" },
+			{ mode: ToolMode.Review, url: DISCORD_REVIEW_URL, text: "Reviewing" },
 		];
 
 		for (const { mode, url, text } of modes) {

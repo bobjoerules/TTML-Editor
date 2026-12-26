@@ -2,10 +2,13 @@ import {
 	ArrowClockwise16Regular,
 	ArrowDownload16Regular,
 	Copy16Regular,
+	Delete16Regular,
 	DismissRegular,
 	Flag20Regular,
 	FolderOpen16Regular,
+	History16Regular,
 	Play12Filled,
+	Save16Regular,
 	Sparkle16Regular,
 	Warning16Filled,
 	ZoomIn16Regular,
@@ -16,6 +19,7 @@ import {
 	Box,
 	Button,
 	Card,
+	Dialog,
 	Flex,
 	Heading,
 	IconButton,
@@ -62,16 +66,60 @@ import {
 	ttmlReviewShowPreviewAtom,
 	ttmlReviewTrackAtom,
 	ttmlReviewZoomAtom,
+	ttmlSavedReviewsAtom,
 	reviewSpectrogramLinesAtom,
 	pendingReviewImportAtom,
 } from "./states";
-import type { ReviewFlag, ReviewLine, ReviewTrackInfo, ReviewWord } from "./types";
+import type {
+	ReviewFlag,
+	ReviewLine,
+	ReviewTrackInfo,
+	ReviewWord,
+	SavedReview,
+} from "./types";
 import {
 	buildDiscordReviewMarkdown,
 	formatTimestampClock,
 	getWordsText,
 } from "./utils/exportMarkdown";
 import { getFlagLabel } from "./utils/templateDefaults";
+
+const PLACEHOLDER_TITLES = new Set(["untitled track", ""]);
+const PLACEHOLDER_ARTISTS = new Set(["unknown artist", ""]);
+const GENERIC_FILENAMES = new Set([
+	"lyric",
+	"untitled",
+	"unnamed",
+	"imported ttml",
+	"pasted ttml",
+	"remote-ttml",
+	"discord-attachment",
+	"discord-review",
+	"current-editor-project",
+	"current-project",
+]);
+
+function parseArtistTitleFromFileName(fileName?: string): {
+	title: string;
+	artist: string;
+} {
+	if (!fileName) return { title: "", artist: "" };
+	const base = fileName
+		.replace(/\.(ttml|xml|lrc|txt|mp3|flac|wav|m4a|ogg|opus|aac)$/i, "")
+		.trim();
+	if (!base || GENERIC_FILENAMES.has(base.toLowerCase())) {
+		return { title: "", artist: "" };
+	}
+	const normalized = base.includes(" ") ? base : base.replace(/_/g, " ").trim();
+	if (normalized.includes(" - ")) {
+		const parts = normalized.split(" - ");
+		return {
+			artist: parts[0]?.trim() || "",
+			title: parts.slice(1).join(" - ")?.trim() || "",
+		};
+	}
+	return { title: normalized, artist: "" };
+}
 
 interface LineWordsListProps {
 	line: ReviewLine;
@@ -423,6 +471,8 @@ export const TTMLReviewView = () => {
 	const [trackInfo, setTrackInfo] = useAtom(ttmlReviewTrackAtom);
 	const [flags, setFlags] = useAtom(ttmlReviewFlagsAtom);
 	const [reviewLines, setReviewLines] = useState<ReviewLine[]>([]);
+	const [savedReviews, setSavedReviews] = useAtom(ttmlSavedReviewsAtom);
+	const [savedReviewsOpen, setSavedReviewsOpen] = useState(false);
 
 	// Flag modal state
 	const [flagSheetOpen, setFlagSheetOpen] = useState(false);
@@ -464,19 +514,23 @@ export const TTMLReviewView = () => {
 
 	// Load flags from localStorage whenever track changes
 	useEffect(() => {
-		if (storageKey) {
-			try {
-				const saved = localStorage.getItem(storageKey);
-				if (saved) {
-					const parsedFlags = JSON.parse(saved);
-					if (Array.isArray(parsedFlags)) {
-						setFlags(parsedFlags);
-					}
-				}
-			} catch {
-				// Ignore
-			}
+		if (!storageKey) {
+			setFlags([]);
+			return;
 		}
+		try {
+			const saved = localStorage.getItem(storageKey);
+			if (saved) {
+				const parsedFlags = JSON.parse(saved);
+				if (Array.isArray(parsedFlags)) {
+					setFlags(parsedFlags);
+					return;
+				}
+			}
+		} catch {
+			// Ignore
+		}
+		setFlags([]);
 	}, [storageKey, setFlags]);
 
 	// Save flags to localStorage
@@ -503,23 +557,33 @@ export const TTMLReviewView = () => {
 			metaItems: { key: string; value: string[] }[] = [],
 			info: Partial<ReviewTrackInfo> = {},
 		) => {
-			let songTitle = info.title || "";
-			let songArtist = info.artist || "";
-			let songAlbum = info.album || "";
+			let songTitle = info.title?.trim() || "";
+			let songArtist = info.artist?.trim() || "";
+			let songAlbum = info.album?.trim() || "";
 			const songWriters: string[] = [...(info.songwriters || [])];
 
 			for (const m of metaItems) {
 				const k = m.key.toLowerCase();
-				if (k === "title" || k === "musicname") songTitle = m.value[0] || songTitle;
-				if (k === "artist" || k === "artists")
-					songArtist = m.value[0] || songArtist;
-				if (k === "album") songAlbum = m.value[0] || songAlbum;
+				const firstVal = m.value[0]?.trim() || "";
+				if (k === "title" || k === "musicname" || k === "trackname") {
+					songTitle = firstVal || songTitle;
+				}
+				if (k === "artist" || k === "artists" || k === "author") {
+					songArtist = firstVal || songArtist;
+				}
+				if (k === "album") songAlbum = firstVal || songAlbum;
 				if (k === "songwriter") {
 					for (const w of m.value) {
 						if (w.trim() && !songWriters.includes(w.trim()))
 							songWriters.push(w.trim());
 					}
 				}
+			}
+
+			if (!songTitle || !songArtist) {
+				const fromFile = parseArtistTitleFromFileName(info.fileName);
+				if (!songTitle && fromFile.title) songTitle = fromFile.title;
+				if (!songArtist && fromFile.artist) songArtist = fromFile.artist;
 			}
 
 			const lines: ReviewLine[] = rawLines.map((line, idx) => {
@@ -560,6 +624,10 @@ export const TTMLReviewView = () => {
 				(songArtist || songTitle
 					? `${songArtist || "Unknown Artist"} - ${songTitle || "Untitled Track"}`
 					: undefined);
+			setSelectedSection(null);
+			setFlagSheetOpen(false);
+			setActivePlayingLineIndex(-1);
+			activePlayingLineIndexRef.current = -1;
 			setReviewLines(lines);
 			setTrackInfo({
 				title: songTitle || "Untitled Track",
@@ -569,6 +637,7 @@ export const TTMLReviewView = () => {
 				sourceType: info.sourceType || "current-project",
 				fileName: resolvedFileName,
 				rawXml: info.rawXml,
+				metadata: metaItems,
 			});
 			if (
 				(info.sourceType === "file" || info.sourceType === "url") &&
@@ -608,14 +677,19 @@ export const TTMLReviewView = () => {
 		}
 	}, [editorLyrics, editorSaveFileName, loadLinesFromSource, t]);
 
-	// Auto-load current project on initial mount if empty
+	// Consume external review imports (e.g. from Equicord Discord plugin)
+	const [pendingImport, setPendingImport] = useAtom(pendingReviewImportAtom);
+	const isImportingExternalRef = useRef(false);
+
+	// Auto-load current project on initial mount if empty and no external import is pending
 	useEffect(() => {
+		if (pendingImport || isImportingExternalRef.current) return;
 		if (reviewLines.length === 0) {
 			if (editorLyrics && editorLyrics.lyricLines.length > 0) {
 				loadCurrentProject();
 			}
 		}
-	}, [reviewLines.length, editorLyrics, loadCurrentProject]);
+	}, [pendingImport, reviewLines.length, editorLyrics, loadCurrentProject]);
 
 	// Listen for Escape key to exit review mode
 	useEffect(() => {
@@ -686,11 +760,10 @@ export const TTMLReviewView = () => {
 		[loadLinesFromSource, t],
 	);
 
-	// Consume external review imports (e.g. from Equicord Discord plugin)
-	const [pendingImport, setPendingImport] = useAtom(pendingReviewImportAtom);
 	useEffect(() => {
 		if (!pendingImport) return;
 		const payload = pendingImport;
+		isImportingExternalRef.current = true;
 		setPendingImport(null);
 
 		void (async () => {
@@ -715,6 +788,8 @@ export const TTMLReviewView = () => {
 						"Failed to load TTML from Discord.",
 					),
 				);
+			} finally {
+				isImportingExternalRef.current = false;
 			}
 		})();
 	}, [pendingImport, setPendingImport, loadFromXmlString, t]);
@@ -939,7 +1014,6 @@ export const TTMLReviewView = () => {
 			}
 			return [...prev, flag];
 		});
-		toast.success(t("ttmlReview.flagSaved", "Flag saved!"));
 	};
 
 	const handleDeleteFlag = (flagId: string) => {
@@ -1031,6 +1105,85 @@ export const TTMLReviewView = () => {
 		URL.revokeObjectURL(url);
 	};
 
+	const handleSaveReview = useCallback(() => {
+		if (!trackInfo || reviewLines.length === 0) {
+			toast.info(t("ttmlReview.nothingToSave", "No review loaded to save."));
+			return;
+		}
+		const id = trackInfo.fileName || `${trackInfo.artist} - ${trackInfo.title}`;
+		const entry: SavedReview = {
+			id,
+			title: trackInfo.title,
+			artist: trackInfo.artist,
+			album: trackInfo.album,
+			songwriters: trackInfo.songwriters,
+			fileName: trackInfo.fileName,
+			rawXml: trackInfo.rawXml,
+			metadata: trackInfo.metadata,
+			lines: reviewLines,
+			flags,
+			savedAt: Date.now(),
+		};
+		try {
+			localStorage.setItem(storageKey, JSON.stringify(flags));
+		} catch {
+			// Ignore storage quota errors for flag cache
+		}
+		setSavedReviews((prev) =>
+			[entry, ...prev.filter((item) => item.id !== id)].slice(0, 50),
+		);
+		toast.success(
+			t("ttmlReview.reviewSaved", 'Saved review for "{title}"', {
+				title: trackInfo.title,
+			}),
+		);
+	}, [trackInfo, reviewLines, flags, storageKey, setSavedReviews, t]);
+
+	const handleLoadSavedReview = useCallback(
+		(saved: SavedReview) => {
+			const nextStorageKey = `tf:flags:${saved.fileName || saved.title || "current-project"}`;
+			try {
+				localStorage.setItem(nextStorageKey, JSON.stringify(saved.flags || []));
+			} catch {
+				// Ignore
+			}
+			setSelectedSection(null);
+			setFlagSheetOpen(false);
+			setActivePlayingLineIndex(-1);
+			activePlayingLineIndexRef.current = -1;
+			setReviewLines(saved.lines || []);
+			setFlags(saved.flags || []);
+			setTrackInfo({
+				title: saved.title,
+				artist: saved.artist,
+				album: saved.album,
+				songwriters: saved.songwriters,
+				sourceType: "file",
+				fileName: saved.fileName,
+				rawXml: saved.rawXml,
+				metadata: saved.metadata,
+			});
+			if (saved.fileName) {
+				setEditorSaveFileName(saved.fileName);
+			}
+			setSavedReviewsOpen(false);
+			toast.success(
+				t("ttmlReview.reviewLoaded", 'Opened saved review for "{title}"', {
+					title: saved.title,
+				}),
+			);
+		},
+		[setFlags, setTrackInfo, setEditorSaveFileName, t],
+	);
+
+	const handleDeleteSavedReview = useCallback(
+		(reviewId: string) => {
+			setSavedReviews((prev) => prev.filter((item) => item.id !== reviewId));
+			toast.info(t("ttmlReview.reviewDeleted", "Saved review deleted"));
+		},
+		[setSavedReviews, t],
+	);
+
 	// Jump back to main editor and highlight line
 	const jumpToEditorLine = (lineIdx: number) => {
 		const line = reviewLines[lineIdx];
@@ -1041,10 +1194,19 @@ export const TTMLReviewView = () => {
 
 	// Download Audio Beta action
 	const handleDownloadAudio = useCallback(() => {
+		let title = trackInfo?.title?.trim() || "";
+		let artist = trackInfo?.artist?.trim() || "";
+		if (PLACEHOLDER_TITLES.has(title.toLowerCase())) title = "";
+		if (PLACEHOLDER_ARTISTS.has(artist.toLowerCase())) artist = "";
+		if (!title && !artist) {
+			const fromFile = parseArtistTitleFromFileName(trackInfo?.fileName);
+			title = fromFile.title;
+			artist = fromFile.artist;
+		}
 		setJooxAudioSearch({
 			open: true,
-			title: trackInfo?.title || "",
-			artist: trackInfo?.artist || "",
+			title,
+			artist,
 		});
 	}, [trackInfo, setJooxAudioSearch]);
 
@@ -1362,6 +1524,40 @@ export const TTMLReviewView = () => {
 						<Badge color="orange" size="1" variant="soft">
 							Beta
 						</Badge>
+					</Button>
+
+					{/* Save & Saved Reviews */}
+					<Button
+						size="1"
+						variant="soft"
+						color="green"
+						onClick={handleSaveReview}
+						disabled={reviewLines.length === 0}
+						title={t(
+							"ttmlReview.saveReviewTitle",
+							"Save current review to reopen later",
+						)}
+						style={{ cursor: reviewLines.length === 0 ? "not-allowed" : "pointer" }}
+					>
+						<Save16Regular />
+						{t("ttmlReview.saveReview", "Save")}
+					</Button>
+
+					<Button
+						size="1"
+						variant="soft"
+						color="gray"
+						onClick={() => setSavedReviewsOpen(true)}
+						title={t("ttmlReview.savedReviewsTitle", "Open saved reviews")}
+						style={{ cursor: "pointer" }}
+					>
+						<History16Regular />
+						{t("ttmlReview.savedReviews", "Saved")}
+						{savedReviews.length > 0 && (
+							<Badge size="1" color="gray" variant="solid">
+								{savedReviews.length}
+							</Badge>
+						)}
 					</Button>
 
 					{/* Export to Discord */}
@@ -2185,6 +2381,122 @@ export const TTMLReviewView = () => {
 				style={{ display: "none" }}
 				onChange={handleFileSelect}
 			/>
+
+			{/* Saved Reviews Dialog */}
+			<Dialog.Root open={savedReviewsOpen} onOpenChange={setSavedReviewsOpen}>
+				<Dialog.Content
+					style={{
+						width: "min(620px, calc(100vw - 32px))",
+						maxWidth: 620,
+						padding: 0,
+						overflow: "hidden",
+						borderRadius: "var(--radius-4)",
+						backgroundColor: "var(--color-panel-solid)",
+						border: "1px solid var(--gray-a5)",
+					}}
+				>
+					<Flex
+						justify="between"
+						align="center"
+						px="4"
+						py="3"
+						style={{
+							borderBottom: "1px solid var(--gray-a4)",
+							backgroundColor: "var(--gray-a2)",
+						}}
+					>
+						<Heading size="3">
+							{t("ttmlReview.savedReviewsHeading", "Saved Reviews")}
+						</Heading>
+						<Dialog.Close>
+							<IconButton
+								variant="ghost"
+								color="gray"
+								size="1"
+								style={{ cursor: "pointer" }}
+								aria-label={t("common.close", "Close")}
+							>
+								<DismissRegular />
+							</IconButton>
+						</Dialog.Close>
+					</Flex>
+					<ScrollArea
+						type="auto"
+						scrollbars="vertical"
+						style={{ maxHeight: "65vh" }}
+					>
+						<Flex direction="column" gap="2" p="4">
+							{savedReviews.length === 0 ? (
+								<Text size="2" color="gray" style={{ textAlign: "center", padding: "24px 0" }}>
+									{t(
+										"ttmlReview.noSavedReviews",
+										"No saved reviews yet. Click Save in the toolbar to keep a review for later.",
+									)}
+								</Text>
+							) : (
+								savedReviews.map((saved) => (
+									<Card
+										key={saved.id}
+										size="1"
+										style={{
+											backgroundColor: "var(--gray-a2)",
+											border: "1px solid var(--gray-a4)",
+										}}
+									>
+										<Flex justify="between" align="center" gap="3">
+											<Flex direction="column" gap="1" style={{ minWidth: 0 }}>
+												<Text
+													size="2"
+													weight="bold"
+													style={{
+														overflow: "hidden",
+														textOverflow: "ellipsis",
+														whiteSpace: "nowrap",
+													}}
+												>
+													{saved.title}
+												</Text>
+												<Text size="1" color="gray">
+													{saved.artist} • {saved.lines.length} lines •{" "}
+													{new Date(saved.savedAt).toLocaleString()}
+												</Text>
+											</Flex>
+											<Flex align="center" gap="2" style={{ flexShrink: 0 }}>
+												<Badge
+													color={saved.flags.length > 0 ? "red" : "gray"}
+													size="1"
+													variant="soft"
+												>
+													{saved.flags.length}{" "}
+													{saved.flags.length === 1 ? "flag" : "flags"}
+												</Badge>
+												<Button
+													size="1"
+													variant="soft"
+													style={{ cursor: "pointer" }}
+													onClick={() => handleLoadSavedReview(saved)}
+												>
+													{t("common.open", "Open")}
+												</Button>
+												<IconButton
+													size="1"
+													variant="ghost"
+													color="red"
+													style={{ cursor: "pointer" }}
+													onClick={() => handleDeleteSavedReview(saved.id)}
+													aria-label={t("common.delete", "Delete")}
+												>
+													<Delete16Regular />
+												</IconButton>
+											</Flex>
+										</Flex>
+									</Card>
+								))
+							)}
+						</Flex>
+					</ScrollArea>
+				</Dialog.Content>
+			</Dialog.Root>
 
 			{/* Flag Edit Sheet */}
 			<FlagEditSheet

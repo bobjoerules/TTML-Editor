@@ -1,7 +1,7 @@
 .dialogContent {
-	max-width: 1000px;
-	width: min(1000px, 96vw);
-	height: 640px;
+	max-width: 1240px;
+	width: min(1240px, 94vw);
+	height: min(760px, 88vh);
 	max-height: 88vh;
 	border-radius: var(--global-radius, 16px);
 	padding: 0;
@@ -163,9 +163,21 @@
 }
 
 .contentPane {
+	position: relative;
 	min-width: 0;
 	overflow-y: auto;
-	padding: var(--space-4) var(--space-5);
+	padding: var(--space-5) var(--space-6);
+}
+
+.closeButton {
+	position: sticky;
+	top: 0;
+	float: right;
+	z-index: 2;
+	margin-top: -4px;
+	margin-right: -4px;
+	cursor: pointer;
+	border-radius: 6px;
 }
 
 .tabContent {
@@ -173,7 +185,7 @@
 }
 
 .page {
-	max-width: 760px;
+	max-width: 100%;
 	margin: 0 auto;
 }
 
@@ -239,7 +251,7 @@
 }
 
 .searchResultsPage {
-	max-width: 760px;
+	max-width: 100%;
 	margin: 0 auto;
 	width: 100%;
 }

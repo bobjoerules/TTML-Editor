@@ -4,6 +4,7 @@ import {
 	Delete16Regular,
 	Dismiss16Regular,
 	DocumentText16Regular,
+	Flag16Filled,
 	Mic16Regular,
 	PersonAdd16Regular,
 	PersonDelete16Regular,
@@ -13,10 +14,8 @@ import {
 	Timer16Regular,
 } from "@fluentui/react-icons";
 import {
-	Badge,
 	Box,
 	Button,
-	Card,
 	Dialog,
 	Flex,
 	Heading,
@@ -292,204 +291,336 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 		<Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
 			<Dialog.Content
 				style={{
-					maxWidth: 520,
+					width: "min(760px, calc(100vw - 32px))",
+					maxWidth: 760,
+					padding: 0,
+					overflow: "hidden",
 					borderRadius: "var(--radius-4)",
 					backgroundColor: "var(--color-panel-solid)",
-					boxShadow: "0 24px 60px rgba(0,0,0,0.35)",
+					border: "1px solid var(--gray-a5)",
+					boxShadow: "0 24px 64px rgba(0, 0, 0, 0.45)",
 				}}
 			>
-				<Flex justify="between" align="center" mb="3">
-					<Heading size="3">
-						{initialFlag?.id
-							? isWriter
-								? t("ttmlReview.editWriterFlag", "Edit Writer Flag")
-								: t("ttmlReview.editFlag", "Edit Flag")
-							: isWriter
-								? t("ttmlReview.raiseWriterFlag", "Flag Writer")
-								: t("ttmlReview.raiseFlag", "Raise Flag")}
-					</Heading>
+				{/* Header */}
+				<Flex
+					justify="between"
+					align="center"
+					px="5"
+					py="3"
+					style={{
+						borderBottom: "1px solid var(--gray-a4)",
+						backgroundColor: "var(--gray-a2)",
+					}}
+				>
+					<Flex align="center" gap="2">
+						<Flex
+							align="center"
+							justify="center"
+							style={{
+								width: 28,
+								height: 28,
+								borderRadius: "var(--radius-2)",
+								backgroundColor: "var(--red-a3)",
+								color: "var(--red-10)",
+								flexShrink: 0,
+							}}
+						>
+							<Flag16Filled />
+						</Flex>
+						<Heading size="3" style={{ letterSpacing: "-0.01em" }}>
+							{initialFlag?.id
+								? isWriter
+									? t("ttmlReview.editWriterFlag", "Edit Writer Flag")
+									: t("ttmlReview.editFlag", "Edit Flag")
+								: isWriter
+									? t("ttmlReview.raiseWriterFlag", "Flag Writer")
+									: t("ttmlReview.raiseFlag", "Raise Flag")}
+						</Heading>
+					</Flex>
 					<Dialog.Close>
-						<IconButton variant="ghost" color="gray" size="1">
+						<IconButton
+							variant="ghost"
+							color="gray"
+							size="1"
+							style={{ cursor: "pointer" }}
+							aria-label={t("common.close", "Close")}
+						>
 							<Dismiss16Regular />
 						</IconButton>
 					</Dialog.Close>
 				</Flex>
 
-				{/* Writer Selection & Input */}
-				{isWriter && (
-					<Box mb="3">
-						{availableWriters && availableWriters.length > 0 && (
-							<Box mb="2">
-								<Text size="1" color="gray" weight="bold" mb="1" as="div">
-									{t("ttmlReview.selectExistingWriter", "SELECT FROM TRACK CREDITS:")}
+				{/* Body */}
+				<Flex direction="column" gap="4" px="5" py="4">
+					{/* Writer Selection & Input */}
+					{isWriter && (
+						<Flex direction="column" gap="2">
+							{availableWriters && availableWriters.length > 0 && (
+								<Box>
+									<Text
+										size="1"
+										color="gray"
+										weight="bold"
+										mb="1"
+										as="div"
+										style={{ letterSpacing: "0.04em", fontSize: 10.5 }}
+									>
+										{t(
+											"ttmlReview.selectExistingWriter",
+											"SELECT FROM TRACK CREDITS",
+										)}
+									</Text>
+									<Flex wrap="wrap" gap="1">
+										{availableWriters.map((name) => {
+											const isSelected = writerInput === name;
+											return (
+												<Button
+													key={name}
+													size="1"
+													variant={isSelected ? "solid" : "soft"}
+													color={isSelected ? "red" : "gray"}
+													onClick={() => setWriterInput(name)}
+													style={{ cursor: "pointer" }}
+												>
+													{name}
+												</Button>
+											);
+										})}
+									</Flex>
+								</Box>
+							)}
+							<Box>
+								<Text
+									size="1"
+									color="gray"
+									weight="bold"
+									mb="1"
+									as="div"
+									style={{ letterSpacing: "0.04em", fontSize: 10.5 }}
+								>
+									{t("ttmlReview.writerName", "WRITER NAME")}
 								</Text>
-								<Flex wrap="wrap" gap="1">
-									{availableWriters.map((name) => {
-										const isSelected = writerInput === name;
+								<TextField.Root
+									size="2"
+									value={writerInput}
+									onChange={(e) => setWriterInput(e.target.value)}
+									placeholder={t(
+										"ttmlReview.writerNamePlaceholder",
+										"Enter writer name (e.g. Max Martin)...",
+									)}
+									style={{ fontFamily: "var(--editor-font-family, inherit)" }}
+								/>
+							</Box>
+						</Flex>
+					)}
+
+					{/* Unified Target / Word Selection & Quote Preview */}
+					<Box
+						style={{
+							borderRadius: "var(--radius-3)",
+							backgroundColor: "var(--gray-a2)",
+							border: "1px solid var(--gray-a4)",
+							overflow: "hidden",
+						}}
+					>
+						{!isWriter && lineWords && lineWords.length > 1 && (
+							<Box
+								px="3"
+								py="2"
+								style={{
+									borderBottom: "1px solid var(--gray-a3)",
+								}}
+							>
+								<Flex justify="between" align="center" mb="2">
+									<Text
+										size="1"
+										color="gray"
+										weight="bold"
+										style={{ letterSpacing: "0.04em", fontSize: 10.5 }}
+									>
+										{t("ttmlReview.selectSection", "SECTION TO FLAG")}
+									</Text>
+									<Button
+										size="1"
+										variant="ghost"
+										color="gray"
+										style={{ cursor: "pointer", fontSize: 11 }}
+										onClick={() => {
+											setRangeStart(0);
+											setRangeEnd(lineWords.length - 1);
+										}}
+									>
+										{t("ttmlReview.entireLine", "Entire Line")}
+									</Button>
+								</Flex>
+								<Flex wrap="wrap" gap="1" align="center">
+									{lineWords.map((w, idx) => {
+										const isSpace =
+											w.word.length > 0 && w.word.trim().length === 0;
+										if (isSpace) {
+											return (
+												<span
+													key={w.id || idx}
+													style={{
+														display: "inline-block",
+														width: "3px",
+													}}
+												/>
+											);
+										}
+										const inRange = idx >= rangeStart && idx <= rangeEnd;
 										return (
-											<Button
-												key={name}
-												size="1"
-												variant={isSelected ? "solid" : "soft"}
-												color={isSelected ? "red" : "gray"}
-												onClick={() => setWriterInput(name)}
-												style={{ cursor: "pointer" }}
+											<button
+												type="button"
+												key={w.id || idx}
+												style={{
+													cursor: "pointer",
+													fontFamily: "var(--editor-font-family, inherit)",
+													whiteSpace: "pre-wrap",
+													fontSize: 12.5,
+													fontWeight: inRange ? 600 : 500,
+													padding: "3px 8px",
+													borderRadius: "var(--radius-2)",
+													border: inRange
+														? "1px solid var(--red-8)"
+														: "1px solid var(--gray-a5)",
+													backgroundColor: inRange
+														? "var(--red-a4)"
+														: "var(--gray-a3)",
+													color: inRange ? "var(--red-11)" : "var(--gray-11)",
+													transition:
+														"background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease",
+												}}
+												onClick={() => {
+													if (rangeStart === idx && rangeEnd === idx) {
+														return;
+													}
+													if (idx < rangeStart) {
+														setRangeStart(idx);
+													} else if (idx > rangeEnd) {
+														setRangeEnd(idx);
+													} else {
+														setRangeStart(idx);
+														setRangeEnd(idx);
+													}
+												}}
 											>
-												{name}
-											</Button>
+												{w.word}
+											</button>
 										);
 									})}
 								</Flex>
 							</Box>
 						)}
-						<Text size="1" color="gray" weight="bold" mb="1" as="div">
-							{t("ttmlReview.writerName", "WRITER NAME:")}
-						</Text>
-						<TextField.Root
-							size="2"
-							value={writerInput}
-							onChange={(e) => setWriterInput(e.target.value)}
-							placeholder={t(
-								"ttmlReview.writerNamePlaceholder",
-								"Enter writer name (e.g. Max Martin)...",
-							)}
-							style={{ fontFamily: "var(--editor-font-family, inherit)" }}
-						/>
-					</Box>
-				)}
 
-				{/* Word / Section Range Selector (lines only) */}
-				{!isWriter && lineWords && lineWords.length > 1 && (
-					<Box mb="3">
-						<Flex justify="between" align="center" mb="1">
-							<Text size="1" color="gray" weight="bold">
-								{t("ttmlReview.selectSection", "SECTION OF LINE TO FLAG:")}
-							</Text>
-							<Button
-								size="1"
-								variant="ghost"
-								color="gray"
-								onClick={() => {
-									setRangeStart(0);
-									setRangeEnd(lineWords.length - 1);
-								}}
-							>
-								{t("ttmlReview.entireLine", "Entire Line")}
-							</Button>
-						</Flex>
-						<Text size="1" color="gray" mb="2" style={{ display: "block", fontSize: 11 }}>
-							{t("ttmlReview.sectionHelper", "Click words to extend or narrow the flagged phrase.")}
-						</Text>
+						{/* Quoted lyric snippet with clean inset accent bar */}
 						<Flex
-							wrap="wrap"
-							gap="1"
-							p="2"
+							align="center"
+							gap="2"
+							px="3"
+							py="2"
 							style={{
-								backgroundColor: "var(--gray-a2)",
-								borderRadius: "var(--radius-3)",
-								border: "1px solid var(--gray-a4)",
+								backgroundColor: "var(--red-a2)",
 							}}
 						>
-							{lineWords.map((w, idx) => {
-								const isSpace =
-									w.word.length > 0 && w.word.trim().length === 0;
-								if (isSpace) {
-									return (
-										<span
-											key={w.id || idx}
-											style={{
-												display: "inline-block",
-												width: "6px",
-											}}
-										/>
-									);
-								}
-								const inRange = idx >= rangeStart && idx <= rangeEnd;
-								return (
-									<Button
-										key={w.id || idx}
-										size="1"
-										variant={inRange ? "solid" : "soft"}
-										color={inRange ? "red" : "gray"}
-										style={{
-											cursor: "pointer",
-											fontFamily: "var(--editor-font-family, inherit)",
-											whiteSpace: "pre-wrap",
-										}}
-										onClick={() => {
-											if (rangeStart === idx && rangeEnd === idx) {
-												return;
-											}
-											if (idx < rangeStart) {
-												setRangeStart(idx);
-											} else if (idx > rangeEnd) {
-												setRangeEnd(idx);
-											} else {
-												setRangeStart(idx);
-												setRangeEnd(idx);
-											}
-										}}
-									>
-										{w.word}
-									</Button>
-								);
-							})}
+							<Box
+								style={{
+									width: 3,
+									alignSelf: "stretch",
+									minHeight: 18,
+									borderRadius: 99,
+									backgroundColor: "var(--red-9)",
+									flexShrink: 0,
+								}}
+							/>
+							<Text
+								size="2"
+								weight="medium"
+								style={{
+									fontStyle: "italic",
+									color: "var(--gray-12)",
+									fontFamily: "var(--editor-font-family, inherit)",
+									lineHeight: 1.4,
+								}}
+							>
+								&ldquo;{currentQuoted}&rdquo;
+							</Text>
 						</Flex>
 					</Box>
-				)}
 
-				{/* Quoted lyric snippet */}
-				<Card
-					variant="classic"
-					mb="3"
-					style={{
-						padding: "10px 14px",
-						borderLeft: "3px solid var(--red-9)",
-						backgroundColor: "var(--gray-a2)",
-					}}
-				>
-					<Text
-						size="2"
-						weight="medium"
-						style={{
-							fontStyle: "italic",
-							fontFamily: "var(--editor-font-family, inherit)",
-						}}
-					>
-						"{currentQuoted}"
-					</Text>
-				</Card>
-
-				<Flex direction="column" gap="3">
 					{/* Template categories */}
 					<Box>
-						<Text size="1" color="gray" weight="bold" mb="2" as="div">
+						<Text
+							size="1"
+							color="gray"
+							weight="bold"
+							mb="2"
+							as="div"
+							style={{ letterSpacing: "0.04em", fontSize: 10.5 }}
+						>
 							{t("ttmlReview.whatIsWrong", "WHAT'S WRONG?")}
 						</Text>
 						<Flex wrap="wrap" gap="2">
-							{(isWriter ? WRITER_CATEGORIES : BUILTIN_CATEGORIES).map((cat) => {
-								const isSelected = tpl === cat;
-								return (
-									<Button
-										key={cat}
-										size="2"
-										variant={isSelected ? "solid" : "soft"}
-										color={isSelected ? "red" : "gray"}
-										onClick={() => handleCategoryClick(cat)}
-										style={{ cursor: "pointer" }}
-									>
-										{CATEGORY_ICONS[cat]}
-										{cat}
-									</Button>
-								);
-							})}
+							{(isWriter ? WRITER_CATEGORIES : BUILTIN_CATEGORIES).map(
+								(cat) => {
+									const isSelected = tpl === cat;
+									return (
+										<button
+											type="button"
+											key={cat}
+											onClick={() => handleCategoryClick(cat)}
+											style={{
+												display: "inline-flex",
+												alignItems: "center",
+												gap: 6,
+												height: 30,
+												padding: "0 10px",
+												borderRadius: "var(--radius-2)",
+												border: isSelected
+													? "1px solid var(--red-9)"
+													: "1px solid var(--gray-a5)",
+												backgroundColor: isSelected
+													? "var(--red-9)"
+													: "var(--gray-a3)",
+												color: isSelected ? "#ffffff" : "var(--gray-12)",
+												fontSize: 12.5,
+												fontWeight: isSelected ? 600 : 500,
+												cursor: "pointer",
+												boxShadow: isSelected
+													? "0 2px 10px var(--red-a5)"
+													: "none",
+												transition:
+													"background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease",
+											}}
+										>
+											<span
+												style={{
+													display: "inline-flex",
+													alignItems: "center",
+													opacity: isSelected ? 1 : 0.75,
+												}}
+											>
+												{CATEGORY_ICONS[cat]}
+											</span>
+											<span>{cat}</span>
+										</button>
+									);
+								},
+							)}
 						</Flex>
 					</Box>
 
 					{/* Custom presets if any */}
 					{presets.length > 0 && (
 						<Box>
-							<Text size="1" color="gray" weight="bold" mb="2" as="div">
+							<Text
+								size="1"
+								color="gray"
+								weight="bold"
+								mb="2"
+								as="div"
+								style={{ letterSpacing: "0.04em", fontSize: 10.5 }}
+							>
 								{t("ttmlReview.yourPresets", "YOUR PRESETS")}
 							</Text>
 							<Flex wrap="wrap" gap="2">
@@ -499,31 +630,58 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 										<Flex
 											key={preset.name}
 											align="center"
+											gap="1"
 											style={{
+												height: 30,
+												padding: "0 4px 0 10px",
+												borderRadius: "var(--radius-2)",
+												border: isSelected
+													? "1px solid var(--red-9)"
+													: "1px solid var(--gray-a5)",
 												backgroundColor: isSelected
 													? "var(--red-9)"
 													: "var(--gray-a3)",
 												color: isSelected ? "#fff" : "var(--gray-12)",
-												borderRadius: "var(--radius-3)",
-												padding: "4px 8px 4px 10px",
 												cursor: "pointer",
+												boxShadow: isSelected
+													? "0 2px 10px var(--red-a5)"
+													: "none",
+												transition:
+													"background-color 0.12s ease, border-color 0.12s ease",
 											}}
 											onClick={() => handleCategoryClick(preset.name)}
 										>
-											<Text size="2" weight="medium" mr="2">
+											<Star16Regular
+												style={{
+													width: 13,
+													height: 13,
+													opacity: isSelected ? 1 : 0.6,
+													flexShrink: 0,
+												}}
+											/>
+											<Text
+												size="2"
+												weight={isSelected ? "bold" : "medium"}
+												style={{ fontSize: 12.5, paddingRight: 2 }}
+											>
 												{preset.name}
 											</Text>
 											<IconButton
 												size="1"
 												variant="ghost"
-												color={isSelected ? "gray" : "gray"}
+												color="gray"
 												onClick={(e) => handleDeletePreset(preset.name, e)}
 												style={{
-													color: isSelected ? "#fff" : "inherit",
-													opacity: 0.7,
+													width: 20,
+													height: 20,
+													borderRadius: "var(--radius-1)",
+													color: isSelected ? "#fff" : "var(--gray-10)",
+													opacity: 0.75,
+													cursor: "pointer",
 												}}
+												aria-label={`Delete preset ${preset.name}`}
 											>
-												<Dismiss16Regular />
+												<Dismiss16Regular style={{ width: 12, height: 12 }} />
 											</IconButton>
 										</Flex>
 									);
@@ -534,14 +692,19 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 
 					{/* Timing specific parameters */}
 					{!isWriter && tpl === "Timing" && (
-						<Card
-							variant="surface"
-							style={{ padding: 12, backgroundColor: "var(--gray-a2)" }}
+						<Box
+							px="3"
+							py="3"
+							style={{
+								borderRadius: "var(--radius-3)",
+								backgroundColor: "var(--gray-a2)",
+								border: "1px solid var(--gray-a4)",
+							}}
 						>
-							<Flex direction="column" gap="3">
-								<Flex justify="between" align="center">
+							<Flex align="center" justify="between" wrap="wrap" gap="4">
+								<Flex align="center" gap="3">
 									<Text size="1" weight="medium" color="gray">
-										{t("ttmlReview.timingPart", "Which part:")}
+										{t("ttmlReview.timingPart", "Which part")}
 									</Text>
 									<SegmentedControl.Root
 										size="1"
@@ -562,9 +725,9 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 									</SegmentedControl.Root>
 								</Flex>
 
-								<Flex justify="between" align="center">
+								<Flex align="center" gap="3">
 									<Text size="1" weight="medium" color="gray">
-										{t("ttmlReview.timingDirection", "Direction:")}
+										{t("ttmlReview.timingDirection", "Direction")}
 									</Text>
 									<SegmentedControl.Root
 										size="1"
@@ -582,14 +745,33 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 									</SegmentedControl.Root>
 								</Flex>
 							</Flex>
-						</Card>
+						</Box>
 					)}
 
 					{/* Note textarea */}
 					<Box>
-						<Text size="1" color="gray" weight="bold" mb="1" as="div">
-							{t("ttmlReview.noteLabel", "NOTE / INSTRUCTIONS")}
-						</Text>
+						<Flex justify="between" align="center" mb="1">
+							<Text
+								size="1"
+								color="gray"
+								weight="bold"
+								style={{ letterSpacing: "0.04em", fontSize: 10.5 }}
+							>
+								{t("ttmlReview.noteLabel", "NOTE / INSTRUCTIONS")}
+							</Text>
+							{!isAddingPreset && (
+								<Button
+									size="1"
+									variant="ghost"
+									color="gray"
+									style={{ cursor: "pointer", fontSize: 11.5 }}
+									onClick={() => setIsAddingPreset(true)}
+								>
+									<Star16Regular style={{ width: 13, height: 13 }} />
+									{t("ttmlReview.saveAsPreset", "Save as preset")}
+								</Button>
+							)}
+						</Flex>
 						<TextArea
 							rows={3}
 							value={notes}
@@ -598,53 +780,64 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 								"ttmlReview.notePlaceholder",
 								"How should this be fixed?",
 							)}
-							style={{ width: "100%", fontSize: 13 }}
+							style={{
+								width: "100%",
+								fontSize: 13,
+								lineHeight: 1.45,
+								resize: "vertical",
+							}}
 						/>
+						{isAddingPreset && (
+							<Flex gap="2" align="center" mt="2">
+								<TextField.Root
+									size="1"
+									placeholder={t("ttmlReview.presetName", "Preset name...")}
+									value={newPresetName}
+									onChange={(e) => setNewPresetName(e.target.value)}
+									onKeyDown={(e) => e.key === "Enter" && handleSaveAsPreset()}
+									style={{ flex: 1 }}
+									autoFocus
+								/>
+								<Button
+									size="1"
+									variant="solid"
+									color="red"
+									style={{ cursor: "pointer" }}
+									onClick={handleSaveAsPreset}
+								>
+									{t("common.add", "Add")}
+								</Button>
+								<Button
+									size="1"
+									variant="soft"
+									color="gray"
+									style={{ cursor: "pointer" }}
+									onClick={() => setIsAddingPreset(false)}
+								>
+									{t("common.cancel", "Cancel")}
+								</Button>
+							</Flex>
+						)}
 					</Box>
-
-					{/* Save as preset input */}
-					{isAddingPreset ? (
-						<Flex gap="2" align="center">
-							<TextField.Root
-								size="1"
-								placeholder={t("ttmlReview.presetName", "Preset name...")}
-								value={newPresetName}
-								onChange={(e) => setNewPresetName(e.target.value)}
-								onKeyDown={(e) => e.key === "Enter" && handleSaveAsPreset()}
-								style={{ flex: 1 }}
-							/>
-							<Button size="1" variant="solid" onClick={handleSaveAsPreset}>
-								{t("common.add", "Add")}
-							</Button>
-							<Button
-								size="1"
-								variant="soft"
-								color="gray"
-								onClick={() => setIsAddingPreset(false)}
-							>
-								{t("common.cancel", "Cancel")}
-							</Button>
-						</Flex>
-					) : (
-						<Button
-							size="1"
-							variant="ghost"
-							color="gray"
-							style={{ alignSelf: "flex-start" }}
-							onClick={() => setIsAddingPreset(true)}
-						>
-							<Star16Regular />
-							{t("ttmlReview.saveAsPreset", "Save this note as a preset")}
-						</Button>
-					)}
 				</Flex>
 
-				<Flex justify="between" align="center" mt="4">
+				{/* Footer */}
+				<Flex
+					justify="between"
+					align="center"
+					px="5"
+					py="3"
+					style={{
+						borderTop: "1px solid var(--gray-a4)",
+						backgroundColor: "var(--gray-a2)",
+					}}
+				>
 					{initialFlag?.id && onDelete ? (
 						<Button
 							color="red"
 							variant="soft"
 							size="2"
+							style={{ cursor: "pointer" }}
 							onClick={() => {
 								onDelete(initialFlag.id!);
 								onClose();
@@ -657,10 +850,23 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 						<Box />
 					)}
 					<Flex gap="2">
-						<Button variant="soft" color="gray" size="2" onClick={onClose}>
+						<Button
+							variant="soft"
+							color="gray"
+							size="2"
+							style={{ cursor: "pointer" }}
+							onClick={onClose}
+						>
 							{t("common.cancel", "Cancel")}
 						</Button>
-						<Button variant="solid" color="red" size="2" onClick={handleSave}>
+						<Button
+							variant="solid"
+							color="red"
+							size="2"
+							style={{ cursor: "pointer", fontWeight: 600 }}
+							onClick={handleSave}
+						>
+							<Flag16Filled />
 							{initialFlag?.id
 								? t("common.save", "Save")
 								: t("ttmlReview.raiseFlag", "Raise Flag")}

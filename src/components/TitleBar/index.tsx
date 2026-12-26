@@ -43,7 +43,11 @@ import {
 	ToolMode,
 	toolModeAtom,
 } from "$/states/main.ts";
-import { ttmlReviewShowPreviewAtom } from "$/modules/ttml-review/states.ts";
+import {
+	ttmlReviewShowPreviewAtom,
+	ttmlReviewTrackAtom,
+} from "$/modules/ttml-review/states.ts";
+import type { TTMLMetadata } from "$/types/ttml";
 import { useKeyBindingAtom } from "$/utils/keybindings.ts";
 import { openExternal } from "$/utils/openExternal";
 import { TopMenu } from "../TopMenu/index.tsx";
@@ -95,30 +99,67 @@ export const TitleBar: FC = () => {
 	const saveFileName = useAtomValue(saveFileNameAtom);
 	const loadedAudioFileName = useAtomValue(loadedAudioFileNameAtom);
 	const geniusApiKey = useAtomValue(geniusApiKeyAtom);
+	const reviewTrack = useAtomValue(ttmlReviewTrackAtom);
+
+	const isReviewingExternal =
+		isReviewMode &&
+		!!reviewTrack &&
+		reviewTrack.sourceType !== "current-project";
+
+	const effectiveMetadata = useMemo<TTMLMetadata[]>(() => {
+		if (isReviewingExternal && reviewTrack) {
+			if (reviewTrack.metadata && reviewTrack.metadata.length > 0) {
+				return reviewTrack.metadata;
+			}
+			const meta: TTMLMetadata[] = [];
+			if (reviewTrack.title && reviewTrack.title !== "Untitled Track") {
+				meta.push({ key: "title", value: [reviewTrack.title] });
+			}
+			if (reviewTrack.artist && reviewTrack.artist !== "Unknown Artist") {
+				meta.push({ key: "artist", value: [reviewTrack.artist] });
+			}
+			return meta;
+		}
+		return lyricLines.metadata;
+	}, [isReviewingExternal, reviewTrack, lyricLines.metadata]);
+
+	const effectiveSaveFileName = isReviewingExternal
+		? reviewTrack?.fileName || null
+		: saveFileName;
+
+	const effectiveLoadedAudioFileName = isReviewingExternal
+		? undefined
+		: loadedAudioFileName;
 
 	const isSongLoaded = useMemo(() => {
 		return getIsSongLoaded({
-			metadata: lyricLines.metadata,
-			lyricLinesCount: lyricLines.lyricLines.length,
-			loadedAudioFileName,
-			saveFileName,
+			metadata: effectiveMetadata,
+			lyricLinesCount: isReviewingExternal ? 1 : lyricLines.lyricLines.length,
+			loadedAudioFileName: effectiveLoadedAudioFileName,
+			saveFileName: effectiveSaveFileName,
 		});
-	}, [lyricLines, loadedAudioFileName, saveFileName]);
+	}, [
+		effectiveMetadata,
+		isReviewingExternal,
+		lyricLines.lyricLines.length,
+		effectiveLoadedAudioFileName,
+		effectiveSaveFileName,
+	]);
 
 	const handleOpenGenius = useCallback(async () => {
 		if (!isSongLoaded) return;
 		const targetUrl = await resolveGeniusDirectTargetUrl({
-			metadata: lyricLines.metadata,
-			loadedAudioFileName,
-			saveFileName,
+			metadata: effectiveMetadata,
+			loadedAudioFileName: effectiveLoadedAudioFileName,
+			saveFileName: effectiveSaveFileName,
 			apiKey: geniusApiKey,
 		});
 		void openExternal(targetUrl);
 	}, [
 		isSongLoaded,
-		lyricLines.metadata,
-		loadedAudioFileName,
-		saveFileName,
+		effectiveMetadata,
+		effectiveLoadedAudioFileName,
+		effectiveSaveFileName,
 		geniusApiKey,
 	]);
 

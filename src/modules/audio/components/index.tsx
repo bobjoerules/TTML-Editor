@@ -45,7 +45,8 @@ import {
 	settingsTabAtom,
 	timeShiftPreviewActiveAtom,
 } from "$/states/dialogs.ts";
-import { lyricLinesAtom } from "$/states/main.ts";
+import { ttmlReviewTrackAtom } from "$/modules/ttml-review/states";
+import { lyricLinesAtom, ToolMode, toolModeAtom } from "$/states/main.ts";
 import { useFileOpener } from "$/hooks/useFileOpener";
 import { audioEngine } from "$/modules/audio/audio-engine";
 import { AudioSlider } from "$/modules/audio/components/AudioSlider";
@@ -190,6 +191,22 @@ export const AudioControls: FC<AudioControlsProps> = memo(({
 	const handleDownloadAudioAction = useCallback(() => {
 		if (onDownloadAudio) {
 			onDownloadAudio();
+			return;
+		}
+		const toolMode = store.get(toolModeAtom);
+		const reviewTrack = store.get(ttmlReviewTrackAtom);
+		if (
+			toolMode === ToolMode.Review &&
+			reviewTrack &&
+			reviewTrack.sourceType !== "current-project"
+		) {
+			const rawTitle = reviewTrack.title?.trim() || "";
+			const rawArtist = reviewTrack.artist?.trim() || "";
+			setJooxAudioSearch({
+				open: true,
+				title: rawTitle.toLowerCase() === "untitled track" ? "" : rawTitle,
+				artist: rawArtist.toLowerCase() === "unknown artist" ? "" : rawArtist,
+			});
 			return;
 		}
 		const lyrics = store.get(lyricLinesAtom);

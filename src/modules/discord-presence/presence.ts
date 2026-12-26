@@ -11,6 +11,7 @@ export const DISCORD_PAUSE_URL =
 export const DISCORD_EDIT_URL = "https://i.imgur.com/vXBNVsw.png";
 export const DISCORD_SYNC_URL = "https://i.imgur.com/cRaE75x.png";
 export const DISCORD_PREVIEW_URL = "https://i.imgur.com/x7xDsb5.png";
+export const DISCORD_REVIEW_URL = "https://i.imgur.com/2FnVhio.png";
 export const REPOSITORY_URL = "https://github.com/bobjoerules/TTML-Editor";
 export const DEFAULT_DISCORD_DETAILS_TEMPLATE = "{{title}}";
 export const DEFAULT_DISCORD_STATE_TEMPLATE = "[[{{artist}}]]";
@@ -71,6 +72,7 @@ export interface PresenceSnapshot {
 	hasFile?: boolean;
 	checklistTotal?: number;
 	checklistCompleted?: number;
+	reviewFlagCount?: number;
 }
 
 export interface DiscordActivityPayload {
@@ -90,6 +92,28 @@ export interface DiscordActivityPayload {
 
 export const DEFAULT_DISCORD_BOTTOM_LINE_TEMPLATE =
 	"{{syncPercentage}} Synced ({{timedLines}}/{{totalLines}} lines)";
+export const DEFAULT_DISCORD_REVIEW_DETAILS_TEMPLATE = "{{title}}";
+export const DEFAULT_DISCORD_REVIEW_STATE_TEMPLATE = "Reviewing";
+export const DEFAULT_DISCORD_REVIEW_BOTTOM_LINE_TEMPLATE = "[[{{artist}}]]";
+
+export function getDefaultDiscordTemplatesForMode(mode: ToolMode): {
+	details: string;
+	state: string;
+	bottomLine: string;
+} {
+	if (mode === ToolMode.Review) {
+		return {
+			details: DEFAULT_DISCORD_REVIEW_DETAILS_TEMPLATE,
+			state: DEFAULT_DISCORD_REVIEW_STATE_TEMPLATE,
+			bottomLine: DEFAULT_DISCORD_REVIEW_BOTTOM_LINE_TEMPLATE,
+		};
+	}
+	return {
+		details: DEFAULT_DISCORD_DETAILS_TEMPLATE,
+		state: DEFAULT_DISCORD_STATE_TEMPLATE,
+		bottomLine: DEFAULT_DISCORD_BOTTOM_LINE_TEMPLATE,
+	};
+}
 
 export interface DiscordActivityOptions {
 	detailsTemplate: string;
@@ -135,6 +159,7 @@ export function createPresenceSnapshot({
 	checklistTotal,
 	checklistCompleted,
 	audioCoverArt,
+	reviewFlagCount,
 }: {
 	lyrics: TTMLLyric;
 	fileName: string;
@@ -150,11 +175,12 @@ export function createPresenceSnapshot({
 	checklistTotal?: number;
 	checklistCompleted?: number;
 	audioCoverArt?: string | null;
+	reviewFlagCount?: number;
 }): PresenceSnapshot {
 	const primaryLines = lyrics.lyricLines.filter((line) => !line.isBG);
 	let currentIndex = -1;
 
-	if (mode === ToolMode.Preview) {
+	if (mode === ToolMode.Preview || mode === ToolMode.Review) {
 		const positionMs = positionSeconds * 1000;
 		currentIndex = primaryLines.findIndex(
 			(line) => positionMs >= line.startTime && positionMs <= line.endTime,
@@ -224,6 +250,7 @@ export function createPresenceSnapshot({
 		hasFile,
 		checklistTotal: Math.max(0, checklistTotal ?? 0),
 		checklistCompleted: Math.max(0, checklistCompleted ?? 0),
+		reviewFlagCount: Math.max(0, reviewFlagCount ?? 0),
 	};
 }
 
@@ -243,7 +270,7 @@ export const getTabImageUrl = (mode: ToolMode): string => {
 		case ToolMode.Preview:
 			return DISCORD_PREVIEW_URL;
 		case ToolMode.Review:
-			return DISCORD_EDIT_URL;
+			return DISCORD_REVIEW_URL;
 	}
 };
 
@@ -526,9 +553,19 @@ export function formatNativeDiscordActivity(
 		details = truncateDiscordText(
 			renderDiscordTemplate(options.detailsTemplate, context),
 		);
-		state = truncateDiscordText(
-			renderDiscordTemplate(options.stateTemplate, context),
-		);
+		const renderedState = renderDiscordTemplate(options.stateTemplate, context);
+		if (
+			snapshot.mode === ToolMode.Review &&
+			renderedState.trim().toLowerCase() === "reviewing" &&
+			(snapshot.reviewFlagCount ?? 0) > 0
+		) {
+			const flagCount = snapshot.reviewFlagCount ?? 0;
+			state = truncateDiscordText(
+				`Reviewing • ${flagCount} ${flagCount === 1 ? "flag" : "flags"}`,
+			);
+		} else {
+			state = truncateDiscordText(renderedState);
+		}
 	} else if (options.privacyPreset === "minimal") {
 		details = "TTML Editor";
 		state = options.generalActivityText || "Working on lyrics";

@@ -45,6 +45,7 @@ import {
 	discordBottomLineTemplateAtom,
 	discordStatusBadgeAtom,
 	discordLargeImageModeAtom,
+	discordModeTemplatesAtom,
 	discordSmallImageModeAtom,
 	discordIdleLargeImageModeAtom,
 	discordIdleSmallImageModeAtom,
@@ -61,15 +62,15 @@ import {
 	saveFileNameAtom,
 	selectedLinesAtom,
 	selectedWordsAtom,
+	ToolMode,
 	toolModeAtom,
 } from "$/states/main";
 import {
 	createDiscordTemplateContext,
 	createPresenceSnapshot,
-	DEFAULT_DISCORD_DETAILS_TEMPLATE,
 	DEFAULT_DISCORD_STATE_TEMPLATE,
-	DEFAULT_DISCORD_BOTTOM_LINE_TEMPLATE,
 	DISCORD_TEMPLATE_VARIABLES,
+	getDefaultDiscordTemplatesForMode,
 	renderDiscordTemplate,
 	validateDiscordTemplate,
 	DISCORD_LOGO_URL,
@@ -143,6 +144,7 @@ export function DiscordPresenceSettings() {
 	const [bottomLineTemplate, setBottomLineTemplate] = useAtom(
 		discordBottomLineTemplateAtom,
 	);
+	const [modeTemplates, setModeTemplates] = useAtom(discordModeTemplatesAtom);
 	const [showPlaybackTimeline, setShowPlaybackTimeline] = useAtom(
 		discordPlaybackTimelineAtom,
 	);
@@ -183,18 +185,12 @@ export function DiscordPresenceSettings() {
 		discordStatusDisplayTypeAtom,
 	);
 
-	const [detailsDraft, setDetailsDraft] = useState(detailsTemplate);
-	const [stateDraft, setStateDraft] = useState(stateTemplate);
-	const [bottomLineDraft, setBottomLineDraft] = useState(bottomLineTemplate);
-	const [variableSearch, setVariableSearch] = useState("");
-	const [templateTarget, setTemplateTarget] = useState<TemplateTarget>("state");
-	const detailsRef = useRef<HTMLTextAreaElement>(null);
-	const stateRef = useRef<HTMLTextAreaElement>(null);
-	const bottomLineRef = useRef<HTMLTextAreaElement>(null);
-
 	const lyrics = useAtomValue(lyricLinesAtom);
 	const fileName = useAtomValue(saveFileNameAtom);
-	const mode = useAtomValue(toolModeAtom);
+	const currentAppMode = useAtomValue(toolModeAtom);
+	const [selectedModeTab, setSelectedModeTab] =
+		useState<ToolMode>(currentAppMode);
+	const mode = selectedModeTab;
 	const selectedLineIds = useAtomValue(selectedLinesAtom);
 	const selectedWordIds = useAtomValue(selectedWordsAtom);
 	const playing = useAtomValue(audioPlayingAtom);
@@ -204,6 +200,44 @@ export function DiscordPresenceSettings() {
 	const checklist = useAtomValue(ttmlChecklistAtom);
 	const checklistTotal = checklist?.length ?? 0;
 	const checklistCompleted = checklist?.filter((e) => e.completed).length ?? 0;
+
+	const resolveModeTemplates = (targetMode: ToolMode) => {
+		const defaults = getDefaultDiscordTemplatesForMode(targetMode);
+		const overrides = modeTemplates[targetMode];
+		return {
+			details:
+				overrides?.details ??
+				(targetMode === ToolMode.Review ? defaults.details : detailsTemplate),
+			state:
+				overrides?.state ??
+				(targetMode === ToolMode.Review ? defaults.state : stateTemplate),
+			bottomLine:
+				overrides?.bottomLine ??
+				(targetMode === ToolMode.Review
+					? defaults.bottomLine
+					: bottomLineTemplate),
+		};
+	};
+
+	const activeTemplates = resolveModeTemplates(selectedModeTab);
+	const [detailsDraft, setDetailsDraft] = useState(activeTemplates.details);
+	const [stateDraft, setStateDraft] = useState(activeTemplates.state);
+	const [bottomLineDraft, setBottomLineDraft] = useState(
+		activeTemplates.bottomLine,
+	);
+	const [variableSearch, setVariableSearch] = useState("");
+	const [templateTarget, setTemplateTarget] = useState<TemplateTarget>("state");
+	const detailsRef = useRef<HTMLTextAreaElement>(null);
+	const stateRef = useRef<HTMLTextAreaElement>(null);
+	const bottomLineRef = useRef<HTMLTextAreaElement>(null);
+
+	const handleSelectModeTab = (nextMode: ToolMode) => {
+		setSelectedModeTab(nextMode);
+		const nextTemplates = resolveModeTemplates(nextMode);
+		setDetailsDraft(nextTemplates.details);
+		setStateDraft(nextTemplates.state);
+		setBottomLineDraft(nextTemplates.bottomLine);
+	};
 
 	const isIdle = useMemo(() => {
 		const hasWords = Boolean(
@@ -289,13 +323,24 @@ export function DiscordPresenceSettings() {
 	const updateTemplate = (target: TemplateTarget, value: string) => {
 		if (target === "details") {
 			setDetailsDraft(value);
-			if (!validateDiscordTemplate(value)) setDetailsTemplate(value);
 		} else if (target === "state") {
 			setStateDraft(value);
-			if (!validateDiscordTemplate(value)) setStateTemplate(value);
 		} else {
 			setBottomLineDraft(value);
-			if (!validateDiscordTemplate(value)) setBottomLineTemplate(value);
+		}
+		if (!validateDiscordTemplate(value)) {
+			setModeTemplates((prev) => ({
+				...prev,
+				[selectedModeTab]: {
+					...prev[selectedModeTab],
+					[target]: value,
+				},
+			}));
+			if (selectedModeTab !== ToolMode.Review) {
+				if (target === "details") setDetailsTemplate(value);
+				else if (target === "state") setStateTemplate(value);
+				else setBottomLineTemplate(value);
+			}
 		}
 	};
 
@@ -329,12 +374,20 @@ export function DiscordPresenceSettings() {
 	};
 
 	const resetTemplates = () => {
-		setDetailsDraft(DEFAULT_DISCORD_DETAILS_TEMPLATE);
-		setStateDraft(DEFAULT_DISCORD_STATE_TEMPLATE);
-		setBottomLineDraft(DEFAULT_DISCORD_BOTTOM_LINE_TEMPLATE);
-		setDetailsTemplate(DEFAULT_DISCORD_DETAILS_TEMPLATE);
-		setStateTemplate(DEFAULT_DISCORD_STATE_TEMPLATE);
-		setBottomLineTemplate(DEFAULT_DISCORD_BOTTOM_LINE_TEMPLATE);
+		const defaults = getDefaultDiscordTemplatesForMode(selectedModeTab);
+		setDetailsDraft(defaults.details);
+		setStateDraft(defaults.state);
+		setBottomLineDraft(defaults.bottomLine);
+		setModeTemplates((prev) => {
+			const next = { ...prev };
+			delete next[selectedModeTab];
+			return next;
+		});
+		if (selectedModeTab !== ToolMode.Review) {
+			setDetailsTemplate(defaults.details);
+			setStateTemplate(defaults.state);
+			setBottomLineTemplate(defaults.bottomLine);
+		}
 	};
 
 	// Helper for preview card images
@@ -411,6 +464,39 @@ export function DiscordPresenceSettings() {
 
 	return (
 		<Flex direction="column" gap="4">
+			{/* Mode Tabs */}
+			<Flex align="center" justify="between" wrap="wrap" gap="2">
+				<Text
+					size="2"
+					weight="bold"
+					style={{
+						color: "var(--gray-11)",
+						textTransform: "uppercase",
+						letterSpacing: "0.5px",
+					}}
+				>
+					{t("settings.discord.modeTabs", "Mode")}
+				</Text>
+				<SegmentedControl.Root
+					size="2"
+					value={selectedModeTab}
+					onValueChange={(value) => handleSelectModeTab(value as ToolMode)}
+				>
+					<SegmentedControl.Item value={ToolMode.Edit}>
+						{t("topBar.modeBtns.edit", "Edit")}
+					</SegmentedControl.Item>
+					<SegmentedControl.Item value={ToolMode.Sync}>
+						{t("topBar.modeBtns.sync", "Sync")}
+					</SegmentedControl.Item>
+					<SegmentedControl.Item value={ToolMode.Preview}>
+						{t("topBar.modeBtns.preview", "Preview")}
+					</SegmentedControl.Item>
+					<SegmentedControl.Item value={ToolMode.Review}>
+						{t("topBar.modeBtns.review", "Review")}
+					</SegmentedControl.Item>
+				</SegmentedControl.Root>
+			</Flex>
+
 			{/* Discord Preview Card Section */}
 			<Text
 				size="2"

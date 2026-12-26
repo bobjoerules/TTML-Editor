@@ -1,3 +1,5 @@
+import type { TTMLMetadata } from "$/types/ttml";
+
 export interface ReviewWord {
 	id: string;
 	word: string;
@@ -72,4 +74,19 @@ export interface ReviewTrackInfo {
 	sourceType: "current-project" | "file" | "url";
 	fileName?: string;
 	rawXml?: string;
+	metadata?: TTMLMetadata[];
+}
+
+export interface SavedReview {
+	id: string;
+	title: string;
+	artist: string;
+	album?: string;
+	songwriters?: string[];
+	fileName?: string;
+	rawXml?: string;
+	metadata?: TTMLMetadata[];
+	lines: ReviewLine[];
+	flags: ReviewFlag[];
+	savedAt: number;
 }

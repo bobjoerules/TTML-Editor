@@ -78,9 +78,12 @@ export function getDefaultFlagNote(
 	}
 
 	if (tpl === "Suggest syllable split") {
-		const suggestion =
-			splitPreview && splitPreview.includes("\\") ? splitPreview : "";
-		return `The word "${quotedText.trim()}" should be split into "${suggestion}" instead.`;
+		const currentSplit =
+			splitPreview && splitPreview.includes("\\")
+				? splitPreview
+				: quotedText.trim();
+		const joinedWord = currentSplit.replace(/\\/g, "");
+		return `The word "${currentSplit}" should be split into "${joinedWord}" instead.`;
 	}
 
 	if (tpl === "Spelling") {

@@ -218,7 +218,7 @@ export const SettingsDialog = memo(() => {
 
 	return (
 		<Dialog.Root open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen}>
-			<Dialog.Content maxWidth="1000px" className={styles.dialogContent}>
+			<Dialog.Content maxWidth="1240px" className={styles.dialogContent}>
 				<Tabs.Root
 					value={displayedTab}
 					onValueChange={(val) => {
@@ -346,6 +346,17 @@ export const SettingsDialog = memo(() => {
 					</aside>
 
 					<main className={styles.contentPane}>
+						<Dialog.Close>
+							<IconButton
+								size="1"
+								variant="ghost"
+								color="gray"
+								className={styles.closeButton}
+								aria-label={t("common.close", "Close")}
+							>
+								<Dismiss16Regular />
+							</IconButton>
+						</Dialog.Close>
 						{searchQuery.trim() ? (
 							<Flex direction="column" gap="4" className={styles.page}>
 								<Box className={styles.pageHeader}>
