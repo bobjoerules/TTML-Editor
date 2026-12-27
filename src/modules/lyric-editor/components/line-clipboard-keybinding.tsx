@@ -19,12 +19,21 @@ export const LineClipboardKeybinding: FC = () => {
 	const editLyricLines = useSetImmerAtom(lyricLinesAtom);
 	const lastPasteTimeRef = useRef<number>(0);
 
+	const hasActiveTextSelection = () => {
+		const sel = window.getSelection();
+		return Boolean(sel && !sel.isCollapsed && sel.toString().length > 0);
+	};
+
+	const isDialogOpen = () =>
+		Boolean(document.querySelector('[role="dialog"]'));
+
 	// Command integration
 	useCommand(
 		cmdCopy,
 		() => {
 			if (toolMode !== ToolMode.Edit) return;
 			if (isEditableTarget(document.activeElement)) return;
+			if (hasActiveTextSelection() || isDialogOpen()) return;
 			copySelectedLines(store);
 		},
 		[store, toolMode],
@@ -35,6 +44,7 @@ export const LineClipboardKeybinding: FC = () => {
 		() => {
 			if (toolMode !== ToolMode.Edit) return;
 			if (isEditableTarget(document.activeElement)) return;
+			if (isDialogOpen()) return;
 			lastPasteTimeRef.current = Date.now();
 			void pasteLinesBelowSelectedWithClipboardFallback(store, editLyricLines);
 		},
@@ -46,6 +56,7 @@ export const LineClipboardKeybinding: FC = () => {
 		const handleWindowCopy = (e: ClipboardEvent) => {
 			if (toolMode !== ToolMode.Edit) return;
 			if (isEditableTarget(e.target, e)) return;
+			if (hasActiveTextSelection() || isDialogOpen()) return;
 
 			const copied = copySelectedLines(store);
 			if (copied && copied.length > 0) {
@@ -60,6 +71,7 @@ export const LineClipboardKeybinding: FC = () => {
 		const handleWindowPaste = (e: ClipboardEvent) => {
 			if (toolMode !== ToolMode.Edit) return;
 			if (isEditableTarget(e.target, e)) return;
+			if (isDialogOpen()) return;
 
 			const now = Date.now();
 			if (now - lastPasteTimeRef.current < 150) {
@@ -104,12 +116,14 @@ export const LineClipboardKeybinding: FC = () => {
 		const handleKeyDown = (e: KeyboardEvent) => {
 			if (toolMode !== ToolMode.Edit) return;
 			if (isEditableTarget(e.target, e)) return;
+			if (isDialogOpen()) return;
 
 			const isCtrlOrMeta = e.metaKey || e.ctrlKey;
 			if (!isCtrlOrMeta || e.altKey) return;
 
 			const key = e.key.toLowerCase();
 			if (key === "c" && !e.shiftKey) {
+				if (hasActiveTextSelection()) return;
 				const copied = copySelectedLines(store);
 				if (copied && copied.length > 0) {
 					e.preventDefault();

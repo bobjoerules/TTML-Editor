@@ -1,6 +1,7 @@
 import {
 	ArrowClockwise16Regular,
 	ArrowDownload16Regular,
+	Bot16Regular,
 	Copy16Regular,
 	Delete16Regular,
 	DismissRegular,
@@ -49,6 +50,8 @@ import {
 import { parseLyric as parseTTML } from "$/modules/project/logic/ttml-parser";
 import { ResizablePanel } from "$/components/ResizablePanel";
 import { PreviewModeSwitcher } from "$/components/PreviewModeSwitcher";
+import { AiSidebar } from "$/modules/ai-sidebar/AiSidebar";
+import type { AiCheckIssue } from "$/modules/ai-sidebar/logic";
 import type { TTMLLyric } from "$/types/ttml";
 import {
 	lyricLinesAtom,
@@ -59,6 +62,7 @@ import {
 } from "$/states/main";
 import { FlagEditSheet } from "./components/FlagEditSheet";
 import {
+	ttmlReviewCacheAudioAtom,
 	ttmlReviewFlagsAtom,
 	ttmlReviewIncludeLineNumbersAtom,
 	ttmlReviewPreviewWidthAtom,
@@ -70,6 +74,10 @@ import {
 	reviewSpectrogramLinesAtom,
 	pendingReviewImportAtom,
 } from "./states";
+import {
+	getCachedReviewAudio,
+	saveCachedReviewAudio,
+} from "./utils/audioCache";
 import type {
 	ReviewFlag,
 	ReviewLine,
@@ -401,10 +409,26 @@ export const TTMLReviewView = () => {
 	const audioDownloadSource = useAtomValue(lyricImportAudioSourceAtom);
 	const ytdlpFormat = useAtomValue(lyricImportYtDlpFormatAtom);
 	const audioQuality = useAtomValue(jooxAudioQualityAtom);
+	const [cacheReviewAudio, setCacheReviewAudio] = useAtom(
+		ttmlReviewCacheAudioAtom,
+	);
 
 	const autoDownloadAudioForTrack = useCallback(
 		async (songTitle: string, songArtist: string) => {
 			if (!songTitle.trim()) return;
+			if (cacheReviewAudio) {
+				const cached = await getCachedReviewAudio(songTitle, songArtist);
+				if (cached) {
+					await audioEngine.loadMusic(cached, false, true);
+					toast.success(
+						t("ttmlReview.loadedCachedAudio", 'Loaded cached audio for "{title}"', {
+							title: songTitle,
+						}),
+						{ autoClose: 2500 },
+					);
+					return;
+				}
+			}
 			const toastId = toast.loading(
 				t("ttmlReview.autoDownloadingAudio", 'Downloading audio for "{title}"…', {
 					title: songTitle,
@@ -438,6 +462,9 @@ export const TTMLReviewView = () => {
 					}
 				}
 				if (audioFile) {
+					if (cacheReviewAudio) {
+						void saveCachedReviewAudio(songTitle, songArtist, audioFile);
+					}
 					await audioEngine.loadMusic(audioFile, false, true);
 					toast.update(toastId, {
 						render: t("joox.audioLoaded", 'Loaded audio for "{title}"', {
@@ -455,7 +482,7 @@ export const TTMLReviewView = () => {
 				toast.dismiss(toastId);
 			}
 		},
-		[audioDownloadSource, ytdlpFormat, audioQuality, t],
+		[audioDownloadSource, ytdlpFormat, audioQuality, cacheReviewAudio, t],
 	);
 
 	// Review settings
@@ -473,6 +500,7 @@ export const TTMLReviewView = () => {
 	const [reviewLines, setReviewLines] = useState<ReviewLine[]>([]);
 	const [savedReviews, setSavedReviews] = useAtom(ttmlSavedReviewsAtom);
 	const [savedReviewsOpen, setSavedReviewsOpen] = useState(false);
+	const [showAiSidebar, setShowAiSidebar] = useState(false);
 
 	// Flag modal state
 	const [flagSheetOpen, setFlagSheetOpen] = useState(false);
@@ -1021,6 +1049,104 @@ export const TTMLReviewView = () => {
 		toast.info(t("ttmlReview.flagDeleted", "Flag removed"));
 	};
 
+	const buildFlagFromAiIssue = useCallback(
+		(issue: AiCheckIssue, idOffset = 0): ReviewFlag | null => {
+			const line = reviewLines[issue.lineIndex];
+			if (!line) return null;
+			const words = line.words || [];
+			let startWordIndex = 0;
+			let endWordIndex = Math.max(0, words.length - 1);
+			const needle = issue.quotedText.trim().toLowerCase();
+			if (needle && words.length > 0) {
+				const exactIdx = words.findIndex(
+					(w) => w.word.trim().toLowerCase() === needle,
+				);
+				if (exactIdx >= 0) {
+					startWordIndex = exactIdx;
+					endWordIndex = exactIdx;
+				} else {
+					const partialIdx = words.findIndex((w) =>
+						w.word.toLowerCase().includes(needle),
+					);
+					if (partialIdx >= 0) {
+						startWordIndex = partialIdx;
+						endWordIndex = partialIdx;
+					}
+				}
+			}
+			const quoted =
+				issue.quotedText ||
+				(words.length > 0
+					? getWordsText(words.slice(startWordIndex, endWordIndex + 1))
+					: line.text);
+			return {
+				id: Date.now() + idOffset,
+				targetType: "line",
+				lineIndex: issue.lineIndex,
+				startWordIndex,
+				endWordIndex,
+				tpl: issue.category,
+				notes: issue.note,
+				autoNote: issue.note,
+				quotedText: quoted,
+			};
+		},
+		[reviewLines],
+	);
+
+	const handleFlagAiIssue = useCallback(
+		(issue: AiCheckIssue) => {
+			const flag = buildFlagFromAiIssue(issue);
+			if (!flag) return;
+			updateFlags((prev) => {
+				const exists = prev.some(
+					(f) =>
+						f.lineIndex === flag.lineIndex &&
+						f.tpl === flag.tpl &&
+						f.quotedText.toLowerCase() === flag.quotedText.toLowerCase(),
+				);
+				return exists ? prev : [...prev, flag];
+			});
+		},
+		[buildFlagFromAiIssue, updateFlags],
+	);
+
+	const handleAutoFlagAiIssues = useCallback(
+		(issues: AiCheckIssue[]) => {
+			let added = 0;
+			updateFlags((prev) => {
+				const next = [...prev];
+				issues.forEach((issue, idx) => {
+					const flag = buildFlagFromAiIssue(issue, idx);
+					if (!flag) return;
+					const exists = next.some(
+						(f) =>
+							f.lineIndex === flag.lineIndex &&
+							f.tpl === flag.tpl &&
+							f.quotedText.toLowerCase() === flag.quotedText.toLowerCase(),
+					);
+					if (!exists) {
+						next.push(flag);
+						added++;
+					}
+				});
+				return next;
+			});
+			if (added > 0) {
+				toast.success(
+					t("ttmlReview.aiAutoFlagged", "Auto-flagged {count} issue(s)", {
+						count: added,
+					}),
+				);
+			} else {
+				toast.info(
+					t("aiSidebar.noNewFlags", "All found issues are already flagged."),
+				);
+			}
+		},
+		[buildFlagFromAiIssue, updateFlags, t],
+	);
+
 	// Copy formatted report for Discord
 	const handleCopyDiscord = async () => {
 		if (flags.length === 0) {
@@ -1166,6 +1292,19 @@ export const TTMLReviewView = () => {
 			if (saved.fileName) {
 				setEditorSaveFileName(saved.fileName);
 			}
+			if (cacheReviewAudio && saved.title) {
+				const cleanTitle =
+					saved.title.toLowerCase() === "untitled track" ? "" : saved.title;
+				const cleanArtist =
+					saved.artist.toLowerCase() === "unknown artist" ? "" : saved.artist;
+				if (cleanTitle) {
+					void getCachedReviewAudio(cleanTitle, cleanArtist).then((cached) => {
+						if (cached) {
+							void audioEngine.loadMusic(cached, false, true);
+						}
+					});
+				}
+			}
 			setSavedReviewsOpen(false);
 			toast.success(
 				t("ttmlReview.reviewLoaded", 'Opened saved review for "{title}"', {
@@ -1173,7 +1312,7 @@ export const TTMLReviewView = () => {
 				}),
 			);
 		},
-		[setFlags, setTrackInfo, setEditorSaveFileName, t],
+		[setFlags, setTrackInfo, setEditorSaveFileName, cacheReviewAudio, t],
 	);
 
 	const handleDeleteSavedReview = useCallback(
@@ -1310,23 +1449,24 @@ export const TTMLReviewView = () => {
 			return;
 		}
 		const el = activeLineRef.current;
-		const viewport = el.closest(".rt-ScrollAreaViewport");
+		const viewport = el.closest(".rt-ScrollAreaViewport") as HTMLElement | null;
 		if (viewport) {
-			const vRect = viewport.getBoundingClientRect();
-			const elRect = el.getBoundingClientRect();
-			// Only scroll if line is out of viewport view
-			if (elRect.top < vRect.top + 24 || elRect.bottom > vRect.bottom - 24) {
+			const top = el.offsetTop - viewport.scrollTop;
+			const bottom = top + el.offsetHeight;
+			const viewHeight = viewport.clientHeight;
+			// Only scroll if line is out of viewport view (avoid forced getBoundingClientRect reflow)
+			if (top < 24 || bottom > viewHeight - 24) {
 				el.scrollIntoView({
 					block: "nearest",
 					inline: "nearest",
-					behavior: "smooth",
+					behavior: "auto",
 				});
 			}
 		} else {
 			el.scrollIntoView({
 				block: "nearest",
 				inline: "nearest",
-				behavior: "smooth",
+				behavior: "auto",
 			});
 		}
 	}, [activePlayingLineIndex, isAudioPlaying]);
@@ -1560,6 +1700,18 @@ export const TTMLReviewView = () => {
 						)}
 					</Button>
 
+					<Button
+						size="1"
+						variant={showAiSidebar ? "solid" : "soft"}
+						color={showAiSidebar ? "violet" : "gray"}
+						onClick={() => setShowAiSidebar((prev) => !prev)}
+						title={t("ttmlReview.aiCheckTitle", "Toggle AI Check sidebar")}
+						style={{ cursor: "pointer" }}
+					>
+						<Bot16Regular />
+						{t("ttmlReview.aiCheck", "AI Check")}
+					</Button>
+
 					{/* Export to Discord */}
 					<Button
 						size="1"
@@ -1687,6 +1839,31 @@ export const TTMLReviewView = () => {
 							{t("ttmlReview.lineNumbers", "Line numbers")}
 						</Text>
 					</Flex>
+
+					{/* Cache review audio locally */}
+					<Tooltip
+						content={t(
+							"ttmlReview.cacheAudioTooltip",
+							"Save downloaded review audio locally so reopening a review won't redownload it",
+						)}
+					>
+						<Flex align="center" gap="2">
+							<Switch
+								size="1"
+								id="chk-review-cache-audio"
+								checked={cacheReviewAudio}
+								onCheckedChange={setCacheReviewAudio}
+							/>
+							<Text
+								as="label"
+								htmlFor="chk-review-cache-audio"
+								size="1"
+								color="gray"
+							>
+								{t("ttmlReview.cacheAudio", "Cache audio")}
+							</Text>
+						</Flex>
+					</Tooltip>
 
 					{/* Romaji toggle - only shown when track contains romanized lyrics */}
 					{hasAnyRomaji && (
@@ -2370,6 +2547,28 @@ export const TTMLReviewView = () => {
 							/>
 						</div>
 					</ResizablePanel>
+				)}
+
+				{/* Optional AI Check Sidebar */}
+				{showAiSidebar && (
+					<Box
+						style={{
+							width: 340,
+							minWidth: 280,
+							maxWidth: "40vw",
+							height: "100%",
+							flexShrink: 0,
+							overflow: "hidden",
+							backgroundColor: "var(--color-background, var(--editor-bg, #0b0b0d))",
+						}}
+					>
+						<AiSidebar
+							lyricsOverride={activePreviewLyrics}
+							onClose={() => setShowAiSidebar(false)}
+							onFlagIssue={handleFlagAiIssue}
+							onAutoFlagIssues={handleAutoFlagAiIssues}
+						/>
+					</Box>
 				)}
 			</Flex>
 

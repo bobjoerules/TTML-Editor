@@ -53,6 +53,7 @@ import {
 	autosaveEnabledAtom,
 	autosaveIntervalAtom,
 	autosaveLimitAtom,
+	audioDownloadFolderAtom,
 	compactBGInSyncAtom,
 	downloadAudioOnLyricImportAtom,
 	lyricImportAudioSourceAtom,
@@ -142,6 +143,9 @@ export const SettingsCommonTab = ({
 	);
 	const [lyricImportAudioSource, setLyricImportAudioSource] = useAtom(
 		lyricImportAudioSourceAtom,
+	);
+	const [audioDownloadFolder, setAudioDownloadFolder] = useAtom(
+		audioDownloadFolderAtom,
 	);
 	const isDesktop = isTauri();
 	const effectiveAudioSource: LyricImportAudioSource =
@@ -1771,6 +1775,88 @@ export const SettingsCommonTab = ({
 															</Select.Item>
 														</Select.Content>
 													</Select.Root>
+												</Flex>
+											)}
+											{isDesktop && (
+												<Flex
+													align="center"
+													justify="between"
+													gap="3"
+													mt="2"
+													pt="2"
+													style={{ borderTop: "1px solid var(--gray-a4)" }}
+												>
+													<Flex direction="column" gap="0" style={{ minWidth: 0 }}>
+														<Text size="1" weight="medium">
+															{t(
+																"settings.common.audioDownloadFolder",
+																"Save downloaded audio to folder",
+															)}
+														</Text>
+														<Text
+															size="1"
+															color="gray"
+															style={{
+																overflow: "hidden",
+																textOverflow: "ellipsis",
+																whiteSpace: "nowrap",
+															}}
+															title={audioDownloadFolder || undefined}
+														>
+															{audioDownloadFolder ||
+																t(
+																	"settings.common.audioDownloadFolderUnset",
+																	"Not set (in-app cache only)",
+																)}
+														</Text>
+													</Flex>
+													<Flex align="center" gap="1" style={{ flexShrink: 0 }}>
+														<Button
+															type="button"
+															size="1"
+															variant="soft"
+															style={{ cursor: "pointer" }}
+															onClick={async (e) => {
+																e.preventDefault();
+																try {
+																	const { open } = await import(
+																		"@tauri-apps/plugin-dialog"
+																	);
+																	const selected = await open({
+																		directory: true,
+																		multiple: false,
+																		defaultPath:
+																			audioDownloadFolder || undefined,
+																	});
+																	if (typeof selected === "string" && selected) {
+																		setAudioDownloadFolder(selected);
+																	}
+																} catch (err) {
+																	console.warn(
+																		"Failed to pick audio download folder:",
+																		err,
+																	);
+																}
+															}}
+														>
+															{t("common.chooseFolder", "Choose Folder...")}
+														</Button>
+														{audioDownloadFolder && (
+															<Button
+																type="button"
+																size="1"
+																variant="ghost"
+																color="gray"
+																style={{ cursor: "pointer" }}
+																onClick={(e) => {
+																	e.preventDefault();
+																	setAudioDownloadFolder("");
+																}}
+															>
+																{t("common.clear", "Clear")}
+															</Button>
+														)}
+													</Flex>
 												</Flex>
 											)}
 										</Flex>

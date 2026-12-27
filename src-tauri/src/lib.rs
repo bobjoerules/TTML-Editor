@@ -470,6 +470,39 @@ async fn fetch_url(
 }
 
 #[tauri::command]
+async fn save_audio_to_folder(
+    folder: String,
+    file_name: String,
+    data: Vec<u8>,
+) -> Result<String, String> {
+    let target_dir = std::path::PathBuf::from(folder.trim());
+    if target_dir.as_os_str().is_empty() {
+        return Err("No download folder selected.".to_string());
+    }
+    if !target_dir.exists() {
+        std::fs::create_dir_all(&target_dir)
+            .map_err(|e| format!("Failed to create folder: {e}"))?;
+    }
+    let clean_name = file_name
+        .chars()
+        .map(|c| match c {
+            '/' | '\\' | '?' | '%' | '*' | ':' | '|' | '"' | '<' | '>' => '-',
+            _ => c,
+        })
+        .collect::<String>()
+        .trim()
+        .to_string();
+    let final_name = if clean_name.is_empty() {
+        "audio.mp3".to_string()
+    } else {
+        clean_name
+    };
+    let full_path = target_dir.join(final_name);
+    std::fs::write(&full_path, data).map_err(|e| format!("Failed to write file: {e}"))?;
+    Ok(full_path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
 async fn fetch_binary(url: String) -> Result<tauri::ipc::Response, String> {
     let client = reqwest::Client::builder()
         .user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
@@ -1019,6 +1052,7 @@ pub fn run() {
             fetch_apple_ttml,
             fetch_url,
             fetch_binary,
+            save_audio_to_folder,
             downloader::downloader_available,
             downloader::download_media,
             downloader::search_media,

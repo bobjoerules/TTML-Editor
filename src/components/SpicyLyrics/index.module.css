@@ -335,7 +335,11 @@
 
 /* Line-synced styles */
 .lineSynced {
-	--line-gradient-position: -20%;
+	display: block;
+	white-space: normal;
+	overflow-wrap: normal;
+	word-break: normal;
+	--line-gradient-position: 100%;
 	--line-shadow-blur: 4px;
 	--line-shadow-alpha: 0;
 	background: linear-gradient(
@@ -601,6 +605,15 @@
 	flex-wrap: nowrap;
 	justify-content: flex-start;
 	white-space: nowrap;
+}
+.lineSynced .wordGroup {
+	flex: 0 1 auto;
+	flex-wrap: wrap;
+	white-space: normal;
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: break-word;
+	word-break: normal;
 }
 .duet .wordGroup {
 	justify-content: flex-end;

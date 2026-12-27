@@ -1,14 +1,20 @@
-import { Bot24Regular } from "@fluentui/react-icons";
 import {
+	Bot24Regular,
+	Dismiss16Regular,
+	Flag16Regular,
+} from "@fluentui/react-icons";
+import {
+	Badge,
 	Box,
 	Button,
 	Card,
 	Flex,
 	Heading,
-	Select,
+	IconButton,
+	Switch,
 	Text,
 } from "@radix-ui/themes";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,44 +22,50 @@ import {
 	aiSidebarModelAtom,
 } from "$/modules/settings/states";
 import { lyricLinesAtom } from "$/states/main";
-import { AI_PERSONALITIES, type AiPersonality, requestAiReview } from "./logic";
-import { MarkdownReview } from "./MarkdownReview";
-import { aiSidebarApiKeyAtom, aiSidebarPersonalityAtom } from "./states";
+import type { TTMLLyric } from "$/types/ttml";
+import { type AiCheckIssue, requestAiCheck } from "./logic";
+import { aiSidebarApiKeyAtom } from "./states";
 
-const personalityLabels: Record<AiPersonality, string> = {
-	helpful: "Helpful",
-	constructive: "Constructive",
-	strict: "Strict",
-	glazer: "Glazer",
-	hater: "Hater",
-	roast: "Roast",
-	unhinged: "Unhinged",
-};
+export interface AiSidebarProps {
+	lyricsOverride?: TTMLLyric;
+	onClose?: () => void;
+	onFlagIssue?: (issue: AiCheckIssue) => void;
+	onAutoFlagIssues?: (issues: AiCheckIssue[]) => void;
+}
 
-export function AiSidebar() {
-	const [personality, setPersonality] = useAtom(aiSidebarPersonalityAtom);
+export function AiSidebar({
+	lyricsOverride,
+	onClose,
+	onFlagIssue,
+	onAutoFlagIssues,
+}: AiSidebarProps = {}) {
 	const baseUrl = useAtomValue(aiSidebarBaseUrlAtom);
 	const model = useAtomValue(aiSidebarModelAtom);
 	const apiKey = useAtomValue(aiSidebarApiKeyAtom);
-	const lyrics = useAtomValue(lyricLinesAtom);
-	const [review, setReview] = useState<string | null>(null);
+	const storeLyrics = useAtomValue(lyricLinesAtom);
+	const lyrics = lyricsOverride ?? storeLyrics;
+	const [issues, setIssues] = useState<AiCheckIssue[] | null>(null);
+	const [autoFlagOnCheck, setAutoFlagOnCheck] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 	const { t } = useTranslation();
 
-	const runReview = async () => {
+	const canFlag = Boolean(onFlagIssue || onAutoFlagIssues);
+
+	const runCheck = async () => {
 		setLoading(true);
 		setError(null);
 		try {
-			setReview(
-				await requestAiReview({
-					baseUrl,
-					model,
-					apiKey,
-					lyrics,
-					personality,
-				}),
-			);
+			const found = await requestAiCheck({
+				baseUrl,
+				model,
+				apiKey,
+				lyrics,
+			});
+			setIssues(found);
+			if (autoFlagOnCheck && found.length > 0 && onAutoFlagIssues) {
+				onAutoFlagIssues(found);
+			}
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
 		} finally {
@@ -74,41 +86,69 @@ export function AiSidebar() {
 				borderLeft: "1px solid var(--gray-a5)",
 			}}
 		>
-			<Flex align="center" gap="2">
-				<Bot24Regular />
-				<Heading size="4">{t("aiSidebar.title", "TTML Vibe Check")}</Heading>
+			<Flex align="center" justify="between" gap="2">
+				<Flex align="center" gap="2">
+					<Bot24Regular />
+					<Heading size="4">{t("aiSidebar.checkTitle", "AI Checker")}</Heading>
+				</Flex>
+				{onClose && (
+					<IconButton
+						size="1"
+						variant="ghost"
+						color="gray"
+						onClick={onClose}
+						style={{ cursor: "pointer" }}
+						aria-label={t("common.close", "Close")}
+					>
+						<Dismiss16Regular />
+					</IconButton>
+				)}
 			</Flex>
 			<Text size="1" color="gray">
 				{t(
-					"aiSidebar.disclaimer",
-					"For fun, not validation. It cannot hear your audio.",
+					"aiSidebar.checkDisclaimer",
+					"Checks spelling, capitalization, punctuation, and minor TTML transcription mistakes. Does not check audio timing.",
 				)}
 			</Text>
-			<Select.Root
-				value={personality}
-				onValueChange={(value) => setPersonality(value as AiPersonality)}
-			>
-				<Select.Trigger />
-				<Select.Content>
-					{AI_PERSONALITIES.map((value) => (
-						<Select.Item key={value} value={value}>
-							{personalityLabels[value]}
-						</Select.Item>
-					))}
-				</Select.Content>
-			</Select.Root>
-			<Button
-				onClick={runReview}
-				loading={loading}
-				disabled={lyrics.lyricLines.length === 0}
-			>
-				{t("aiSidebar.review", "Review this TTML")}
-			</Button>
+			{canFlag && onAutoFlagIssues && (
+				<Flex align="center" justify="between" gap="2">
+					<Text as="label" htmlFor="chk-ai-auto-flag" size="1" color="gray">
+						{t("aiSidebar.autoFlagToggle", "Auto-flag found issues")}
+					</Text>
+					<Switch
+						id="chk-ai-auto-flag"
+						size="1"
+						checked={autoFlagOnCheck}
+						onCheckedChange={setAutoFlagOnCheck}
+					/>
+				</Flex>
+			)}
+			<Flex gap="2">
+				<Button
+					onClick={runCheck}
+					loading={loading}
+					disabled={lyrics.lyricLines.length === 0}
+					style={{ flex: 1, cursor: "pointer" }}
+				>
+					{t("aiSidebar.runCheck", "Check TTML")}
+				</Button>
+				{onAutoFlagIssues && issues && issues.length > 0 && (
+					<Button
+						color="red"
+						variant="soft"
+						onClick={() => onAutoFlagIssues(issues)}
+						style={{ cursor: "pointer" }}
+					>
+						<Flag16Regular />
+						{t("aiSidebar.flagAll", "Flag All")} ({issues.length})
+					</Button>
+				)}
+			</Flex>
 			{lyrics.lyricLines.length === 0 && (
 				<Text size="1" color="gray">
 					{t(
 						"aiSidebar.emptyProject",
-						"Add lyrics before asking the robot to judge them.",
+						"Open a TTML with lyrics before running the checker.",
 					)}
 				</Text>
 			)}
@@ -125,15 +165,77 @@ export function AiSidebar() {
 						<Text color="red" size="2">
 							{error}
 						</Text>
-					) : review ? (
-						<MarkdownReview>{review}</MarkdownReview>
-					) : (
+					) : issues === null ? (
 						<Text color="gray" size="2">
 							{t(
-								"aiSidebar.empty",
-								"Pick a personality, then let it have opinions about your TTML.",
+								"aiSidebar.checkEmpty",
+								"Click Check TTML to scan for typos, missing commas, capitalization, and transcription issues.",
 							)}
 						</Text>
+					) : issues.length === 0 ? (
+						<Text color="green" size="2">
+							{t(
+								"aiSidebar.noIssues",
+								"No spelling, punctuation, or capitalization issues found.",
+							)}
+						</Text>
+					) : (
+						<Flex direction="column" gap="2">
+							{issues.map((issue, idx) => (
+								<Card
+									key={`${issue.lineIndex}-${issue.category}-${idx}`}
+									size="1"
+									style={{
+										backgroundColor: "var(--gray-a2)",
+										border: "1px solid var(--gray-a4)",
+									}}
+								>
+									<Flex direction="column" gap="1">
+										<Flex align="center" justify="between" gap="2">
+											<Flex align="center" gap="1" wrap="wrap">
+												<Badge size="1" color="red" variant="soft">
+													{issue.category}
+												</Badge>
+												<Badge size="1" color="gray" variant="surface">
+													Line #{issue.lineIndex + 1}
+												</Badge>
+											</Flex>
+											{onFlagIssue && (
+												<Button
+													size="1"
+													variant="ghost"
+													color="red"
+													onClick={() => onFlagIssue(issue)}
+													style={{ cursor: "pointer" }}
+												>
+													<Flag16Regular />
+													{t("aiSidebar.flagOne", "Flag")}
+												</Button>
+											)}
+										</Flex>
+										{(issue.quotedText || issue.suggestion) && (
+											<Text size="1">
+												{issue.quotedText && (
+													<Text weight="bold">&ldquo;{issue.quotedText}&rdquo;</Text>
+												)}
+												{issue.suggestion &&
+													issue.suggestion !== issue.quotedText && (
+														<>
+															{" "}→{" "}
+															<Text color="green" weight="medium">
+																&ldquo;{issue.suggestion}&rdquo;
+															</Text>
+														</>
+													)}
+											</Text>
+										)}
+										<Text size="1" color="gray">
+											{issue.note}
+										</Text>
+									</Flex>
+								</Card>
+							))}
+						</Flex>
 					)}
 				</Box>
 			</Card>
@@ -141,7 +243,7 @@ export function AiSidebar() {
 				<Text size="1" color="gray">
 					{t(
 						"aiSidebar.dataNotice",
-						"A review sends this project’s lyric text, metadata, sections, and timing to your configured provider.",
+						"Checks send this track’s lyric text, metadata, and sections to your configured AI provider.",
 					)}
 				</Text>
 			</Box>

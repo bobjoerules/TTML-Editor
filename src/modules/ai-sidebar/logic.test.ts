@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { newLyricLine, newLyricWord, type TTMLLyric } from "$/types/ttml";
-import { createReviewMessages, createReviewPayload } from "./logic";
+import {
+	createCheckMessages,
+	createReviewMessages,
+	createReviewPayload,
+	parseAiCheckIssues,
+} from "./logic";
 
 const lyric = (): TTMLLyric => {
 	const line = newLyricLine();
@@ -39,5 +44,27 @@ describe("AI fun sidebar payload", () => {
 		const payload = createReviewPayload(large);
 		expect(JSON.stringify(payload).length).toBeLessThanOrEqual(12_000);
 		expect(payload.truncated).toBe(true);
+	});
+});
+
+describe("AI transcription checker", () => {
+	it("builds proofreading check messages with JSON output instructions", () => {
+		const messages = createCheckMessages(lyric());
+		expect(messages[0].content).toContain("JSON array");
+		expect(messages[0].content).toContain("capitalization");
+	});
+
+	it("parses JSON issues even when wrapped in markdown fences and filters invalid line indices", () => {
+		const raw = '```json\n[{"lineIndex":0,"category":"Spelling","quotedText":"helo","suggestion":"hello","note":"Typo"},{"lineIndex":99,"category":"Punctuation","quotedText":"x","suggestion":"x,","note":"Missing comma"}]\n```';
+		const issues = parseAiCheckIssues(raw, 1);
+		expect(issues).toEqual([
+			{
+				lineIndex: 0,
+				category: "Spelling",
+				quotedText: "helo",
+				suggestion: "hello",
+				note: "Typo",
+			},
+		]);
 	});
 });

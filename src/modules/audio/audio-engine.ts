@@ -15,6 +15,8 @@ import {
 } from "$/modules/audio/states/index.ts";
 import { AudioWorkerClient } from "$/modules/audio/workers/audio-worker-client";
 import { saveAudioToCache } from "$/modules/project/autosave/autosave";
+import { audioDownloadFolderAtom } from "$/modules/settings/states/index.ts";
+import { saveDownloadedAudioToFolder } from "./utils/saveDownloadedAudio";
 import { globalStore } from "$/states/store.ts";
 import { log } from "$/utils/logging";
 import { PcmClock, replayFrame, seekFrame } from "./utils/pcm-clock";
@@ -1257,6 +1259,12 @@ export class AudioEngine extends EventTarget {
 				path: (src as any).path || undefined,
 				blob: src,
 			}).catch(() => {});
+			if ((src as any).isAutoDownloaded) {
+				const downloadFolder = globalStore.get(audioDownloadFolderAtom);
+				if (downloadFolder) {
+					void saveDownloadedAudioToFolder(src, downloadFolder);
+				}
+			}
 		}
 		const generation = this.loadGeneration;
 		const abort = new AbortController();

@@ -556,10 +556,7 @@ export const SpicyLyrics = memo(
 									"--line-shadow-alpha",
 									String(currentGlow * 0.5),
 								);
-								node.style.setProperty(
-									"--line-gradient-position",
-									`${status === "active" ? lineProgress * 100 : status === "sung" ? 100 : -20}%`,
-								);
+								node.style.setProperty("--line-gradient-position", "100%");
 							}
 						}
 					}

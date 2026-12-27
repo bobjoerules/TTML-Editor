@@ -112,6 +112,17 @@ export const repairEnglishSyllables = (syllables: string[]): string[] => {
 		}
 	}
 
+	// Merge trailing silent-e consonant+e fragment (e.g. clo-se -> close,
+	// lo-ve -> love, ti-me -> time) without touching valid syllabic -le endings
+	// (e.g. ta-ble, ap-ple, lit-tle, can-dle) or real vowel-bearing syllables.
+	if (result.length >= 2) {
+		const last = result[result.length - 1];
+		if (/^[cdfgkmnpqrstvxz]e$/i.test(last)) {
+			result[result.length - 2] += last;
+			result.pop();
+		}
+	}
+
 	return result.filter(Boolean);
 };
 
@@ -629,8 +640,13 @@ export const enhancedEnglishSplit = (word: string): string[] => {
 	}
 
 	// 3. Prosodic Dictionary + morphological inflections
+	// Trust exact 1-syllable dictionary entries (e.g. "close": 0 -> ["close"])
+	// instead of falling through to the compromise-speech heuristic.
 	const dictParts = lookupDictionaryParts(trimmed);
-	if (dictParts && dictParts.length > 1) {
+	if (dictParts) {
+		if (dictParts.length <= 1) {
+			return [word];
+		}
 		const repaired = repairEnglishSyllables(dictParts);
 		return applySplitsToWord(word, repaired);
 	}
@@ -669,7 +685,10 @@ export const prosodicSplit = (word: string): string[] => {
 	}
 
 	const dictParts = lookupDictionaryParts(trimmed);
-	if (dictParts && dictParts.length > 1) {
+	if (dictParts) {
+		if (dictParts.length <= 1) {
+			return [word];
+		}
 		return applySplitsToWord(word, repairEnglishSyllables(dictParts));
 	}
 

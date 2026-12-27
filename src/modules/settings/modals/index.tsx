@@ -1,4 +1,5 @@
 import {
+	Bot24Regular,
 	Dismiss16Regular,
 	Edit24Regular,
 	Folder24Regular,
@@ -31,6 +32,7 @@ import { settingsDialogAtom, settingsTabAtom } from "$/states/dialogs.ts";
 import { filterSettings, type SettingSearchItem } from "../searchIndex";
 import { SettingsAboutTab } from "./about";
 import { SettingsAccountTab } from "./account";
+import { SettingsAiTab } from "./ai";
 import { SettingsAppearanceTab } from "./appearance";
 import { AudioSettingsTab } from "./audio";
 import { SettingsBackupTab } from "./backup";
@@ -324,6 +326,14 @@ export const SettingsDialog = memo(() => {
 							>
 								{t("settingsDialog.tab.appearance", "Appearance")}
 							</NavigationItem>
+							<NavigationItem
+								value="ai"
+								icon={<Bot24Regular />}
+								matchCount={tabMatchCounts["ai"]}
+								onSelect={() => searchQuery && setSearchQuery("")}
+							>
+								{t("settingsDialog.tab.ai", "AI")}
+							</NavigationItem>
 							{import.meta.env.TAURI_ENV_PLATFORM && (
 								<NavigationItem
 									value="discord"
@@ -446,6 +456,15 @@ export const SettingsDialog = memo(() => {
 											</Flex>
 										)}
 
+										{matchingTabs.has("ai") && (
+											<Flex direction="column" gap="2">
+												<Heading size="4">
+													{t("settingsDialog.tab.ai", "AI")}
+												</Heading>
+												<SettingsAiTab />
+											</Flex>
+										)}
+
 										{import.meta.env.TAURI_ENV_PLATFORM &&
 											matchingTabs.has("discord") && (
 												<Flex direction="column" gap="2">
@@ -553,6 +572,17 @@ export const SettingsDialog = memo(() => {
 										title={t("settingsDialog.tab.appearance", "Appearance")}
 									>
 										<SettingsAppearanceTab />
+									</SettingsPage>
+								</Tabs.Content>
+								<Tabs.Content value="ai" className={styles.tabContent}>
+									<SettingsPage
+										title={t("settingsDialog.tab.ai", "AI")}
+										description={t(
+											"settingsDialog.page.aiDesc",
+											"Configure your OpenAI-compatible provider for AI reviews and proofreading.",
+										)}
+									>
+										<SettingsAiTab />
 									</SettingsPage>
 								</Tabs.Content>
 								{import.meta.env.TAURI_ENV_PLATFORM && (

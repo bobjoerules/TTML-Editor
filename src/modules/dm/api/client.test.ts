@@ -143,8 +143,8 @@ describe("DmApi", () => {
 
 			const result = await DmApi.searchAndGetAudio("cardigan", "Taylor Swift");
 			expect(result).not.toBeNull();
-			expect(result?.fileName).toBe("Taylor Swift - cardigan.mp3");
-			expect(result?.qualityName).toBe("MP3 128k");
+			expect(result?.fileName).toBe("Taylor Swift - cardigan.flac");
+			expect(result?.qualityName).toBe("FLAC");
 			expect(result?.audioBlob).toBe(fakeBlob);
 		});
 	});

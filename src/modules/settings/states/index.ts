@@ -69,6 +69,10 @@ export const jooxAudioQualityAtom = atomWithStorage<string>(
 	"jooxAudioQuality",
 	"320",
 );
+export const audioDownloadFolderAtom = atomWithStorage<string>(
+	"audioDownloadFolder",
+	"",
+);
 
 export const latencyTestBPMAtom = atomWithStorage("latencyTestBPM", 120);
 

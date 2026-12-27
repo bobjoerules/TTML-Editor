@@ -176,3 +176,187 @@ export async function requestAiReview({
 	if (!content) throw new Error("The AI returned no review.");
 	return content;
 }
+
+export type AiCheckCategory =
+	| "Spelling"
+	| "Suggest syllable split"
+	| "Punctuation"
+	| "Background vocals"
+	| "Missing word"
+	| "Other";
+
+export interface AiCheckIssue {
+	lineIndex: number;
+	category: AiCheckCategory;
+	quotedText: string;
+	suggestion: string;
+	note: string;
+}
+
+const VALID_CHECK_CATEGORIES = new Set<AiCheckCategory>([
+	"Spelling",
+	"Suggest syllable split",
+	"Punctuation",
+	"Background vocals",
+	"Missing word",
+	"Other",
+]);
+
+function formatLineSplits(words: TTMLLyric["lyricLines"][number]["words"]): string | undefined {
+	if (!words || words.length < 2) return undefined;
+	let out = "";
+	let hasSplit = false;
+	for (let i = 0; i < words.length; i++) {
+		const w = words[i].word ?? "";
+		if (!w) continue;
+		if (i > 0) {
+			const prev = words[i - 1].word ?? "";
+			const prevIsSpace = prev.length > 0 && prev.trim().length === 0;
+			const currIsSpace = w.length > 0 && w.trim().length === 0;
+			if (!prevIsSpace && !currIsSpace && !/\s$/.test(prev) && !/^\s/.test(w)) {
+				out += "\\";
+				hasSplit = true;
+			}
+		}
+		out += w;
+	}
+	return hasSplit ? out.trim().slice(0, MAX_TEXT_LENGTH) : undefined;
+}
+
+export function createCheckMessages(lyrics: TTMLLyric) {
+	const base = createReviewPayload(lyrics);
+	const payload = {
+		...base,
+		lyrics: base.lyrics.map((line) => {
+			const src = lyrics.lyricLines[line.index];
+			const splits = src ? formatLineSplits(src.words) : undefined;
+			return splits ? { ...line, splits } : line;
+		}),
+	};
+	return [
+		{
+			role: "system",
+			content: `You are a careful TTML lyric proofreader. Inspect the supplied lyrics for minor spelling and TTML transcription mistakes ONLY:
+- Spelling typos
+- Incorrect syllable splits (when "splits" is present using "\\" between syllables, e.g. "Whe\\ne\\ver" -> "When\\ev\\er")
+- Missing or incorrect commas, apostrophes, or punctuation
+- Incorrect capitalization (e.g. lowercase standalone "i", inconsistent line-start capitalization, wrong proper noun casing)
+- Stray/double spaces or obvious transcription artifacts
+- Obvious missing or incorrect background vocal formatting
+
+Rules:
+1. Do NOT flag intentional lyric slang/contractions (e.g. gonna, wanna, ain't, 'cause, callin', tryna).
+2. Do NOT guess about audio timing (you cannot hear the audio).
+3. Only flag syllable splits that are clearly wrong or awkward — do not nitpick valid splits.
+4. Return ONLY a JSON array (no markdown fences, no commentary). Return [] if there are no issues.
+5. Each item must have:
+   - "lineIndex": 0-based line index matching the input "index"
+   - "category": one of "Spelling", "Suggest syllable split", "Punctuation", "Background vocals", "Missing word", "Other"
+   - "quotedText": exact short phrase or word from that line (for syllable splits, use the current "\\" form like "Whe\\ne\\ver")
+   - "suggestion": the corrected text (for syllable splits, use the suggested "\\" form like "When\\ev\\er")
+   - "note": short, clear explanation (max 15 words)`,
+		},
+		{
+			role: "user",
+			content: `Check this TTML for minor spelling, syllable splits, capitalization, punctuation, and transcription mistakes:\n${JSON.stringify(payload)}`,
+		},
+	];
+}
+
+export function parseAiCheckIssues(
+	raw: string,
+	lineCount: number,
+): AiCheckIssue[] {
+	const cleaned = raw
+		.trim()
+		.replace(/^```(?:json)?\s*/i, "")
+		.replace(/\s*```$/, "")
+		.trim();
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(cleaned);
+	} catch {
+		const start = cleaned.indexOf("[");
+		const end = cleaned.lastIndexOf("]");
+		if (start === -1 || end <= start) {
+			throw new Error("The AI did not return valid JSON issues.");
+		}
+		parsed = JSON.parse(cleaned.slice(start, end + 1));
+	}
+	if (!Array.isArray(parsed)) {
+		throw new Error("Expected a JSON array of issues from the AI.");
+	}
+	const issues: AiCheckIssue[] = [];
+	for (const item of parsed) {
+		if (!item || typeof item !== "object") continue;
+		const rec = item as Record<string, unknown>;
+		const idx = Number(rec.lineIndex);
+		if (!Number.isInteger(idx) || idx < 0 || idx >= lineCount) continue;
+		const rawCat = String(rec.category || "Other").trim() as AiCheckCategory;
+		const category: AiCheckCategory = VALID_CHECK_CATEGORIES.has(rawCat)
+			? rawCat
+			: "Other";
+		const quotedText = String(rec.quotedText || "").trim();
+		const suggestion = String(rec.suggestion || "").trim();
+		const note = String(rec.note || "").trim();
+		if (!note && !suggestion) continue;
+		issues.push({
+			lineIndex: idx,
+			category,
+			quotedText,
+			suggestion,
+			note:
+				note ||
+				(suggestion
+					? `Change "${quotedText}" to "${suggestion}".`
+					: `Check "${quotedText}".`),
+		});
+	}
+	return issues;
+}
+
+export async function requestAiCheck({
+	baseUrl,
+	model,
+	apiKey,
+	lyrics,
+}: {
+	baseUrl: string;
+	model: string;
+	apiKey: string;
+	lyrics: TTMLLyric;
+}): Promise<AiCheckIssue[]> {
+	const isLocal =
+		baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1");
+	if (!baseUrl.trim() || !model.trim() || (!apiKey.trim() && !isLocal)) {
+		throw new Error(
+			"Add an endpoint, model, and API key in Settings > AI first.",
+		);
+	}
+	const headers: Record<string, string> = {
+		"Content-Type": "application/json",
+	};
+	if (apiKey.trim()) {
+		headers.Authorization = `Bearer ${apiKey.trim()}`;
+	}
+	const response = await fetch(
+		`${baseUrl.replace(/\/+$/, "")}/chat/completions`,
+		{
+			method: "POST",
+			headers,
+			body: JSON.stringify({
+				model,
+				messages: createCheckMessages(lyrics),
+				temperature: 0.1,
+			}),
+		},
+	);
+	if (!response.ok) {
+		const error = await response.text();
+		throw new Error(error || `AI request failed (${response.status}).`);
+	}
+	const data = await response.json();
+	const content = getResponseText(data?.choices?.[0]?.message?.content);
+	if (!content) throw new Error("The AI returned no response.");
+	return parseAiCheckIssues(content, lyrics.lyricLines.length);
+}

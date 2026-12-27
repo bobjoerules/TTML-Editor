@@ -114,9 +114,14 @@ export const DmApi = {
 	 * Download audio binary as a Blob reliably.
 	 * Endpoint: /download?id=id
 	 */
-	async downloadAudioBlob(idOrUrl: string | number): Promise<Blob> {
+	async downloadAudioBlob(
+		idOrUrl: string | number,
+		preferredMime?: string,
+	): Promise<Blob> {
 		const url = this.getDownloadUrl(idOrUrl);
-		const mime = "audio/mpeg";
+		const mime =
+			preferredMime ||
+			(url.toUpperCase().includes("FORMAT=FLAC") ? "audio/flac" : "audio/mpeg");
 
 		let upstreamError: string | null = null;
 
@@ -264,24 +269,55 @@ export const DmApi = {
 		if (scored.length === 0) return null;
 
 		for (const { track } of scored.slice(0, 3)) {
-			try {
-				const audioBlob = await this.downloadAudioBlob(track.id);
-				(audioBlob as any).isAutoDownloaded = true;
-				const outArtist = cleanArtist || track.artist || "";
-				const outTitle = cleanTitle || track.name || "audio";
-				const fileName = (outArtist ? `${outArtist} - ${outTitle}` : outTitle)
-					? `${outArtist ? `${outArtist} - ` : ""}${outTitle}.mp3`
-							.replace(/[/\\?%*:|"<>]/g, "-")
-							.trim()
-					: "audio.mp3";
-
-				return {
-					audioBlob,
-					fileName,
+			const attempts: Array<{
+				target: string;
+				ext: string;
+				mime: string;
+				qualityName: string;
+			}> = [
+				{
+					target: `${DM_BASE_URL}/download?id=${encodeURIComponent(track.id)}&format=FLAC`,
+					ext: "flac",
+					mime: "audio/flac",
+					qualityName: "FLAC",
+				},
+				{
+					target: `${DM_BASE_URL}/download?id=${encodeURIComponent(track.id)}&format=MP3_320`,
+					ext: "mp3",
+					mime: "audio/mpeg",
+					qualityName: "MP3 320k",
+				},
+				{
+					target: `${DM_BASE_URL}/download?id=${encodeURIComponent(track.id)}&format=MP3_128`,
+					ext: "mp3",
+					mime: "audio/mpeg",
 					qualityName: "MP3 128k",
-				};
-			} catch {
-				// try next candidate
+				},
+			];
+			for (const attempt of attempts) {
+				try {
+					const audioBlob = await this.downloadAudioBlob(
+						attempt.target,
+						attempt.mime,
+					);
+					(audioBlob as any).isAutoDownloaded = true;
+					const outArtist = cleanArtist || track.artist || "";
+					const outTitle = cleanTitle || track.name || "audio";
+					const baseName = `${outArtist ? `${outArtist} - ` : ""}${outTitle}`
+						.replace(/[/\\?%*:|"<>]/g, "-")
+						.trim();
+					const fileName = baseName
+						? `${baseName}.${attempt.ext}`
+						: `audio.${attempt.ext}`;
+
+					return {
+						audioBlob,
+						fileName,
+						qualityName: attempt.qualityName,
+					};
+				} catch {
+					// try next format / candidate
+				}
 			}
 		}
 

@@ -1,0 +1,31 @@
+{
+	"manifest_version": 3,
+	"name": "TTML Editor Review",
+	"version": "1.0.0",
+	"description": "Adds a Review button next to .ttml files on Spicy Lyrics maker review pages to open them directly in TTML Editor Review Mode.",
+	"permissions": ["storage"],
+	"host_permissions": [
+		"https://applications.spicylyrics.org/*",
+		"http://127.0.0.1/*"
+	],
+	"action": {
+		"default_popup": "popup.html",
+		"default_title": "TTML Editor Review"
+	},
+	"background": {
+		"service_worker": "background.js"
+	},
+	"content_scripts": [
+		{
+			"matches": ["https://applications.spicylyrics.org/review/maker/*"],
+			"js": ["page-bridge.js"],
+			"world": "MAIN",
+			"run_at": "document_start"
+		},
+		{
+			"matches": ["https://applications.spicylyrics.org/review/maker/*"],
+			"js": ["content.js"],
+			"run_at": "document_idle"
+		}
+	]
+}

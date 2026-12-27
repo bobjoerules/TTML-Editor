@@ -69,3 +69,8 @@ export const ttmlSavedReviewsAtom = atomWithStorage<SavedReview[]>(
 	"tf:savedReviews",
 	[],
 );
+
+export const ttmlReviewCacheAudioAtom = atomWithStorage<boolean>(
+	"tf:cacheReviewAudio",
+	true,
+);
