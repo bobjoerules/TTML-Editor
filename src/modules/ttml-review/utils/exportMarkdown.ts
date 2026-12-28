@@ -54,22 +54,28 @@ export function getWordsSplitText(words: { word: string }[]): string {
 	return out.trim();
 }
 
+export type ReviewExportFormat = "discord" | "spicy";
+
 export interface BuildDiscordMarkdownOptions {
 	flags: ReviewFlag[];
 	lines: ReviewLine[];
 	includeLineNumbers?: boolean;
 	trackTitle?: string;
 	trackArtist?: string;
+	format?: ReviewExportFormat;
 }
 
 export function buildDiscordReviewMarkdown({
 	flags,
 	lines,
 	includeLineNumbers = true,
+	format = "discord",
 }: BuildDiscordMarkdownOptions): string {
 	if (!flags || flags.length === 0) {
 		return "";
 	}
+
+	const isSpicy = format === "spicy";
 
 	const sortedFlags = [...flags].sort((a, b) => {
 		const aIsWriter = a.targetType === "writer" || a.lineIndex < 0;
@@ -86,7 +92,9 @@ export function buildDiscordReviewMarkdown({
 		const isWriter = flag.targetType === "writer" || flag.lineIndex < 0;
 		if (isWriter) {
 			const writerName = flag.writerName || flag.quotedText || "Songwriter";
-			const header = `> -# Songwriter Credit\n`;
+			const header = isSpicy
+				? `> *Songwriter Credit*\n`
+				: `> -# Songwriter Credit\n`;
 			const body = `> Written by __${writerName}__\n`;
 			const label = getFlagLabel(flag);
 			const noteSuffix = flag.notes ? `: ${flag.notes}` : "";
@@ -102,7 +110,9 @@ export function buildDiscordReviewMarkdown({
 
 		const timeClock = formatTimestampClock(line.startTime);
 		const lineNumTag = includeLineNumbers ? ` · Line ${line.lineNumber}` : "";
-		const header = `> -# [${timeClock}]${lineNumTag}\n`;
+		const header = isSpicy
+			? `> *[${timeClock}]${lineNumTag}*\n`
+			: `> -# [${timeClock}]${lineNumTag}\n`;
 
 		// Format line with __ around flagged words
 		let formattedLineText = "";

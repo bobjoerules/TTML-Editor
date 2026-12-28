@@ -4,6 +4,7 @@
  * Adapted from SpotMatch by TheX24 for the Spicy Lyrics community.
  */
 
+import { fetchLyricsRmm } from "$/modules/apple-ttml/api/lyricsRmmClient";
 import { checkIsTauri } from "$/modules/spotify/client";
 
 export const TRACK_ID_RE =
@@ -574,9 +575,17 @@ export async function resolveSourceTrack(
 
 	// 2. Try RMM Revival Lyrics / Metadata endpoint
 	try {
-		const rmmJson = await fetchSafeText(
-			`https://lyrics.rmmreviv.al/lyrics?id=${encodeURIComponent(trackId)}`,
-		);
+		const url = `https://lyrics.rmmreviv.al/lyrics?id=${encodeURIComponent(trackId)}`;
+		let rmmJson: string | null = null;
+		try {
+			const res = await fetchLyricsRmm(url);
+			if (res.ok) rmmJson = await res.text();
+		} catch {
+			// fall through
+		}
+		if (!rmmJson) {
+			rmmJson = await fetchSafeText(url);
+		}
 		if (rmmJson) {
 			const data = JSON.parse(rmmJson);
 			if (data && data.name && data.artist) {
@@ -801,7 +810,16 @@ async function searchRmm(query: string): Promise<
 > {
 	try {
 		const url = `https://lyrics.rmmreviv.al/search?q=${encodeURIComponent(query)}`;
-		const jsonText = await fetchSafeText(url);
+		let jsonText: string | null = null;
+		try {
+			const res = await fetchLyricsRmm(url);
+			if (res.ok) jsonText = await res.text();
+		} catch {
+			// fall through
+		}
+		if (!jsonText) {
+			jsonText = await fetchSafeText(url);
+		}
 		if (jsonText) {
 			const data = JSON.parse(jsonText);
 			if (Array.isArray(data.results)) {

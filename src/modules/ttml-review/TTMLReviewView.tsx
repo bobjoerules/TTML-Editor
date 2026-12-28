@@ -25,6 +25,7 @@ import {
 	Heading,
 	IconButton,
 	ScrollArea,
+	SegmentedControl,
 	Switch,
 	Text,
 	TextField,
@@ -63,6 +64,7 @@ import {
 import { FlagEditSheet } from "./components/FlagEditSheet";
 import {
 	ttmlReviewCacheAudioAtom,
+	ttmlReviewExportFormatAtom,
 	ttmlReviewFlagsAtom,
 	ttmlReviewIncludeLineNumbersAtom,
 	ttmlReviewPreviewWidthAtom,
@@ -314,7 +316,7 @@ const LineWordsList: FC<LineWordsListProps> = ({
 						}}
 						title={
 							wordFlag
-								? `${getFlagLabel(wordFlag.tpl)}: ${
+								? `${getFlagLabel(wordFlag)}: ${
 										wordFlag.notes || wordFlag.autoNote || "Flagged"
 									}`
 								: t(
@@ -377,7 +379,7 @@ const LineWordsList: FC<LineWordsListProps> = ({
 					return (
 						<Tooltip
 							key={w.id || `${lineIdx}-${wIdx}`}
-							content={`${getFlagLabel(wordFlag.tpl)}: ${
+							content={`${getFlagLabel(wordFlag)}: ${
 								wordFlag.notes || wordFlag.autoNote || "Flagged"
 							}`}
 						>
@@ -491,6 +493,7 @@ export const TTMLReviewView = () => {
 	const [includeLineNumbers, setIncludeLineNumbers] = useAtom(
 		ttmlReviewIncludeLineNumbersAtom,
 	);
+	const [exportFormat, setExportFormat] = useAtom(ttmlReviewExportFormatAtom);
 	const [showRomaji, setShowRomaji] = useAtom(ttmlReviewRomajiAtom);
 	const activeLineRef = useRef<HTMLDivElement | null>(null);
 
@@ -1056,7 +1059,11 @@ export const TTMLReviewView = () => {
 			const words = line.words || [];
 			let startWordIndex = 0;
 			let endWordIndex = Math.max(0, words.length - 1);
-			const needle = issue.quotedText.trim().toLowerCase();
+			const needle = issue.quotedText
+				.replace(/\\/g, "")
+				.trim()
+				.replace(/\s+/g, " ")
+				.toLowerCase();
 			if (needle && words.length > 0) {
 				const exactIdx = words.findIndex(
 					(w) => w.word.trim().toLowerCase() === needle,
@@ -1065,12 +1072,46 @@ export const TTMLReviewView = () => {
 					startWordIndex = exactIdx;
 					endWordIndex = exactIdx;
 				} else {
-					const partialIdx = words.findIndex((w) =>
-						w.word.toLowerCase().includes(needle),
+					// Match across multiple word/syllable tokens using character offsets
+					const hasSpaces = words.some(
+						(w) =>
+							(w.word.length > 0 && w.word.trim().length === 0) ||
+							/\s$/.test(w.word),
 					);
-					if (partialIdx >= 0) {
-						startWordIndex = partialIdx;
-						endWordIndex = partialIdx;
+					const ranges: Array<{ idx: number; start: number; end: number }> = [];
+					let fullText = "";
+					for (let i = 0; i < words.length; i++) {
+						if (i > 0 && !hasSpaces) {
+							fullText += " ";
+						}
+						const part = words[i].word || "";
+						const start = fullText.length;
+						fullText += part.toLowerCase();
+						ranges.push({ idx: i, start, end: fullText.length });
+					}
+					const matchPos = fullText.indexOf(needle);
+					if (matchPos >= 0) {
+						const matchEnd = matchPos + needle.length;
+						const overlapping = ranges.filter(
+							(r) =>
+								r.end > matchPos &&
+								r.start < matchEnd &&
+								words[r.idx].word.trim().length > 0,
+						);
+						if (overlapping.length > 0) {
+							startWordIndex = overlapping[0].idx;
+							endWordIndex = overlapping[overlapping.length - 1].idx;
+						}
+					} else {
+						const partialIdx = words.findIndex(
+							(w) =>
+								w.word.trim().length > 0 &&
+								w.word.toLowerCase().includes(needle),
+						);
+						if (partialIdx >= 0) {
+							startWordIndex = partialIdx;
+							endWordIndex = partialIdx;
+						}
 					}
 				}
 			}
@@ -1160,6 +1201,7 @@ export const TTMLReviewView = () => {
 			includeLineNumbers,
 			trackTitle: trackInfo?.title,
 			trackArtist: trackInfo?.artist,
+			format: exportFormat,
 		});
 
 		if (!markdown) {
@@ -1217,6 +1259,7 @@ export const TTMLReviewView = () => {
 			includeLineNumbers,
 			trackTitle: trackInfo?.title,
 			trackArtist: trackInfo?.artist,
+			format: exportFormat,
 		});
 
 		const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
@@ -1721,7 +1764,9 @@ export const TTMLReviewView = () => {
 						style={{ fontWeight: 600, cursor: "pointer" }}
 					>
 						<Copy16Regular />
-						{t("ttmlReview.copyForDiscord", "Copy for Discord")}
+						{exportFormat === "spicy"
+							? t("ttmlReview.copyForSpicy", "Copy for Spicy")
+							: t("ttmlReview.copyForDiscord", "Copy for Discord")}
 						{flags.length > 0 && ` (${flags.length})`}
 					</Button>
 
@@ -1839,6 +1884,20 @@ export const TTMLReviewView = () => {
 							{t("ttmlReview.lineNumbers", "Line numbers")}
 						</Text>
 					</Flex>
+
+					{/* Export format */}
+					<SegmentedControl.Root
+						size="1"
+						value={exportFormat}
+						onValueChange={(value) =>
+							setExportFormat(value as "discord" | "spicy")
+						}
+					>
+						<SegmentedControl.Item value="discord">
+							Discord
+						</SegmentedControl.Item>
+						<SegmentedControl.Item value="spicy">Spicy</SegmentedControl.Item>
+					</SegmentedControl.Root>
 
 					{/* Cache review audio locally */}
 					<Tooltip
@@ -2440,7 +2499,7 @@ export const TTMLReviewView = () => {
 																			size="1"
 																			variant="solid"
 																		>
-																			{getFlagLabel(flag.tpl)}
+																			{getFlagLabel(flag)}
 																		</Badge>
 																		<Text
 																			size="1"

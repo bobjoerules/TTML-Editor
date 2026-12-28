@@ -74,3 +74,8 @@ export const ttmlReviewCacheAudioAtom = atomWithStorage<boolean>(
 	"tf:cacheReviewAudio",
 	true,
 );
+
+export const ttmlReviewExportFormatAtom = atomWithStorage<"discord" | "spicy">(
+	"tf:exportFormat",
+	"discord",
+);

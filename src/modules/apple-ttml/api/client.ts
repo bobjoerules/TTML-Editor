@@ -93,10 +93,33 @@ export function isSpotifyTrackId(input: string): boolean {
 	return /^[a-zA-Z0-9]{18,25}$/.test(id);
 }
 
-const BASE_URL = "https://lyrics.rmmreviv.al";
+import { fetchLyricsRmm, LYRICS_RMM_BASE_URL } from "./lyricsRmmClient";
+
+const BASE_URL = LYRICS_RMM_BASE_URL;
 
 async function fetchAppleJson<T>(endpoint: string): Promise<T> {
 	const url = `${BASE_URL}${endpoint}`;
+
+	// Try direct fetch first so we can capture ETag and send If-None-Match
+	// (unlocks SpicyLyrics results on both web and desktop).
+	try {
+		const res = await fetchLyricsRmm(url);
+		if (res.ok) {
+			return (await res.json()) as T;
+		}
+		if (res.status === 404) {
+			throw new Error("Track or lyrics not found for this Spotify ID.");
+		}
+	} catch (directErr) {
+		if (
+			directErr instanceof Error &&
+			directErr.message.includes("Track or lyrics not found")
+		) {
+			throw directErr;
+		}
+		console.warn("Direct fetchLyricsRmm failed, falling back:", directErr);
+	}
+
 	const isTauri =
 		typeof window !== "undefined" &&
 		(!!(window as unknown as { __TAURI__?: unknown }).__TAURI__ ||
@@ -115,26 +138,14 @@ async function fetchAppleJson<T>(endpoint: string): Promise<T> {
 				throw new Error("Track or lyrics not found for this Spotify ID.");
 			}
 			console.warn(
-				"Tauri fetch_apple_ttml failed, falling back to fetch:",
+				"Tauri fetch_apple_ttml failed, falling back to proxy fetch:",
 				tauriErr,
 			);
 		}
 	}
 
-	// Browser / Web fallback
+	// Browser / Web fallback via CORS proxies
 	try {
-		const res = await fetch(url);
-		if (!res.ok) {
-			if (res.status === 404) {
-				throw new Error("Track or lyrics not found for this Spotify ID.");
-			}
-			throw new Error(
-				`Failed to fetch lyrics (${res.status} ${res.statusText})`,
-			);
-		}
-		return (await res.json()) as T;
-	} catch (webErr) {
-		// Attempt CORS proxy in web mode if direct fetch failed
 		const encoded = encodeURIComponent(url);
 		const corsProxies = [
 			`https://proxy.bobjoerules.com/?url=${encoded}`,
@@ -152,6 +163,8 @@ async function fetchAppleJson<T>(endpoint: string): Promise<T> {
 				// try next proxy
 			}
 		}
+		throw new Error("Failed to fetch lyrics from all sources.");
+	} catch (webErr) {
 
 		throw webErr;
 	}

@@ -54,6 +54,42 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v7.1.1
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 28, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Review Auto-Flag &amp; Badge Fixes:</strong> Fixed
+											AI Auto-Flag highlighting the entire line on multi-word
+											quotes and fixed flag badges showing &ldquo;Flag&rdquo;
+											instead of their category label.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Spicy Lyrics Export Format:</strong> Added a
+											Discord / Spicy markdown format toggle in Review Mode so
+											Spicy exports omit Discord-only <code>-#</code> prefixes.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>SpicyLyrics API Access:</strong> Added rolling{" "}
+											<code>ETag</code> / <code>If-None-Match</code> handling
+											for <code>lyrics.rmmreviv.al</code> requests across lyric
+											import, Spotify resolution, and SpotMatch.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v7.1.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

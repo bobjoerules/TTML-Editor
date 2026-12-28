@@ -3,6 +3,8 @@
  * Resolves Spotify track and album links to metadata without requiring user API credentials.
  */
 
+import { fetchLyricsRmm } from "$/modules/apple-ttml/api/lyricsRmmClient";
+
 export interface ResolvedTrack {
 	type: "track";
 	id: string;
@@ -311,7 +313,17 @@ async function fetchRmmRevivalLyrics(trackId: string): Promise<{
 	const url = `https://lyrics.rmmreviv.al/lyrics?id=${encodeURIComponent(trackId)}`;
 	let rawJson: string | null = null;
 
-	if (checkIsTauri()) {
+	// Try direct fetch first to capture ETag and send If-None-Match (unlocks SpicyLyrics)
+	try {
+		const res = await fetchLyricsRmm(url);
+		if (res.ok) {
+			rawJson = await res.text();
+		}
+	} catch {
+		// fall through to Tauri fallback
+	}
+
+	if (!rawJson && checkIsTauri()) {
 		try {
 			const { invoke } = await import("@tauri-apps/api/core");
 			try {
@@ -320,7 +332,7 @@ async function fetchRmmRevivalLyrics(trackId: string): Promise<{
 				rawJson = await invoke<string>("fetch_apple_ttml", { url });
 			}
 		} catch {
-			// fall through to web fetch
+			// ignore
 		}
 	}
 
@@ -583,7 +595,7 @@ export const SpotifyResolver = {
 		if (oembed?.title) {
 			// Attempt to find exact track match by Spotify ID using search
 			try {
-				const searchRes = await fetch(
+				const searchRes = await fetchLyricsRmm(
 					`https://lyrics.rmmreviv.al/search?q=${encodeURIComponent(oembed.title)}`,
 				);
 				if (searchRes.ok) {
