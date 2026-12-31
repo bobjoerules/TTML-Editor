@@ -33,7 +33,16 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { currentTimeAtom } from "$/modules/audio/states/index.ts";
+import { audioEngine } from "$/modules/audio/audio-engine.ts";
+import {
+	audioBufferAtom,
+	currentTimeAtom,
+} from "$/modules/audio/states/index.ts";
+import {
+	spectrogramContainerWidthAtom,
+	spectrogramScrollLeftAtom,
+	spectrogramZoomAtom,
+} from "$/modules/spectrogram/states/index.ts";
 import {
 	LayoutMode,
 	keepPlayingWordInViewAtom,
@@ -1196,6 +1205,37 @@ const LyricSyncWordView: FC<{
 						state.add(syncId);
 					}
 				});
+
+				// If clicking an already-synced word that is outside the visible spectrogram
+				// (or when the spectrogram is hidden), snap playback and view area to it.
+				const isSynced = word.startTime > 0 || word.endTime > 0;
+				if (isSynced) {
+					const scrollLeft = store.get(spectrogramScrollLeftAtom);
+					const zoom = store.get(spectrogramZoomAtom);
+					const containerWidth = store.get(spectrogramContainerWidthAtom);
+					const audioBuffer = store.get(audioBufferAtom);
+					const spectrogramHidden = containerWidth <= 0;
+					let outOfView = spectrogramHidden;
+					const wordStartX = (word.startTime / 1000) * zoom;
+					const wordEndX = (Math.max(word.endTime, word.startTime) / 1000) * zoom;
+					if (!spectrogramHidden && zoom > 0) {
+						outOfView =
+							wordEndX < scrollLeft || wordStartX > scrollLeft + containerWidth;
+					}
+					if (outOfView) {
+						audioEngine.seekMusic(word.startTime / 1000);
+						store.set(currentTimeAtom, word.startTime);
+						if (!spectrogramHidden && audioBuffer && zoom > 0) {
+							const totalWidth = audioBuffer.duration * zoom;
+							const maxScroll = Math.max(0, totalWidth - containerWidth);
+							const targetScroll = Math.max(
+								0,
+								Math.min(wordStartX - containerWidth / 2, maxScroll),
+							);
+							store.set(spectrogramScrollLeftAtom, targetScroll);
+						}
+					}
+				}
 			}}
 			onClick={(evt) => {
 				evt.stopPropagation();

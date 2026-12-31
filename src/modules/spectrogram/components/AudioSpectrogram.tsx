@@ -61,6 +61,7 @@ import {
 	spectrogramHoverTimeMsAtom,
 	spectrogramOnlyShowSyncLineAtom,
 	spectrogramPlayheadTrackingModeAtom,
+	spectrogramScrollLeftAtom,
 	spectrogramSelectionAtom,
 	spectrogramSplitBgMainAtom,
 } from "$/modules/spectrogram/states";
@@ -378,6 +379,7 @@ export const AudioSpectrogram: FC = memo(() => {
 	const [visibleTiles, setVisibleTiles] = useState<TileComponentProps[]>([]);
 
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+	const virtualScrollContentRef = useRef<HTMLDivElement | null>(null);
 	const [containerWidth, setContainerWidth] = useAtom(
 		spectrogramContainerWidthAtom,
 	);
@@ -385,6 +387,7 @@ export const AudioSpectrogram: FC = memo(() => {
 	const { zoom, scrollLeft, isZooming } = useSpectrogramInteraction(
 		scrollContainerRef,
 		containerWidth,
+		virtualScrollContentRef,
 	);
 
 	const [isHovering, setIsHovering] = useState(false);
@@ -548,7 +551,12 @@ export const AudioSpectrogram: FC = memo(() => {
 	const totalWidth = audioBuffer ? audioBuffer.duration * zoom : 0;
 	const auditionCursorPosition = auditionTime ? auditionTime * zoom : null;
 
-	const transformX = isZooming ? scrollLeft : Math.round(scrollLeft);
+	const transformX =
+		isZooming ||
+		playheadTrackingMode === "follow" ||
+		playheadTrackingMode === "auto"
+			? scrollLeft
+			: Math.round(scrollLeft);
 
 	const minGain = 0.5;
 	const maxGain = 8;
@@ -728,6 +736,7 @@ export const AudioSpectrogram: FC = memo(() => {
 								role="group"
 							>
 								<div
+									ref={virtualScrollContentRef}
 									className={styles.virtualScrollContent}
 									style={{
 										width: `${Math.ceil(totalWidth)}px`,
@@ -819,7 +828,7 @@ export const AudioSpectrogram: FC = memo(() => {
 					<Tooltip
 						content={t(
 							"spectrogram.splitBgMain",
-							"Split background and main vocals",
+							"Split main, background, and overlapping vocals",
 						)}
 						side="left"
 					>
@@ -831,35 +840,103 @@ export const AudioSpectrogram: FC = memo(() => {
 						</IconButton>
 					</Tooltip>
 
-					<Tooltip
-						content={
-							playheadTrackingMode === "follow"
-								? `${t("spectrogram.playheadTrackingMode", "Playhead Tracking")}: ${t("spectrogram.playheadTrackingFollow", "Follow")}`
-								: playheadTrackingMode === "snap"
-									? `${t("spectrogram.playheadTrackingMode", "Playhead Tracking")}: ${t("spectrogram.playheadTrackingSnap", "Snap")}`
-									: `${t("spectrogram.playheadTrackingMode", "Playhead Tracking")}: ${t("spectrogram.playheadTrackingOff", "Off")}`
-						}
-						side="left"
-					>
-						<IconButton
-							variant={playheadTrackingMode === "off" ? "outline" : "solid"}
-							onClick={() => {
-								setPlayheadTrackingMode((prev) => {
-									if (prev === "off") return "snap";
-									if (prev === "snap") return "follow";
-									return "off";
-								});
-							}}
-						>
-							{playheadTrackingMode === "follow" ? (
-								<CenterHorizontal24Regular />
-							) : playheadTrackingMode === "snap" ? (
-								<NextFrame24Regular />
-							) : (
-								<EyeTrackingOff24Regular />
-							)}
-						</IconButton>
-					</Tooltip>
+					{(() => {
+						const trackingModes = [
+							{
+								value: "off" as const,
+								label: t("spectrogram.playheadTrackingOff", "Off"),
+								icon: <EyeTrackingOff24Regular />,
+							},
+							{
+								value: "snap" as const,
+								label: t("spectrogram.playheadTrackingSnap", "Snap"),
+								icon: <NextFrame24Regular />,
+							},
+							{
+								value: "auto-snap" as const,
+								label: t("spectrogram.playheadTrackingAutoSnap", "Snap (Auto)"),
+								icon: (
+									<span className={styles.trackingIconWrap}>
+										<NextFrame24Regular />
+										<span className={styles.trackingAutoBadge}>A</span>
+									</span>
+								),
+							},
+							{
+								value: "follow" as const,
+								label: t("spectrogram.playheadTrackingFollow", "Follow"),
+								icon: <CenterHorizontal24Regular />,
+							},
+							{
+								value: "auto" as const,
+								label: t(
+									"spectrogram.playheadTrackingAutoFollow",
+									"Follow (Auto)",
+								),
+								icon: (
+									<span className={styles.trackingIconWrap}>
+										<CenterHorizontal24Regular />
+										<span className={styles.trackingAutoBadge}>A</span>
+									</span>
+								),
+							},
+						];
+						const activeMode =
+							trackingModes.find((m) => m.value === playheadTrackingMode) ??
+							trackingModes[0];
+						const otherModes = trackingModes.filter(
+							(m) => m.value !== activeMode.value,
+						);
+						const prefix = t(
+							"spectrogram.playheadTrackingMode",
+							"Playhead Tracking",
+						);
+
+						return (
+							<div className={styles.trackingGroup}>
+								<div className={styles.trackingOptions}>
+									{otherModes.map((mode) => (
+										<Tooltip
+											key={mode.value}
+											content={`${prefix}: ${mode.label}`}
+											side="left"
+										>
+											<IconButton
+												size="2"
+												variant="soft"
+												color="gray"
+												onClick={() => setPlayheadTrackingMode(mode.value)}
+												aria-label={`${prefix}: ${mode.label}`}
+												style={{ cursor: "pointer" }}
+											>
+												{mode.icon}
+											</IconButton>
+										</Tooltip>
+									))}
+								</div>
+								<Tooltip content={`${prefix}: ${activeMode.label}`} side="left">
+									<IconButton
+										variant={
+											activeMode.value === "off" ? "outline" : "solid"
+										}
+										onClick={() => {
+											setPlayheadTrackingMode((prev) => {
+												if (prev === "off") return "snap";
+												if (prev === "snap") return "auto-snap";
+												if (prev === "auto-snap") return "follow";
+												if (prev === "follow") return "auto";
+												return "off";
+											});
+										}}
+										aria-label={`${prefix}: ${activeMode.label}`}
+										style={{ cursor: "pointer" }}
+									>
+										{activeMode.icon}
+									</IconButton>
+								</Tooltip>
+							</div>
+						);
+					})()}
 				</div>
 			</div>
 		</div>
@@ -901,8 +978,9 @@ const ScrubHandle: FC<{
 		const update = () => {
 			const el = handleRef.current;
 			if (!el) return;
+			const liveScrollLeft = store.get(spectrogramScrollLeftAtom);
 			const handleLeftPosition =
-				(store.get(currentTimeAtom) / 1000) * zoom - scrollLeft;
+				(store.get(currentTimeAtom) / 1000) * zoom - liveScrollLeft;
 			const isVisible =
 				handleLeftPosition >= 0 && handleLeftPosition <= containerWidth;
 			el.style.display = isVisible ? "block" : "none";
@@ -911,8 +989,13 @@ const ScrubHandle: FC<{
 			}
 		};
 		update();
-		return store.sub(currentTimeAtom, update);
-	}, [store, scrollLeft, zoom, containerWidth]);
+		const unsubTime = store.sub(currentTimeAtom, update);
+		const unsubScroll = store.sub(spectrogramScrollLeftAtom, update);
+		return () => {
+			unsubTime();
+			unsubScroll();
+		};
+	}, [store, zoom, containerWidth]);
 
 	return (
 		<div

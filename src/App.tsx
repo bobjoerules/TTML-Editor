@@ -149,6 +149,8 @@ import {
 	isGlobalFileDraggingAtom,
 	lyricLinesAtom,
 	projectIdentityAtom,
+	ribbonCollapsedAtom,
+	showAiSidebarAtom,
 	showPreviewPanelAtom,
 	ToolMode,
 	toolModeAtom,
@@ -169,6 +171,11 @@ const PreviewModeSwitcher = lazy(
 	() => import("./components/PreviewModeSwitcher"),
 );
 const SidePreviewPanel = lazy(() => import("./components/SidePreviewPanel"));
+const AiSidebar = lazy(() =>
+	import("./modules/ai-sidebar/AiSidebar").then((m) => ({
+		default: m.AiSidebar,
+	})),
+);
 const TTMLReviewView = lazy(
 	() => import("./modules/ttml-review/TTMLReviewView"),
 );
@@ -377,6 +384,8 @@ function App() {
 	const isCurrentlyFullscreen = useRef<boolean>(false);
 	const showTouchSyncPanel = useAtomValue(showTouchSyncPanelAtom);
 	const showPreviewPanel = useAtomValue(showPreviewPanelAtom);
+	const [showAiSidebar, setShowAiSidebar] = useAtom(showAiSidebarAtom);
+	const ribbonCollapsed = useAtomValue(ribbonCollapsedAtom);
 	// Preview mode already owns the entire editor area. Keep the sync preview
 	// pane's setting intact for when the user returns, but never render a second
 	// preview beside it.
@@ -1583,6 +1592,7 @@ function App() {
 								if (
 									id === "ribbonbar" &&
 									!isPreviewFullscreen &&
+									!ribbonCollapsed &&
 									toolMode !== ToolMode.Review &&
 									(vRibbonPosition === "top" || vRibbonPosition === "bottom")
 								) {
@@ -1669,12 +1679,35 @@ function App() {
 														)}
 													</AnimatePresence>
 												</Box>
+												{showAiSidebar &&
+													toolMode !== ToolMode.Preview &&
+													toolMode !== ToolMode.Review && (
+														<Box
+															flexShrink="0"
+															style={{
+																width: 360,
+																maxWidth: "42vw",
+																height: "100%",
+																borderLeft: "1px solid var(--gray-a5)",
+																backgroundColor: "var(--color-panel-solid)",
+																overflow: "hidden",
+															}}
+														>
+															<SuspensePlaceHolder key="ai-sidebar">
+																<AiSidebar
+																	allowApplyFixes
+																	onClose={() => setShowAiSidebar(false)}
+																/>
+															</SuspensePlaceHolder>
+														</Box>
+													)}
 											</Flex>
 										</Box>
 									);
 
 									const renderedEditor =
 										!isPreviewFullscreen &&
+										!ribbonCollapsed &&
 										toolMode !== ToolMode.Review &&
 										(vRibbonPosition === "left" ||
 											vRibbonPosition === "right") ? (

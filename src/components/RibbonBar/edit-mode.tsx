@@ -1544,7 +1544,7 @@ export const EditModeRibbonBar: FC<{ isSidebar?: boolean }> = forwardRef<
 			{showAdvanced && (selectedLines.size > 0 || selectedWords.size > 0) && (
 				<PhoneticSection isSidebar={isSidebar} />
 			)}
-			{selectedWords.size > 0 && (
+			{showAdvanced && selectedWords.size > 0 && (
 				<RibbonSection
 					isSidebar={isSidebar}
 					label={

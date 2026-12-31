@@ -25,6 +25,8 @@ interface LyricLineSegmentProps {
 	isTouchingEnd?: boolean;
 	isGhost?: boolean;
 	offset?: number;
+	laneIndex?: number;
+	laneCount?: number;
 }
 
 export const LyricLineSegment: FC<LyricLineSegmentProps> = memo(
@@ -34,6 +36,8 @@ export const LyricLineSegment: FC<LyricLineSegmentProps> = memo(
 		isTouchingEnd = false,
 		isGhost = false,
 		offset = 0,
+		laneIndex = 0,
+		laneCount = 1,
 	}) => {
 		const previewLine = useAtomValue(previewLineAtom);
 		const setSelectedLines = useSetAtom(selectedLinesAtom);
@@ -116,10 +120,15 @@ export const LyricLineSegment: FC<LyricLineSegmentProps> = memo(
 			width: `${width}px`,
 			cursor: isGhost ? "default" : "auto",
 			...(splitBgMain
-				? {
-						top: displayLine.isBG ? "50%" : "0%",
-						height: "50%",
-					}
+				? (() => {
+						const safeLaneCount = Math.max(1, laneCount);
+						const laneHeight = 50 / safeLaneCount;
+						const baseTop = displayLine.isBG ? 50 : 0;
+						return {
+							top: `${baseTop + laneIndex * laneHeight}%`,
+							height: `${laneHeight}%`,
+						};
+					})()
 				: {
 						top: "0%",
 						height: "100%",

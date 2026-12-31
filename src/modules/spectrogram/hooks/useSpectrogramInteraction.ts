@@ -1,7 +1,11 @@
 import { useAtom, useStore } from "jotai";
 import { useAtomValue } from "jotai/index";
 import { useCallback, useEffect, useRef } from "react";
-import { audioBufferAtom, currentTimeAtom } from "$/modules/audio/states";
+import {
+	audioBufferAtom,
+	audioPlayingAtom,
+	currentTimeAtom,
+} from "$/modules/audio/states";
 import {
 	spectrogramPlayheadTrackingModeAtom,
 	spectrogramScrollLeftAtom,
@@ -13,6 +17,7 @@ const clampZoom = (z: number) => Math.max(50, Math.min(z, 10000));
 export function useSpectrogramInteraction(
 	scrollContainerRef: React.RefObject<HTMLDivElement | null>,
 	containerWidth: number,
+	virtualScrollContentRef?: React.RefObject<HTMLDivElement | null>,
 ) {
 	const store = useStore();
 	const audioBuffer = useAtomValue(audioBufferAtom);
@@ -27,6 +32,8 @@ export function useSpectrogramInteraction(
 	const animationFrameRef = useRef<number | null>(null);
 	const currentScrollLeftRef = useRef(scrollLeft);
 	const currentZoomRef = useRef(zoom);
+	const autoPausedRef = useRef(false);
+	const wasPlayingRef = useRef(false);
 
 	const animationLoop = useCallback(() => {
 		const targetScroll = targetScrollLeftRef.current;
@@ -93,6 +100,12 @@ export function useSpectrogramInteraction(
 			} else {
 				const scrollAmount = event.deltaY + event.deltaX;
 				if (scrollAmount !== 0) {
+					if (
+						playheadTrackingMode === "auto" ||
+						playheadTrackingMode === "auto-snap"
+					) {
+						autoPausedRef.current = true;
+					}
 					const newScrollLeft = targetScrollLeftRef.current + scrollAmount;
 
 					const totalWidth = audioBuffer.duration * targetZoomRef.current;
@@ -108,7 +121,13 @@ export function useSpectrogramInteraction(
 
 			startAnimation();
 		},
-		[startAnimation, audioBuffer, containerWidth, scrollContainerRef],
+		[
+			startAnimation,
+			audioBuffer,
+			containerWidth,
+			scrollContainerRef,
+			playheadTrackingMode,
+		],
 	);
 
 	useEffect(() => {
@@ -145,23 +164,42 @@ export function useSpectrogramInteraction(
 	}, [audioBuffer, setScrollLeft]);
 
 	useEffect(() => {
+		autoPausedRef.current = false;
+	}, [playheadTrackingMode]);
+
+	useEffect(() => {
+		wasPlayingRef.current = store.get(audioPlayingAtom);
+		return store.sub(audioPlayingAtom, () => {
+			const isPlaying = store.get(audioPlayingAtom);
+			if (isPlaying && !wasPlayingRef.current) {
+				autoPausedRef.current = false;
+			}
+			wasPlayingRef.current = isPlaying;
+		});
+	}, [store]);
+
+	useEffect(() => {
 		if (!audioBuffer || containerWidth <= 0 || playheadTrackingMode === "off")
 			return;
 
 		const totalWidth = audioBuffer.duration * zoom;
 		const maxScrollLeft = Math.max(0, totalWidth - containerWidth);
+		let followRafId: number | null = null;
 
 		const syncScrollToPlayhead = () => {
 			const currentTime = store.get(currentTimeAtom);
 			const playheadX = (currentTime / 1000) * zoom;
+			const shouldFollow =
+				playheadTrackingMode === "follow" ||
+				(playheadTrackingMode === "auto" && !autoPausedRef.current);
 
-			if (playheadTrackingMode === "follow") {
+			if (shouldFollow) {
 				const targetScroll = playheadX - containerWidth / 2;
 				const clampedScroll = Math.max(
 					0,
 					Math.min(targetScroll, maxScrollLeft),
 				);
-				if (Math.abs(clampedScroll - currentScrollLeftRef.current) < 0.5)
+				if (Math.abs(clampedScroll - currentScrollLeftRef.current) < 0.05)
 					return;
 
 				if (animationFrameRef.current !== null) {
@@ -171,8 +209,14 @@ export function useSpectrogramInteraction(
 
 				currentScrollLeftRef.current = clampedScroll;
 				targetScrollLeftRef.current = clampedScroll;
+				if (virtualScrollContentRef?.current) {
+					virtualScrollContentRef.current.style.transform = `translate3d(${-clampedScroll}px, 0, 0)`;
+				}
 				setScrollLeft(clampedScroll);
-			} else if (playheadTrackingMode === "snap") {
+			} else if (
+				playheadTrackingMode === "snap" ||
+				(playheadTrackingMode === "auto-snap" && !autoPausedRef.current)
+			) {
 				const currentScroll = currentScrollLeftRef.current;
 				const isPastRight = playheadX >= currentScroll + containerWidth;
 				const isBeforeLeft = playheadX < currentScroll;
@@ -192,13 +236,59 @@ export function useSpectrogramInteraction(
 
 					currentScrollLeftRef.current = clampedScroll;
 					targetScrollLeftRef.current = clampedScroll;
+					if (virtualScrollContentRef?.current) {
+						virtualScrollContentRef.current.style.transform = `translate3d(${-clampedScroll}px, 0, 0)`;
+					}
 					setScrollLeft(clampedScroll);
 				}
 			}
 		};
 
+		const tick = () => {
+			syncScrollToPlayhead();
+			if (
+				store.get(audioPlayingAtom) &&
+				(playheadTrackingMode === "follow" ||
+					(playheadTrackingMode === "auto" && !autoPausedRef.current))
+			) {
+				followRafId = requestAnimationFrame(tick);
+			} else {
+				followRafId = null;
+			}
+		};
+
+		const ensureFollowLoop = () => {
+			if (
+				followRafId === null &&
+				store.get(audioPlayingAtom) &&
+				(playheadTrackingMode === "follow" ||
+					(playheadTrackingMode === "auto" && !autoPausedRef.current))
+			) {
+				followRafId = requestAnimationFrame(tick);
+			}
+		};
+
 		syncScrollToPlayhead();
-		return store.sub(currentTimeAtom, syncScrollToPlayhead);
+		ensureFollowLoop();
+
+		const unsubTime = store.sub(currentTimeAtom, syncScrollToPlayhead);
+		const unsubPlaying = store.sub(audioPlayingAtom, () => {
+			if (store.get(audioPlayingAtom)) {
+				syncScrollToPlayhead();
+				ensureFollowLoop();
+			} else if (followRafId !== null) {
+				cancelAnimationFrame(followRafId);
+				followRafId = null;
+			}
+		});
+
+		return () => {
+			unsubTime();
+			unsubPlaying();
+			if (followRafId !== null) {
+				cancelAnimationFrame(followRafId);
+			}
+		};
 	}, [
 		store,
 		playheadTrackingMode,

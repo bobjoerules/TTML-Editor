@@ -40,8 +40,12 @@ import type {
 } from "../types";
 import {
 	BUILTIN_CATEGORIES,
+	BUILTIN_QUICK_PRESETS,
+	type BuiltinQuickPreset,
 	getDefaultFlagNote,
 	getFlagLabel,
+	QUICK_PRESET_GROUPS,
+	type QuickPresetGroup,
 	TIMING_WHEN_LABELS,
 	TIMING_WHERE_LABELS,
 	WRITER_CATEGORIES,
@@ -115,6 +119,15 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 	const [autoNote, setAutoNote] = useState("");
 	const [isAddingPreset, setIsAddingPreset] = useState(false);
 	const [newPresetName, setNewPresetName] = useState("");
+	const [quickGroup, setQuickGroup] = useState<"All" | QuickPresetGroup>("Timing");
+
+	const applyQuickPreset = (preset: BuiltinQuickPreset) => {
+		setTpl(preset.category);
+		if (preset.where) setWhere(preset.where);
+		if (preset.when) setWhen(preset.when);
+		setAutoNote(preset.note);
+		setNotes(preset.note);
+	};
 
 	const currentSplitPreview = useMemo(() => {
 		if (isWriter || !lineWords || lineWords.length === 0) return "";
@@ -609,6 +622,92 @@ export const FlagEditSheet: React.FC<FlagEditSheetProps> = ({
 							)}
 						</Flex>
 					</Box>
+
+					{/* Built-in Quick Presets (lines only) */}
+					{!isWriter && (
+						<Box>
+							<Flex justify="between" align="center" mb="2" wrap="wrap" gap="2">
+								<Text
+									size="1"
+									color="gray"
+									weight="bold"
+									style={{ letterSpacing: "0.04em", fontSize: 10.5 }}
+								>
+									{t("ttmlReview.quickPresets", "QUICK PRESETS")}
+								</Text>
+								<Flex gap="1" wrap="wrap">
+									{(["All", ...QUICK_PRESET_GROUPS] as const).map((group) => {
+										const active = quickGroup === group;
+										return (
+											<button
+												type="button"
+												key={group}
+												onClick={() => setQuickGroup(group)}
+												style={{
+													fontSize: 11,
+													fontWeight: active ? 600 : 500,
+													padding: "2px 8px",
+													borderRadius: "var(--radius-2)",
+													border: active
+														? "1px solid var(--red-8)"
+														: "1px solid var(--gray-a4)",
+													backgroundColor: active
+														? "var(--red-a4)"
+														: "transparent",
+													color: active ? "var(--red-11)" : "var(--gray-10)",
+													cursor: "pointer",
+												}}
+											>
+												{group}
+											</button>
+										);
+									})}
+								</Flex>
+							</Flex>
+							<Box
+								style={{
+									maxHeight: 150,
+									overflowY: "auto",
+									display: "grid",
+									gridTemplateColumns: "repeat(auto-fill, minmax(175px, 1fr))",
+									gap: 6,
+									paddingRight: 2,
+								}}
+							>
+								{BUILTIN_QUICK_PRESETS.filter(
+									(p) => quickGroup === "All" || p.group === quickGroup,
+								).map((preset) => {
+									const isActive = notes.trim() === preset.note;
+									return (
+										<button
+											type="button"
+											key={preset.id}
+											onClick={() => applyQuickPreset(preset)}
+											style={{
+												textAlign: "left",
+												fontSize: 12,
+												fontWeight: isActive ? 600 : 500,
+												padding: "6px 10px",
+												borderRadius: "var(--radius-2)",
+												border: isActive
+													? "1px solid var(--red-8)"
+													: "1px solid var(--gray-a4)",
+												backgroundColor: isActive
+													? "var(--red-a4)"
+													: "var(--gray-a2)",
+												color: isActive ? "var(--red-11)" : "var(--gray-12)",
+												cursor: "pointer",
+												transition:
+													"background-color 0.12s ease, border-color 0.12s ease",
+											}}
+										>
+											{preset.label}
+										</button>
+									);
+								})}
+							</Box>
+						</Box>
+					)}
 
 					{/* Custom presets if any */}
 					{presets.length > 0 && (

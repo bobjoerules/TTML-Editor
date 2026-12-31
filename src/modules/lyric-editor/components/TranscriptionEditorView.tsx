@@ -13,6 +13,7 @@ import { aiSidebarApiKeyAtom } from "$/modules/ai-sidebar/states";
 import {
 	aiSidebarBaseUrlAtom,
 	aiSidebarModelAtom,
+	autoSplitTrailingSpaceOnInputAtom,
 } from "$/modules/settings/states";
 import {
 	editTranscriptionModeAtom,
@@ -32,6 +33,9 @@ export function TranscriptionEditorView() {
 	const aiBaseUrl = useAtomValue(aiSidebarBaseUrlAtom);
 	const aiModel = useAtomValue(aiSidebarModelAtom);
 	const aiApiKey = useAtomValue(aiSidebarApiKeyAtom);
+	const autoSplitTrailingSpaceOnInput = useAtomValue(
+		autoSplitTrailingSpaceOnInputAtom,
+	);
 
 	const [delimiter, setDelimiter] = useState<TranscriptionDelimiter>("|");
 	const [isProofreading, setIsProofreading] = useState(false);
@@ -50,11 +54,12 @@ export function TranscriptionEditorView() {
 					state.lyricLines,
 					nextText,
 					activeDelimiter,
+					{ splitTrailingSpaces: autoSplitTrailingSpaceOnInput },
 				);
 			});
 			dirtyRef.current = false;
 		},
-		[setLyricLines],
+		[setLyricLines, autoSplitTrailingSpaceOnInput],
 	);
 
 	// Keep text synced when external edits (undo/redo, auto-segment, file load) happen while not typing
@@ -83,11 +88,21 @@ export function TranscriptionEditorView() {
 	}, [commitDraft, delimiter]);
 
 	const handleDelimiterChange = (nextDelimiter: TranscriptionDelimiter) => {
+		let nextLines = lyricLines.lyricLines;
 		if (dirtyRef.current) {
-			commitDraft(draftRef.current, delimiter);
+			nextLines = applyTranscriptionTextToLines(
+				nextLines,
+				draftRef.current,
+				delimiter,
+				{ splitTrailingSpaces: autoSplitTrailingSpaceOnInput },
+			);
+			setLyricLines((state) => {
+				state.lyricLines = nextLines;
+			});
+			dirtyRef.current = false;
 		}
 		setDelimiter(nextDelimiter);
-		setDraft(linesToTranscriptionText(lyricLines.lyricLines, nextDelimiter));
+		setDraft(linesToTranscriptionText(nextLines, nextDelimiter));
 	};
 
 	const handleAiProofread = async () => {

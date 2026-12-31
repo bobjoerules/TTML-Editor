@@ -1,5 +1,6 @@
 import {
 	Bot24Regular,
+	Checkmark16Regular,
 	Dismiss16Regular,
 	Flag16Regular,
 } from "@fluentui/react-icons";
@@ -15,15 +16,21 @@ import {
 	Text,
 } from "@radix-ui/themes";
 import { useAtomValue } from "jotai";
+import { useSetImmerAtom } from "jotai-immer";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
 import {
 	aiSidebarBaseUrlAtom,
 	aiSidebarModelAtom,
 } from "$/modules/settings/states";
 import { lyricLinesAtom } from "$/states/main";
 import type { TTMLLyric } from "$/types/ttml";
-import { type AiCheckIssue, requestAiCheck } from "./logic";
+import {
+	type AiCheckIssue,
+	applyAiCheckIssueToLine,
+	requestAiCheck,
+} from "./logic";
 import { aiSidebarApiKeyAtom } from "./states";
 
 export interface AiSidebarProps {
@@ -31,6 +38,7 @@ export interface AiSidebarProps {
 	onClose?: () => void;
 	onFlagIssue?: (issue: AiCheckIssue) => void;
 	onAutoFlagIssues?: (issues: AiCheckIssue[]) => void;
+	allowApplyFixes?: boolean;
 }
 
 export function AiSidebar({
@@ -38,11 +46,13 @@ export function AiSidebar({
 	onClose,
 	onFlagIssue,
 	onAutoFlagIssues,
+	allowApplyFixes = false,
 }: AiSidebarProps = {}) {
 	const baseUrl = useAtomValue(aiSidebarBaseUrlAtom);
 	const model = useAtomValue(aiSidebarModelAtom);
 	const apiKey = useAtomValue(aiSidebarApiKeyAtom);
 	const storeLyrics = useAtomValue(lyricLinesAtom);
+	const setLyricLines = useSetImmerAtom(lyricLinesAtom);
 	const lyrics = lyricsOverride ?? storeLyrics;
 	const [issues, setIssues] = useState<AiCheckIssue[] | null>(null);
 	const [autoFlagOnCheck, setAutoFlagOnCheck] = useState(false);
@@ -51,6 +61,77 @@ export function AiSidebar({
 	const { t } = useTranslation();
 
 	const canFlag = Boolean(onFlagIssue || onAutoFlagIssues);
+	const canApplyFixes = allowApplyFixes && !lyricsOverride;
+	const isIssueFixable = (issue: AiCheckIssue) =>
+		Boolean(issue.suggestion.trim()) &&
+		issue.suggestion.trim() !== issue.quotedText.trim();
+	const fixableCount = (issues ?? []).filter(isIssueFixable).length;
+
+	const handleFixIssue = (issue: AiCheckIssue, issueIndex: number) => {
+		const targetLine = storeLyrics.lyricLines[issue.lineIndex];
+		if (!targetLine) {
+			toast.error(t("aiSidebar.fixNotFound", "Could not find matching line."));
+			return;
+		}
+		let applied = false;
+		setLyricLines((state) => {
+			const line = state.lyricLines[issue.lineIndex];
+			if (!line) return;
+			applied = applyAiCheckIssueToLine(line, issue);
+		});
+		if (applied) {
+			setIssues((prev) =>
+				prev ? prev.filter((_, idx) => idx !== issueIndex) : prev,
+			);
+			toast.success(t("aiSidebar.fixApplied", "Fix applied."));
+		} else {
+			toast.info(
+				t(
+					"aiSidebar.fixCouldNotMatch",
+					"Could not automatically match this text in the line.",
+				),
+			);
+		}
+	};
+
+	const handleFixAll = () => {
+		if (!issues || issues.length === 0) return;
+		const appliedIndices = new Set<number>();
+		let fixedCount = 0;
+		const attempted = issues.filter(isIssueFixable).length;
+
+		setLyricLines((state) => {
+			issues.forEach((issue, idx) => {
+				if (!isIssueFixable(issue)) return;
+				const line = state.lyricLines[issue.lineIndex];
+				if (!line) return;
+				if (applyAiCheckIssueToLine(line, issue)) {
+					appliedIndices.add(idx);
+					fixedCount++;
+				}
+			});
+		});
+
+		if (fixedCount > 0) {
+			setIssues((prev) =>
+				prev ? prev.filter((_, idx) => !appliedIndices.has(idx)) : prev,
+			);
+			toast.success(
+				t("aiSidebar.fixAllDone", {
+					fixed: fixedCount,
+					total: attempted,
+					defaultValue: `Applied ${fixedCount} of ${attempted} fixes.`,
+				}),
+			);
+		} else {
+			toast.info(
+				t(
+					"aiSidebar.fixCouldNotMatch",
+					"Could not automatically match this text in the line.",
+				),
+			);
+		}
+	};
 
 	const runCheck = async () => {
 		setLoading(true);
@@ -143,6 +224,17 @@ export function AiSidebar({
 						{t("aiSidebar.flagAll", "Flag All")} ({issues.length})
 					</Button>
 				)}
+				{canApplyFixes && fixableCount > 0 && (
+					<Button
+						color="green"
+						variant="soft"
+						onClick={handleFixAll}
+						style={{ cursor: "pointer" }}
+					>
+						<Checkmark16Regular />
+						{t("aiSidebar.fixAll", "Fix All")} ({fixableCount})
+					</Button>
+				)}
 			</Flex>
 			{lyrics.lyricLines.length === 0 && (
 				<Text size="1" color="gray">
@@ -210,6 +302,18 @@ export function AiSidebar({
 												>
 													<Flag16Regular />
 													{t("aiSidebar.flagOne", "Flag")}
+												</Button>
+											)}
+											{canApplyFixes && isIssueFixable(issue) && (
+												<Button
+													size="1"
+													variant="ghost"
+													color="green"
+													onClick={() => handleFixIssue(issue, idx)}
+													style={{ cursor: "pointer" }}
+												>
+													<Checkmark16Regular />
+													{t("aiSidebar.fixOne", "Fix")}
 												</Button>
 											)}
 										</Flex>

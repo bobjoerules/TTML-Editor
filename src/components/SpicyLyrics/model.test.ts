@@ -414,4 +414,32 @@ describe("buildSpicyLines", () => {
 		expect(lines.find((l) => l.id === "line-v4")?.isDuet).toBe(true); // right
 		expect(lines.find((l) => l.id === "line-v5")?.isDuet).toBe(false); // left
 	});
+
+	it("treats trailing and leading spaces on words as word boundaries", () => {
+		const line = newLyricLine();
+		line.id = "spaced";
+		line.startTime = 0;
+		line.endTime = 2_000;
+		line.words = [
+			{ ...newLyricWord(), id: "a", word: "a ", startTime: 0, endTime: 400 },
+			{ ...newLyricWord(), id: "long", word: "long", startTime: 400, endTime: 900 },
+			{ ...newLyricWord(), id: "those", word: " those ", startTime: 900, endTime: 1400 },
+			{ ...newLyricWord(), id: "lines", word: "lines", startTime: 1400, endTime: 2000 },
+		];
+
+		const [built] = buildSpicyLines([line], false, false);
+		const groups = groupSpicyTokens(built.words);
+		expect(groups.map((g) => g.items.map((i) => i.token.text))).toEqual([
+			["a"],
+			["long"],
+			["those"],
+			["lines"],
+		]);
+		expect(groups.map((g) => g.hasTrailingSpace)).toEqual([
+			true,
+			true,
+			true,
+			false,
+		]);
+	});
 });

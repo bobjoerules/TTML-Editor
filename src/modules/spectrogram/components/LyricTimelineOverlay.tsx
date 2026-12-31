@@ -23,6 +23,7 @@ import {
 	spectrogramScrollLeftAtom,
 	spectrogramSplitBgMainAtom,
 } from "$/modules/spectrogram/states/index.ts";
+import { computeSpectrogramLaneLayout } from "$/modules/spectrogram/utils/lane-layout.ts";
 import {
 	commitUpdatedLine,
 	getUpdatedLineForDivider,
@@ -367,33 +368,52 @@ export const LyricTimelineOverlay: FC<LyricTimelineOverlayProps> = memo(
 			return set;
 		}, [activeProcessedLines]);
 
+		const laneLayout = useMemo(() => {
+			if (!splitBgMain) return null;
+			return computeSpectrogramLaneLayout(
+				linesToRender
+					.filter((l) => l.startTime != null && l.endTime != null)
+					.map((l) => ({
+						id: l.id,
+						startTime: l.startTime,
+						endTime: l.endTime,
+						isBG: l.isBG,
+					})),
+			);
+		}, [splitBgMain, linesToRender]);
+
 		return (
 			<div className={styles.overlay}>
 				{splitBgMain && <div className={styles.splitTrackDivider} />}
-				{linesToRender.map((line) => (
-					<LyricLineSegment
-						key={line.id}
-						line={line}
-						isTouchingStart={
-							line.startTime != null &&
-							(splitBgMain
-								? line.isBG
-									? bgLineEndTimes
-									: mainLineEndTimes
-								: lineEndTimes
-							).has(line.startTime)
-						}
-						isTouchingEnd={
-							line.endTime != null &&
-							(splitBgMain
-								? line.isBG
-									? bgLineStartTimes
-									: mainLineStartTimes
-								: lineStartTimes
-							).has(line.endTime)
-						}
-					/>
-				))}
+				{linesToRender.map((line) => {
+					const lane = laneLayout?.get(line.id);
+					return (
+						<LyricLineSegment
+							key={line.id}
+							line={line}
+							laneIndex={lane?.laneIndex ?? 0}
+							laneCount={lane?.laneCount ?? 1}
+							isTouchingStart={
+								line.startTime != null &&
+								(splitBgMain
+									? line.isBG
+										? bgLineEndTimes
+										: mainLineEndTimes
+									: lineEndTimes
+								).has(line.startTime)
+							}
+							isTouchingEnd={
+								line.endTime != null &&
+								(splitBgMain
+									? line.isBG
+										? bgLineStartTimes
+										: mainLineStartTimes
+									: lineStartTimes
+								).has(line.endTime)
+							}
+						/>
+					);
+				})}
 				{previewActive &&
 					previewOffset !== 0 &&
 					activeProcessedLines.map((line) => {

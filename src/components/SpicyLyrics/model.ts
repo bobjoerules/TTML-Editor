@@ -198,7 +198,18 @@ function makeTokens(
 			continue;
 		}
 
-		tokens.push(makeToken(word, simple, romanized, background));
+		if (/^\s/u.test(word.word)) {
+			const previous = tokens.at(-1);
+			if (previous) previous.spaceAfter = true;
+		}
+
+		const trimmed = word.word.trim();
+		const tokenWord = trimmed !== word.word ? { ...word, word: trimmed } : word;
+		const token = makeToken(tokenWord, simple, romanized, background);
+		if (/\s$/u.test(word.word)) {
+			token.spaceAfter = true;
+		}
+		tokens.push(token);
 	}
 
 	for (let i = 0; i < tokens.length; i++) {

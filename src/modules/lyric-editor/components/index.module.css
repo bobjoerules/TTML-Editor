@@ -28,8 +28,8 @@
 		background-color: transparent !important;
 		box-shadow: none !important;
 		border: none !important;
-		min-width: calc(0.35em * var(--space-count, 1));
-		width: calc(0.35em * var(--space-count, 1));
+		min-width: calc(0.25em * var(--space-count, 1));
+		width: calc(0.25em * var(--space-count, 1));
 		padding: 0;
 		height: 1.85em;
 		opacity: 1;
@@ -117,6 +117,7 @@
 
 	&.spaceGroup {
 		align-self: center;
+		margin-inline: calc(var(--chip-gap, var(--space-2)) * -0.5);
 	}
 
 	&.connectedPrevious {

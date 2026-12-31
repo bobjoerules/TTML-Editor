@@ -496,7 +496,66 @@ export function segmentWord(
 			allWeights.push(weight);
 			grandTotalWeight += weight;
 		} else {
-			const tokens = autoTokenize(part, config);
+			let remainder = part;
+			// If a previous protected/custom token ends without whitespace and this chunk
+			// starts with closing/left-merging punctuation (e.g. `,"` or `."`), attach it
+			// to the previous token instead of turning `"` into a standalone word or
+			// pushing it onto the next word.
+			if (
+				config.punctuationMode === "merge" &&
+				allTokens.length > 0 &&
+				!/\s$/.test(allTokens[allTokens.length - 1])
+			) {
+				let attached = "";
+				let attachedWeight = 0;
+				const chars = Array.from(remainder);
+				let idx = 0;
+				while (idx < chars.length) {
+					const ch = chars[idx];
+					const ct = getCharType(ch);
+					if (ct === CharType.Whitespace) {
+						if (!attached) break;
+						attached += ch;
+						attachedWeight += calculateWeight(ch, config);
+						idx++;
+						// Keep consuming whitespace immediately after attached punctuation,
+						// then stop so the following word starts cleanly.
+						while (
+							idx < chars.length &&
+							getCharType(chars[idx]) === CharType.Whitespace
+						) {
+							attached += chars[idx];
+							attachedWeight += calculateWeight(chars[idx], config);
+							idx++;
+						}
+						break;
+					}
+					if (ct === CharType.Other) {
+						const isQuoteAfterAttached =
+							PUNCT_AMBIGUOUS_QUOTES.has(ch) &&
+							(attached.length > 0 || allTokens.length > 0);
+						const dir = isQuoteAfterAttached
+							? MergeDirection.Left
+							: getMergeDirection(ch);
+						if (dir === MergeDirection.Left && !PUNCT_LEFT.has(ch)) {
+							attached += ch;
+							attachedWeight += calculateWeight(ch, config);
+							idx++;
+							continue;
+						}
+					}
+					break;
+				}
+				if (attached) {
+					allTokens[allTokens.length - 1] += attached;
+					allWeights[allWeights.length - 1] += attachedWeight;
+					grandTotalWeight += attachedWeight;
+					remainder = chars.slice(idx).join("");
+					if (!remainder) continue;
+				}
+			}
+
+			const tokens = autoTokenize(remainder, config);
 			const { finalTokens, finalWeights, totalWeight } = postProcess(
 				tokens,
 				config,
@@ -515,6 +574,8 @@ const CJK_REGEX =
 	/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const LAST_WORD_CHAR = /[\p{L}\p{N}'’\-]$/u;
 const FIRST_WORD_CHAR = /^[\p{L}\p{N}'’\-]/u;
+const CLOSING_PUNCT_BEFORE_QUOTE = /[,.;:!?]$/;
+const CLOSING_QUOTE_START = /^["”’]/;
 
 /**
  * 判断前一个音节和后一个音节是否属于同一个被拆分的西文字词
@@ -525,10 +586,16 @@ export function isContinuationOfWord(
 ): boolean {
 	if (!prev || !next) return false;
 	if (/\s$/.test(prev.word)) return false;
+	if (next.startTime - prev.endTime > 1000) return false;
+	if (
+		CLOSING_PUNCT_BEFORE_QUOTE.test(prev.word) &&
+		CLOSING_QUOTE_START.test(next.word)
+	) {
+		return true;
+	}
 	if (!LAST_WORD_CHAR.test(prev.word) || !FIRST_WORD_CHAR.test(next.word))
 		return false;
 	if (CJK_REGEX.test(prev.word) || CJK_REGEX.test(next.word)) return false;
-	if (next.startTime - prev.endTime > 1000) return false;
 	return true;
 }
 

@@ -2,9 +2,11 @@ import {
 	ArrowClockwise16Regular,
 	ArrowDownload16Regular,
 	Bot16Regular,
+	ChevronDown12Regular,
 	Copy16Regular,
 	Delete16Regular,
 	DismissRegular,
+	Edit16Regular,
 	Flag20Regular,
 	FolderOpen16Regular,
 	History16Regular,
@@ -21,11 +23,11 @@ import {
 	Button,
 	Card,
 	Dialog,
+	DropdownMenu,
 	Flex,
 	Heading,
 	IconButton,
 	ScrollArea,
-	SegmentedControl,
 	Switch,
 	Text,
 	TextField,
@@ -64,7 +66,6 @@ import {
 import { FlagEditSheet } from "./components/FlagEditSheet";
 import {
 	ttmlReviewCacheAudioAtom,
-	ttmlReviewExportFormatAtom,
 	ttmlReviewFlagsAtom,
 	ttmlReviewIncludeLineNumbersAtom,
 	ttmlReviewPreviewWidthAtom,
@@ -399,7 +400,7 @@ export const TTMLReviewView = () => {
 	const setToolMode = useSetAtom(toolModeAtom);
 
 	// Editor state
-	const editorLyrics = useAtomValue(lyricLinesAtom);
+	const [editorLyrics, setEditorLyrics] = useAtom(lyricLinesAtom);
 	const [editorSaveFileName, setEditorSaveFileName] = useAtom(saveFileNameAtom);
 	const setSelectedLines = useSetAtom(selectedLinesAtom);
 
@@ -493,7 +494,6 @@ export const TTMLReviewView = () => {
 	const [includeLineNumbers, setIncludeLineNumbers] = useAtom(
 		ttmlReviewIncludeLineNumbersAtom,
 	);
-	const [exportFormat, setExportFormat] = useAtom(ttmlReviewExportFormatAtom);
 	const [showRomaji, setShowRomaji] = useAtom(ttmlReviewRomajiAtom);
 	const activeLineRef = useRef<HTMLDivElement | null>(null);
 
@@ -1116,10 +1116,24 @@ export const TTMLReviewView = () => {
 				}
 			}
 			const quoted =
-				issue.quotedText ||
+				(issue.quotedText
+					? issue.quotedText.replace(/\\/g, "").trim()
+					: "") ||
 				(words.length > 0
 					? getWordsText(words.slice(startWordIndex, endWordIndex + 1))
 					: line.text);
+			const suggestion = issue.suggestion.trim();
+			let noteText = issue.note.trim();
+			if (issue.category === "Suggest syllable split" && suggestion) {
+				const currentSplit = issue.quotedText.trim() || quoted;
+				if (!noteText.includes(suggestion)) {
+					noteText = `The word "${currentSplit}" should be split into "${suggestion}" instead.`;
+				}
+			} else if (suggestion && !noteText.includes(suggestion)) {
+				noteText = noteText
+					? `${noteText.replace(/\.$/, "")}. Suggested: "${suggestion}".`
+					: `Change "${quoted}" to "${suggestion}".`;
+			}
 			return {
 				id: Date.now() + idOffset,
 				targetType: "line",
@@ -1127,8 +1141,8 @@ export const TTMLReviewView = () => {
 				startWordIndex,
 				endWordIndex,
 				tpl: issue.category,
-				notes: issue.note,
-				autoNote: issue.note,
+				notes: noteText,
+				autoNote: noteText,
 				quotedText: quoted,
 			};
 		},
@@ -1188,8 +1202,8 @@ export const TTMLReviewView = () => {
 		[buildFlagFromAiIssue, updateFlags, t],
 	);
 
-	// Copy formatted report for Discord
-	const handleCopyDiscord = async () => {
+	// Copy formatted report for Discord or Spicy Ticket
+	const handleCopyReview = async (format: "discord" | "spicy") => {
 		if (flags.length === 0) {
 			toast.info(t("ttmlReview.noFlagsToCopy", "No flags to export yet."));
 			return;
@@ -1201,7 +1215,7 @@ export const TTMLReviewView = () => {
 			includeLineNumbers,
 			trackTitle: trackInfo?.title,
 			trackArtist: trackInfo?.artist,
-			format: exportFormat,
+			format,
 		});
 
 		if (!markdown) {
@@ -1241,35 +1255,78 @@ export const TTMLReviewView = () => {
 
 		if (copied) {
 			toast.success(
-				t(
-					"ttmlReview.copiedDiscord",
-					"Copied formatted review for Discord to clipboard!",
-				),
+				format === "spicy"
+					? t(
+							"ttmlReview.copiedTicket",
+							"Copied formatted review for Ticket to clipboard!",
+						)
+					: t(
+							"ttmlReview.copiedDiscord",
+							"Copied formatted review for Discord to clipboard!",
+						),
 			);
 		} else {
 			toast.error(t("ttmlReview.copyFailed", "Failed to copy to clipboard."));
 		}
 	};
 
-	// Download report as .md
-	const handleDownloadMarkdown = () => {
+	// Download report as .md (uses native Save dialog on Tauri desktop)
+	const handleDownloadMarkdown = async () => {
 		const markdown = buildDiscordReviewMarkdown({
 			flags,
 			lines: reviewLines,
 			includeLineNumbers,
 			trackTitle: trackInfo?.title,
 			trackArtist: trackInfo?.artist,
-			format: exportFormat,
+			format: "spicy",
 		});
+
+		if (!markdown) {
+			toast.info(t("ttmlReview.noFlagsToCopy", "No flags to export yet."));
+			return;
+		}
+
+		const safeTitle = (trackInfo?.title || "review")
+			.toLowerCase()
+			.replace(/[^a-z0-9_-]/g, "-");
+		const defaultFileName = `${safeTitle}-review.md`;
+
+		const isTauriEnv =
+			typeof window !== "undefined" &&
+			(Boolean((window as any).__TAURI__) ||
+				Boolean((window as any).__TAURI_INTERNALS__) ||
+				Boolean(import.meta.env.TAURI_ENV_PLATFORM));
+
+		if (isTauriEnv) {
+			try {
+				const { save } = await import("@tauri-apps/plugin-dialog");
+				const filePath = await save({
+					defaultPath: defaultFileName,
+					filters: [{ name: "Markdown", extensions: ["md"] }],
+				});
+				if (!filePath) return;
+				const { writeTextFile } = await import("@tauri-apps/plugin-fs");
+				await writeTextFile(filePath, markdown);
+				toast.success(
+					t("ttmlReview.downloadedMd", "Saved review to {path}", {
+						path: filePath,
+					}),
+				);
+				return;
+			} catch (err) {
+				console.error("Native markdown save failed:", err);
+				toast.error(
+					t("ttmlReview.downloadMdFailed", "Failed to save markdown file."),
+				);
+				return;
+			}
+		}
 
 		const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement("a");
-		const safeTitle = (trackInfo?.title || "review")
-			.toLowerCase()
-			.replace(/[^a-z0-9_-]/g, "-");
 		a.href = url;
-		a.download = `${safeTitle}-review.md`;
+		a.download = defaultFileName;
 		a.click();
 		URL.revokeObjectURL(url);
 	};
@@ -1574,6 +1631,51 @@ export const TTMLReviewView = () => {
 		};
 	}, [trackInfo, editorLyrics, reviewLines]);
 
+	const handleImportToEditor = useCallback(() => {
+		if (reviewLines.length === 0) return;
+		try {
+			let nextLyrics: TTMLLyric = activePreviewLyrics;
+			if (trackInfo?.rawXml) {
+				const parsed = parseTTML(trackInfo.rawXml);
+				if (parsed.lyricLines && parsed.lyricLines.length > 0) {
+					nextLyrics = parsed;
+				}
+			}
+			setEditorLyrics(nextLyrics);
+			if (trackInfo?.fileName) {
+				setEditorSaveFileName(trackInfo.fileName);
+			}
+			setSelectedLines(new Set());
+			setToolMode(ToolMode.Edit);
+			toast.success(
+				t(
+					"ttmlReview.importedToEditor",
+					'Imported "{title}" into Editor',
+					{
+						title: trackInfo?.title || "TTML",
+					},
+				),
+			);
+		} catch (err) {
+			console.error("Failed to import review TTML to editor:", err);
+			toast.error(
+				t(
+					"ttmlReview.importToEditorFailed",
+					"Failed to import TTML into editor.",
+				),
+			);
+		}
+	}, [
+		reviewLines.length,
+		activePreviewLyrics,
+		trackInfo,
+		setEditorLyrics,
+		setEditorSaveFileName,
+		setSelectedLines,
+		setToolMode,
+		t,
+	]);
+
 	const [reviewSpectrogramLines, setReviewSpectrogramLines] = useAtom(
 		reviewSpectrogramLinesAtom,
 	);
@@ -1660,25 +1762,6 @@ export const TTMLReviewView = () => {
 
 				{/* Action Controls */}
 				<Flex align="center" gap="2">
-					{/* Source Switcher */}
-					<Button
-						size="1"
-						variant={
-							trackInfo?.sourceType === "current-project" ? "solid" : "soft"
-						}
-						color={
-							trackInfo?.sourceType === "current-project" ? "indigo" : "gray"
-						}
-						onClick={loadCurrentProject}
-						title={t(
-							"ttmlReview.loadCurrentProject",
-							"Review current project from editor",
-						)}
-					>
-						<Sparkle16Regular />
-						{t("ttmlReview.currentProject", "Current Project")}
-					</Button>
-
 					<Button
 						size="1"
 						variant={trackInfo?.sourceType === "file" ? "solid" : "soft"}
@@ -1687,7 +1770,7 @@ export const TTMLReviewView = () => {
 						title={t("ttmlReview.openFile", "Open an external TTML file")}
 					>
 						<FolderOpen16Regular />
-						{t("ttmlReview.openFileShort", "Open TTML...")}
+						{t("ttmlReview.openFileShort", "Open TTML")}
 					</Button>
 
 					{/* Download Audio (Beta) */}
@@ -1707,23 +1790,6 @@ export const TTMLReviewView = () => {
 						<Badge color="orange" size="1" variant="soft">
 							Beta
 						</Badge>
-					</Button>
-
-					{/* Save & Saved Reviews */}
-					<Button
-						size="1"
-						variant="soft"
-						color="green"
-						onClick={handleSaveReview}
-						disabled={reviewLines.length === 0}
-						title={t(
-							"ttmlReview.saveReviewTitle",
-							"Save current review to reopen later",
-						)}
-						style={{ cursor: reviewLines.length === 0 ? "not-allowed" : "pointer" }}
-					>
-						<Save16Regular />
-						{t("ttmlReview.saveReview", "Save")}
 					</Button>
 
 					<Button
@@ -1755,30 +1821,70 @@ export const TTMLReviewView = () => {
 						{t("ttmlReview.aiCheck", "AI Check")}
 					</Button>
 
-					{/* Export to Discord */}
+					{/* Export to Discord / Ticket */}
 					<Button
 						size="1"
 						variant="solid"
 						color="red"
-						onClick={handleCopyDiscord}
+						onClick={() => void handleCopyReview("discord")}
 						style={{ fontWeight: 600, cursor: "pointer" }}
 					>
 						<Copy16Regular />
-						{exportFormat === "spicy"
-							? t("ttmlReview.copyForSpicy", "Copy for Spicy")
-							: t("ttmlReview.copyForDiscord", "Copy for Discord")}
+						{t("ttmlReview.copyForDiscord", "Copy for Discord")}
 						{flags.length > 0 && ` (${flags.length})`}
 					</Button>
 
 					<Button
 						size="1"
 						variant="soft"
-						color="gray"
-						onClick={handleDownloadMarkdown}
-						title={t("ttmlReview.downloadMd", "Download as .md file")}
+						color="red"
+						onClick={() => void handleCopyReview("spicy")}
+						style={{ fontWeight: 600, cursor: "pointer" }}
 					>
-						<ArrowDownload16Regular />
+						<Copy16Regular />
+						{t("ttmlReview.copyForTicket", "Copy for Ticket")}
+						{flags.length > 0 && ` (${flags.length})`}
 					</Button>
+
+					{/* More Actions Dropdown */}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							<Button
+								size="1"
+								variant="soft"
+								color="gray"
+								style={{ cursor: "pointer" }}
+							>
+								{t("ttmlReview.more", "More")}
+								<ChevronDown12Regular />
+							</Button>
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" size="1">
+							<DropdownMenu.Item onSelect={loadCurrentProject}>
+								<Sparkle16Regular />
+								{t("ttmlReview.currentProject", "Current Project")}
+							</DropdownMenu.Item>
+							{trackInfo?.sourceType !== "current-project" &&
+								reviewLines.length > 0 && (
+									<DropdownMenu.Item onSelect={handleImportToEditor}>
+										<Edit16Regular />
+										{t("ttmlReview.openInEditor", "Open in Editor")}
+									</DropdownMenu.Item>
+								)}
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item
+								disabled={reviewLines.length === 0}
+								onSelect={handleSaveReview}
+							>
+								<Save16Regular />
+								{t("ttmlReview.saveReview", "Save")}
+							</DropdownMenu.Item>
+							<DropdownMenu.Item onSelect={() => void handleDownloadMarkdown()}>
+								<ArrowDownload16Regular />
+								{t("ttmlReview.saveMdShort", "Save .md")}
+							</DropdownMenu.Item>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
 
 					<Button
 						size="1"
@@ -1884,20 +1990,6 @@ export const TTMLReviewView = () => {
 							{t("ttmlReview.lineNumbers", "Line numbers")}
 						</Text>
 					</Flex>
-
-					{/* Export format */}
-					<SegmentedControl.Root
-						size="1"
-						value={exportFormat}
-						onValueChange={(value) =>
-							setExportFormat(value as "discord" | "spicy")
-						}
-					>
-						<SegmentedControl.Item value="discord">
-							Discord
-						</SegmentedControl.Item>
-						<SegmentedControl.Item value="spicy">Spicy</SegmentedControl.Item>
-					</SegmentedControl.Root>
 
 					{/* Cache review audio locally */}
 					<Tooltip

@@ -1,5 +1,8 @@
 import {
 	ArrowUpRight16Regular,
+	Bot24Regular,
+	ChevronDown20Regular,
+	ChevronUp20Regular,
 	Edit24Regular,
 	PanelRight24Filled,
 	PanelRight24Regular,
@@ -36,9 +39,11 @@ import {
 } from "$/states/keybindings.ts";
 import {
 	lyricLinesAtom,
+	ribbonCollapsedAtom,
 	saveFileNameAtom,
 	selectedLinesAtom,
 	selectedWordsAtom,
+	showAiSidebarAtom,
 	showPreviewPanelAtom,
 	ToolMode,
 	toolModeAtom,
@@ -62,6 +67,8 @@ export const TitleBar: FC = () => {
 	const [toolMode, setToolMode] = useAtom(toolModeAtom);
 	const isReviewMode = toolMode === ToolMode.Review;
 	const [showPreviewPanel, setShowPreviewPanel] = useAtom(showPreviewPanelAtom);
+	const [showAiSidebar, setShowAiSidebar] = useAtom(showAiSidebarAtom);
+	const [ribbonCollapsed, setRibbonCollapsed] = useAtom(ribbonCollapsedAtom);
 	const [showReviewPreview, setShowReviewPreview] = useAtom(
 		ttmlReviewShowPreviewAtom,
 	);
@@ -275,8 +282,7 @@ export const TitleBar: FC = () => {
 									<div
 										style={{ marginTop: 2, fontSize: "0.85em", opacity: 0.85 }}
 									>
-										⏱️{" "}
-										{t("topBar.timer.average", "Avg Sync: {time}", {
+										{t("topBar.timer.average", "Avg Time: {time}", {
 											time: formatTimerDuration(averageTime),
 										})}
 									</div>
@@ -307,12 +313,56 @@ export const TitleBar: FC = () => {
 							<span>{formatTimerClock(currentProjectTime)}</span>
 						</div>
 					</Tooltip>
+					{toolMode !== ToolMode.Review && (
+						<Tooltip
+							content={
+								ribbonCollapsed
+									? t("topBar.showToolbar", "Show Toolbar")
+									: t("topBar.hideToolbar", "Hide Toolbar")
+							}
+						>
+							<Button
+								size="2"
+								variant="soft"
+								color="gray"
+								onClick={() => setRibbonCollapsed((prev) => !prev)}
+								style={{ cursor: "pointer", padding: "0 8px" }}
+								aria-label={
+									ribbonCollapsed
+										? t("topBar.showToolbar", "Show Toolbar")
+										: t("topBar.hideToolbar", "Hide Toolbar")
+								}
+							>
+								{ribbonCollapsed ? (
+									<ChevronDown20Regular style={{ width: "16px", height: "16px" }} />
+								) : (
+									<ChevronUp20Regular style={{ width: "16px", height: "16px" }} />
+								)}
+							</Button>
+						</Tooltip>
+					)}
+					{toolMode !== ToolMode.Preview && toolMode !== ToolMode.Review && (
+						<Tooltip
+							content={t("topBar.aiCheckTitle", "Toggle AI Check sidebar")}
+						>
+							<Button
+								size="2"
+								variant={showAiSidebar ? "solid" : "soft"}
+								color={showAiSidebar ? "violet" : "gray"}
+								onClick={() => setShowAiSidebar((prev) => !prev)}
+								style={{ cursor: "pointer", padding: "0 8px" }}
+								aria-label={t("topBar.aiCheck", "AI Check")}
+							>
+								<Bot24Regular style={{ width: "16px", height: "16px" }} />
+							</Button>
+						</Tooltip>
+					)}
 					{toolMode !== ToolMode.Preview && (
 						<Tooltip
 							content={
 								isSidePreviewVisible
-									? t("topBar.menu.hidePreviewPanel", "Hide Side Preview Panel")
-									: t("topBar.menu.showPreviewPanel", "Show Side Preview Panel")
+									? t("topBar.menu.hidePreviewPanel", "Hide Preview Panel")
+									: t("topBar.menu.showPreviewPanel", "Show Preview Panel")
 							}
 						>
 							<Button
@@ -320,16 +370,16 @@ export const TitleBar: FC = () => {
 								variant={isSidePreviewVisible ? "solid" : "soft"}
 								color={isSidePreviewVisible ? undefined : "gray"}
 								onClick={handleTogglePreviewPanel}
-								style={{ cursor: "pointer", fontWeight: 500 }}
+								style={{ cursor: "pointer", padding: "0 8px" }}
 								aria-label={
 									isSidePreviewVisible
 										? t(
 												"topBar.menu.hidePreviewPanel",
-												"Hide Side Preview Panel",
+												"Hide Preview Panel",
 											)
 										: t(
 												"topBar.menu.showPreviewPanel",
-												"Show Side Preview Panel",
+												"Show Preview Panel",
 											)
 								}
 							>
@@ -342,9 +392,6 @@ export const TitleBar: FC = () => {
 										style={{ width: "16px", height: "16px" }}
 									/>
 								)}
-								<span className={styles.previewPanelLabel}>
-									{t("topBar.sidePreview", "Preview Panel")}
-								</span>
 							</Button>
 						</Tooltip>
 					)}
@@ -370,10 +417,9 @@ export const TitleBar: FC = () => {
 								onClick={handleOpenGenius}
 								style={{
 									cursor: isSongLoaded ? "pointer" : "not-allowed",
-									fontWeight: 500,
 									display: "inline-flex",
 									alignItems: "center",
-									gap: "5px",
+									padding: "0 8px",
 									opacity: isSongLoaded ? 1 : 0.45,
 									filter: isSongLoaded ? "none" : "grayscale(0.6)",
 									pointerEvents: isSongLoaded ? "auto" : "none",
@@ -398,10 +444,6 @@ export const TitleBar: FC = () => {
 								>
 									G
 								</span>
-								<span className={styles.previewPanelLabel}>Genius</span>
-								<ArrowUpRight16Regular
-									style={{ width: "12px", height: "12px", opacity: 0.7 }}
-								/>
 							</Button>
 						</span>
 					</Tooltip>

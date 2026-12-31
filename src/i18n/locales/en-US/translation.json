@@ -661,7 +661,7 @@
     "timer": {
       "activeTime": "Active Time: {time}",
       "paused": "Idle",
-      "average": "Avg Sync: {time}"
+      "average": "Avg Time: {time}"
     },
     "modeBtns": {
       "edit": "Edit",
@@ -674,8 +674,8 @@
     "boykisser": "boykisser",
     "appName": "Apple Music-like Lyrics TTML Tool",
     "menu": {
-      "showPreviewPanel": "Show Side Preview Panel",
-      "hidePreviewPanel": "Hide Side Preview Panel",
+      "showPreviewPanel": "Show Preview Panel",
+      "hidePreviewPanel": "Hide Preview Panel",
       "undo": "Undo",
       "redo": "Redo",
       "selectAllLines": "Select all lines",

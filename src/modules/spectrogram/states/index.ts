@@ -32,7 +32,12 @@ export const spectrogramOnlyShowSyncLineAtom = atomWithStorage(
 	"settings_spectrogramOnlyShowSyncLine",
 	false,
 );
-export type SpectrogramPlayheadTrackingMode = "off" | "snap" | "follow";
+export type SpectrogramPlayheadTrackingMode =
+	| "off"
+	| "snap"
+	| "auto-snap"
+	| "follow"
+	| "auto";
 
 const getInitialTrackingMode = (): SpectrogramPlayheadTrackingMode => {
 	try {
@@ -41,7 +46,13 @@ const getInitialTrackingMode = (): SpectrogramPlayheadTrackingMode => {
 		);
 		if (saved) {
 			const parsed = JSON.parse(saved);
-			if (parsed === "off" || parsed === "snap" || parsed === "follow") {
+			if (
+				parsed === "off" ||
+				parsed === "snap" ||
+				parsed === "auto-snap" ||
+				parsed === "follow" ||
+				parsed === "auto"
+			) {
 				return parsed;
 			}
 		}
