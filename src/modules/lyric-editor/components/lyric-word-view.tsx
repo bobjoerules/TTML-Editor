@@ -33,7 +33,6 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { audioEngine } from "$/modules/audio/audio-engine.ts";
 import {
 	audioBufferAtom,
 	currentTimeAtom,
@@ -1223,7 +1222,11 @@ const LyricSyncWordView: FC<{
 							wordEndX < scrollLeft || wordStartX > scrollLeft + containerWidth;
 					}
 					if (outOfView) {
-						audioEngine.seekMusic(word.startTime / 1000);
+						void import("$/modules/audio/audio-engine.ts").then(
+							({ audioEngine }) => {
+								audioEngine.seekMusic(word.startTime / 1000);
+							},
+						);
 						store.set(currentTimeAtom, word.startTime);
 						if (!spectrogramHidden && audioBuffer && zoom > 0) {
 							const totalWidth = audioBuffer.duration * zoom;
