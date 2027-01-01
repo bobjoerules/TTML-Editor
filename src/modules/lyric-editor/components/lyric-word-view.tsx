@@ -37,6 +37,7 @@ import {
 	audioBufferAtom,
 	currentTimeAtom,
 } from "$/modules/audio/states/index.ts";
+import { clickSyncedWordToSeekAtom } from "$/modules/settings/states/sync.ts";
 import {
 	spectrogramContainerWidthAtom,
 	spectrogramScrollLeftAtom,
@@ -1208,7 +1209,7 @@ const LyricSyncWordView: FC<{
 				// If clicking an already-synced word that is outside the visible spectrogram
 				// (or when the spectrogram is hidden), snap playback and view area to it.
 				const isSynced = word.startTime > 0 || word.endTime > 0;
-				if (isSynced) {
+				if (isSynced && store.get(clickSyncedWordToSeekAtom)) {
 					const scrollLeft = store.get(spectrogramScrollLeftAtom);
 					const zoom = store.get(spectrogramZoomAtom);
 					const containerWidth = store.get(spectrogramContainerWidthAtom);

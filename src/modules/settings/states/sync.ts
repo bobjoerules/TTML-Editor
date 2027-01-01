@@ -20,6 +20,10 @@ export const enableTimeModeDoubleClickEditAtom = atomWithStorage(
 	"enableTimeModeDoubleClickEdit",
 	true,
 );
+export const clickSyncedWordToSeekAtom = atomWithStorage(
+	"sync.clickSyncedWordToSeek",
+	false,
+);
 export const syncTimeOffsetAtom = atomWithStorage("syncTimeOffset", 0);
 export const syncCommitOffsetAtom = atomWithStorage("syncCommitOffset", 0);
 

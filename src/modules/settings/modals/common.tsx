@@ -79,6 +79,7 @@ import {
 	type AutoSegmentSyncMode,
 	autoSegmentOnLineSyncAtom,
 	autoSegmentSyncModeAtom,
+	clickSyncedWordToSeekAtom,
 	enableUpcomingWordHighlightAtom,
 	syncCommitOffsetAtom,
 	syncTimeOffsetAtom,
@@ -174,6 +175,9 @@ export const SettingsCommonTab = ({
 	);
 	const [autoSegmentSyncMode, setAutoSegmentSyncMode] = useAtom(
 		autoSegmentSyncModeAtom,
+	);
+	const [clickSyncedWordToSeek, setClickSyncedWordToSeek] = useAtom(
+		clickSyncedWordToSeekAtom,
 	);
 	const [ignoreListText, setIgnoreListText] = useAtom(
 		segmentationIgnoreListTextAtom,
@@ -879,6 +883,31 @@ export const SettingsCommonTab = ({
 											<Switch
 												checked={autoSegmentOnLineSync}
 												onCheckedChange={setAutoSegmentOnLineSync}
+											/>
+										</Flex>
+									</Box>
+								</Flex>
+
+								<Flex direction="column" gap="2" my="2">
+									<Box style={{ width: "100%" }}>
+										<Flex align="center" justify="between" gap="4">
+											<Flex direction="column" gap="1">
+												<Text size="2" weight="bold">
+													{t(
+														"settings.common.clickSyncedWordToSeek",
+														"Click synced word to jump",
+													)}
+												</Text>
+												<Text size="1" color="gray">
+													{t(
+														"settings.common.clickSyncedWordToSeekDesc",
+														"In Time mode, clicking an already-synced word outside the visible spectrogram (or when hidden) jumps playback and the spectrogram to that word.",
+													)}
+												</Text>
+											</Flex>
+											<Switch
+												checked={clickSyncedWordToSeek}
+												onCheckedChange={setClickSyncedWordToSeek}
 											/>
 										</Flex>
 									</Box>
