@@ -54,6 +54,29 @@ export function ChangelogDialog() {
 					<Flex direction="column" gap="5" pr="4">
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
+								v8.0.1
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								January 1, 2027
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Paste Timings Relative Anchoring:</strong> Fixed
+											pasting line timings in the Time/Sync ribbon so that
+											already-timed target lines keep their existing{" "}
+											<code>startTime</code> and apply the copied duration and
+											word timings relative to it instead of stacking on top of
+											the source line in the spectrogram.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
 								v8.0.0
 							</Heading>
 							<Text as="p" size="2" color="gray" mb="2">

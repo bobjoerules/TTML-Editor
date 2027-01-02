@@ -234,8 +234,15 @@ export const LineTimingTools = () => {
 		editLyricLines((state) => {
 			for (const line of state.lyricLines) {
 				if (selLines.has(line.id)) {
-					line.startTime = timingToApply.startTime;
-					line.endTime = timingToApply.endTime;
+					const hasExistingTiming = line.startTime > 0 || line.endTime > 0;
+					const duration =
+						timingToApply.duration > 0
+							? timingToApply.duration
+							: Math.max(0, timingToApply.endTime - timingToApply.startTime);
+					line.startTime = hasExistingTiming
+						? line.startTime
+						: timingToApply.startTime;
+					line.endTime = line.startTime + duration;
 					if (
 						timingToApply.wordTimings &&
 						line.words &&
