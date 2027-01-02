@@ -41,7 +41,41 @@ describe("Settings searchIndex", () => {
 		expect(results.some((r) => r.id === "editor-show-review-empty")).toBe(true);
 	});
 
-	it("has valid tab definitions for all indexed items", () => {
+	it("places reorganized settings in their proper tabs", () => {
+		const latency = filterSettings("latency");
+		expect(latency[0]?.tab).toBe("audio");
+
+		const trigger = filterSettings("keybinding trigger");
+		expect(trigger[0]?.tab).toBe("keybinding");
+
+		const clickSeek = filterSettings("click synced word");
+		expect(clickSeek[0]?.id).toBe("editor-click-word-seek");
+		expect(clickSeek[0]?.tab).toBe("editor");
+
+		const checklist = filterSettings("spotify play stats");
+		expect(checklist[0]?.tab).toBe("common");
+
+		const ai = filterSettings("ollama");
+		expect(ai[0]?.tab).toBe("ai");
+	});
+
+	it("ranks exact title matches ahead of descriptions", () => {
+		const results = filterSettings("winter effect");
+		expect(results[0]?.id).toBe("appearance-winter-effect");
+	});
+
+	it("excludes desktopOnly settings when includeDesktopOnly is false", () => {
+		const desktopResults = filterSettings("discord", {
+			includeDesktopOnly: true,
+		});
+		const webResults = filterSettings("discord", {
+			includeDesktopOnly: false,
+		});
+		expect(desktopResults.some((r) => r.id === "discord-rpc")).toBe(true);
+		expect(webResults.some((r) => r.id === "discord-rpc")).toBe(false);
+	});
+
+	it("has valid tab definitions and unique ids for all indexed items", () => {
 		const validTabs = [
 			"common",
 			"account",
@@ -50,13 +84,18 @@ describe("Settings searchIndex", () => {
 			"audio",
 			"keybinding",
 			"appearance",
+			"ai",
 			"discord",
-			"about",
 			"dev",
+			"about",
 		];
+		const seenIds = new Set<string>();
 		for (const item of SETTINGS_SEARCH_ITEMS) {
 			expect(validTabs).toContain(item.tab);
 			expect(item.title.length).toBeGreaterThan(0);
+			expect(item.section.length).toBeGreaterThan(0);
+			expect(seenIds.has(item.id)).toBe(false);
+			seenIds.add(item.id);
 		}
 	});
 });

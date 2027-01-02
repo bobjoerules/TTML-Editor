@@ -1,29 +1,29 @@
 import {
+	ArrowUndo24Regular,
+	Edit24Regular,
+	Eye24Regular,
+	Headphones24Regular,
+	Image24Regular,
+	Link24Regular,
+	PlugConnected24Regular,
+	TextT24Regular,
+	Timer24Regular,
+	VideoBackgroundEffect24Regular,
+} from "@fluentui/react-icons";
+import {
+	Box,
 	Button,
 	Card,
 	Flex,
 	Grid,
-	Box,
 	SegmentedControl,
+	Select,
 	Slider,
 	Switch,
 	Text,
 	TextArea,
 	TextField,
-	Select,
 } from "@radix-ui/themes";
-import {
-	Eye24Regular,
-	Timer24Regular,
-	Image24Regular,
-	Edit24Regular,
-	ArrowUndo24Regular,
-	PlugConnected24Regular,
-	VideoBackgroundEffect24Regular,
-	Link24Regular,
-	Headphones24Regular,
-	TextT24Regular,
-} from "@fluentui/react-icons";
 import { useAtom, useAtomValue } from "jotai";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,29 +33,29 @@ import {
 	currentTimeAtom,
 	playbackRateAtom,
 } from "$/modules/audio/states";
+import { currentUserAtom } from "$/modules/cloud/states";
 import {
+	discordActivityTypeAtom,
+	discordBottomLineTemplateAtom,
 	discordDetailsTemplateAtom,
+	discordIdleBottomTextAtom,
+	discordIdleLargeImageModeAtom,
+	discordIdleSmallImageModeAtom,
 	discordIdleTimeoutEnabledAtom,
 	discordIdleTimeoutMinutesAtom,
+	discordLargeImageModeAtom,
+	discordModeTemplatesAtom,
 	discordPlaybackTimelineAtom,
+	discordPrivacyPresetAtom,
 	discordProjectElapsedAtom,
 	discordRepositoryButtonAtom,
 	discordRichPresenceEnabledAtom,
-	discordStateTemplateAtom,
-	discordBottomLineTemplateAtom,
-	discordStatusBadgeAtom,
-	discordLargeImageModeAtom,
-	discordModeTemplatesAtom,
-	discordSmallImageModeAtom,
-	discordIdleLargeImageModeAtom,
-	discordIdleSmallImageModeAtom,
-	discordIdleBottomTextAtom,
-	discordPrivacyPresetAtom,
 	discordShowProgressTimerAtom,
-	discordActivityTypeAtom,
+	discordSmallImageModeAtom,
+	discordStateTemplateAtom,
+	discordStatusBadgeAtom,
 	discordStatusDisplayTypeAtom,
 } from "$/modules/settings/states";
-import { currentUserAtom } from "$/modules/cloud/states";
 import { ttmlChecklistAtom } from "$/modules/ttml-checklist/states";
 import {
 	lyricLinesAtom,
@@ -69,14 +69,14 @@ import {
 	createDiscordTemplateContext,
 	createPresenceSnapshot,
 	DEFAULT_DISCORD_STATE_TEMPLATE,
+	DISCORD_LOGO_URL,
+	DISCORD_PAUSE_URL,
+	DISCORD_PLAY_URL,
 	DISCORD_TEMPLATE_VARIABLES,
 	getDefaultDiscordTemplatesForMode,
+	getTabImageUrl,
 	renderDiscordTemplate,
 	validateDiscordTemplate,
-	DISCORD_LOGO_URL,
-	DISCORD_PLAY_URL,
-	DISCORD_PAUSE_URL,
-	getTabImageUrl,
 } from "./presence";
 
 type TemplateTarget = "details" | "state" | "bottomLine";
@@ -414,9 +414,7 @@ export function DiscordPresenceSettings() {
 		if (privacyPreset === "none") return undefined;
 		if (isIdle) return "TTML Editor";
 		if (privacyPreset === "minimal") return "TTML Editor";
-		return (
-			detailsPreview || (fileName ? `Editing ${fileName}` : "TTML Editor")
-		);
+		return detailsPreview || (fileName ? `Editing ${fileName}` : "TTML Editor");
 	}, [isIdle, privacyPreset, detailsPreview, fileName]);
 
 	const statePreviewText = useMemo(() => {
@@ -441,9 +439,7 @@ export function DiscordPresenceSettings() {
 					"TTML Editor"
 				);
 			} catch {
-				return (
-					user?.displayName || user?.email?.split("@")[0] || "TTML Editor"
-				);
+				return user?.displayName || user?.email?.split("@")[0] || "TTML Editor";
 			}
 		}
 		if (privacyPreset === "minimal") return undefined;
@@ -463,7 +459,12 @@ export function DiscordPresenceSettings() {
 	]);
 
 	return (
-		<Flex direction="column" gap="4">
+		<Flex
+			direction="column"
+			gap="4"
+			data-section-id="discord-rpc"
+			data-setting-id="discord-rpc"
+		>
 			{/* Mode Tabs */}
 			<Flex align="center" justify="between" wrap="wrap" gap="2">
 				<Text
@@ -1317,7 +1318,10 @@ export function DiscordPresenceSettings() {
 									<>
 										<Flex align="center" justify="between">
 											<Text size="2">
-												{t("settings.common.discordIdleTimeout", "Inactive after")}
+												{t(
+													"settings.common.discordIdleTimeout",
+													"Inactive after",
+												)}
 											</Text>
 											<Text size="2" color="gray">
 												{idleTimeoutMinutes} min

@@ -1,0 +1,318 @@
+.card {
+	background: var(--gray-a2);
+	border: 1px solid var(--gray-a4);
+	border-radius: 12px;
+	padding: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	transition:
+		border-color 0.15s ease,
+		background-color 0.15s ease;
+}
+
+.card.dragOver,
+.ribbonDropZone.dragOver {
+	outline: 2px solid var(--accent-9);
+	background: var(--accent-a2);
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.title {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--gray-12);
+}
+
+.tagsWrapper {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	min-height: 36px;
+}
+
+.footer {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin-top: 2px;
+}
+
+.guideLink {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--accent-11);
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		color 0.15s ease,
+		text-decoration 0.15s ease;
+}
+
+.guideLink:hover {
+	color: var(--accent-12);
+	text-decoration: underline;
+}
+
+.tagPill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	background: var(--gray-a3);
+	border: 1px solid var(--gray-a5);
+	border-radius: 9999px;
+	padding: 4px 10px 4px 12px;
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 450;
+	color: var(--gray-12);
+	user-select: none;
+	flex-shrink: 0;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease;
+}
+
+.tagPill:hover {
+	background: var(--gray-a4);
+	border-color: var(--gray-a6);
+}
+
+.tagPillCompact {
+	gap: 0;
+	padding: 0 9px;
+	font-size: 11px;
+	line-height: 16px;
+	height: 22px;
+	box-sizing: border-box;
+	background: var(--gray-a3);
+	border: 1px solid var(--gray-a4);
+}
+
+.tagPillCompact .tagReorderHandle {
+	display: none;
+}
+
+.tagPillCompact .tagBtnGroup {
+	gap: 1px;
+}
+
+.tagPillCompact .tagVariantBtnCompact {
+	width: 0;
+	opacity: 0;
+	overflow: hidden;
+	pointer-events: none;
+	transition:
+		opacity 0.12s ease,
+		width 0.12s ease;
+}
+
+.tagPillCompact:hover .tagVariantBtnCompact,
+.tagPillCompact:focus-within .tagVariantBtnCompact,
+.tagPillCompact .tagVariantBtnCompact[data-state="open"] {
+	width: 14px;
+	opacity: 1;
+	overflow: visible;
+	pointer-events: auto;
+}
+
+.tagPillDraggable {
+	cursor: grab;
+}
+
+.tagPillDraggable:active {
+	cursor: grabbing;
+}
+
+.tagPillDragging {
+	opacity: 0.4;
+}
+
+.tagPillDragOver {
+	border-color: var(--accent-9);
+	box-shadow: 0 0 0 2px var(--accent-a5);
+}
+
+.tagPillEditing {
+	background: var(--gray-a4);
+	border-color: var(--accent-9);
+	box-shadow: 0 0 0 1px var(--accent-9);
+}
+
+.tagInlineInput {
+	all: unset;
+	font-size: inherit;
+	line-height: inherit;
+	font-weight: 450;
+	color: var(--gray-12);
+	min-width: 60px;
+	max-width: 180px;
+}
+
+.tagBtnGroup {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+}
+
+.tagActionBtn {
+	all: unset;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	color: var(--gray-10);
+	border-radius: 50%;
+	width: 14px;
+	height: 14px;
+	transition:
+		color 0.15s ease,
+		background-color 0.15s ease;
+}
+
+.tagActionBtn:hover:not(:disabled) {
+	color: var(--gray-12);
+	background: var(--gray-a4);
+}
+
+.tagActionBtn:disabled {
+	opacity: 0.25;
+	cursor: not-allowed;
+}
+
+.tagReorderHandle {
+	display: inline-flex;
+	align-items: center;
+	color: var(--gray-9);
+	cursor: grab;
+	margin-right: -2px;
+}
+
+.tagText {
+	max-width: 220px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tagPillCompact .tagText {
+	max-width: 140px;
+}
+
+.tagInput {
+	all: unset;
+	font-size: 13px;
+	color: var(--gray-12);
+	min-width: 110px;
+	flex: 1;
+	padding: 4px 0;
+}
+
+.tagInput::placeholder {
+	color: var(--gray-9);
+}
+
+/* Compact 2-row horizontal ribbon layout (52px height) */
+.ribbonWrap {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 28px;
+	max-width: 420px;
+	border-radius: 6px;
+}
+
+.ribbonWrap.dragOver {
+	outline: 2px solid var(--accent-9);
+	background: var(--accent-a2);
+}
+
+.ribbonDropZone {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	width: 300px;
+	max-width: 320px;
+	border-radius: 6px;
+	transition:
+		outline-color 0.15s ease,
+		background-color 0.15s ease;
+}
+
+.ribbonPillsRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	align-content: center;
+	gap: 4px;
+	min-height: 24px;
+	max-height: 50px;
+	max-width: 320px;
+	overflow-y: auto;
+	overflow-x: hidden;
+	scrollbar-width: none;
+}
+
+.ribbonPillsRow::-webkit-scrollbar {
+	display: none;
+}
+
+.ribbonEmpty {
+	font-size: 11px;
+	color: var(--gray-9);
+	white-space: nowrap;
+	padding: 0 4px;
+}
+
+.ribbonInputRow {
+	height: 24px;
+	display: flex;
+	align-items: center;
+}
+
+.ribbonActionsCol {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 4px;
+	flex-shrink: 0;
+	min-width: 128px;
+}
+
+.ribbonActionsCol > :first-child {
+	justify-content: center;
+	height: 24px;
+}
+
+.ribbonActionsCol > :last-child {
+	height: 24px;
+	justify-content: space-between;
+}
+
+.sidebarCard {
+	background: var(--gray-a2);
+	border: 1px solid var(--gray-a4);
+	border-radius: 8px;
+	padding: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.sidebarPills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	align-items: center;
+	max-height: 150px;
+	overflow-y: auto;
+}

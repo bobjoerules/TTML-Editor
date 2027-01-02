@@ -196,7 +196,12 @@ export const SettingsBackupTab = memo(() => {
 	};
 
 	return (
-		<Flex direction="column" gap="4">
+		<Flex
+			direction="column"
+			gap="4"
+			data-section-id="files-backup"
+			data-setting-id="files-backup"
+		>
 			<Box>
 				<Heading size="3" mb="1">
 					{t("settings.backup.exportTitle", "Export")}

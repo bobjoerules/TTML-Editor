@@ -9,17 +9,29 @@
  * https://github.com/bobjoerules/AMLL-TTML-TOOL/blob/main/LICENSE
  */
 
-import React, {
-	forwardRef,
-	useCallback,
-	useEffect,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-	type FC,
-} from "react";
+import {
+	Add24Regular,
+	DismissCircle16Regular,
+	DismissCircle20Regular,
+	DocumentAdd16Regular,
+	DocumentAdd20Regular,
+	DocumentText24Regular,
+	Info24Regular,
+	LayoutColumnThree24Regular,
+	LocalLanguage16Regular,
+	LocalLanguage24Regular,
+	MusicNote216Regular,
+	MusicNote220Regular,
+	People16Regular,
+	People20Regular,
+	QuestionCircle16Regular,
+	Settings24Regular,
+	Sparkle16Regular,
+	TextT16Regular,
+	TextT24Regular,
+	Timer24Regular,
+	Warning16Regular,
+} from "@fluentui/react-icons";
 import {
 	Button,
 	Checkbox,
@@ -34,34 +46,29 @@ import {
 	TextField,
 	Tooltip,
 } from "@radix-ui/themes";
-import {
-	QuestionCircle16Regular,
-	LocalLanguage24Regular,
-	Add24Regular,
-	Timer24Regular,
-	Info24Regular,
-	TextT24Regular,
-	LayoutColumnThree24Regular,
-	Settings24Regular,
-	DocumentAdd16Regular,
-	DocumentAdd20Regular,
-	DocumentText24Regular,
-	Sparkle16Regular,
-	TextT16Regular,
-	LocalLanguage16Regular,
-	Warning16Regular,
-	MusicNote216Regular,
-	MusicNote220Regular,
-	People16Regular,
-	People20Regular,
-	DismissCircle16Regular,
-	DismissCircle20Regular,
-} from "@fluentui/react-icons";
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useSetImmerAtom } from "jotai-immer";
+import React, {
+	type FC,
+	forwardRef,
+	useCallback,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-
+import { getLineSinger } from "$/modules/lyric-editor/utils/auto-duet.ts";
+import {
+	createSectionsFromSelectedLines,
+	repairSectionIntegrity,
+	sectionCategoryLabel,
+} from "$/modules/lyric-editor/utils/section-system";
+import { advancedRibbonControlsAtom } from "$/modules/onboarding/states";
+import { SongwritersEditor } from "$/modules/project/components/SongwritersEditor";
 import {
 	displayRomanizationInSyncAtom,
 	showLineRomanizationAtom,
@@ -69,8 +76,8 @@ import {
 	showWordRomanizationInputAtom,
 } from "$/modules/settings/states/index.ts";
 import {
-	editTranscriptionModeAtom,
 	editingTimeFieldAtom,
+	editTranscriptionModeAtom,
 	lyricLinesAtom,
 	requestFocusAtom,
 	selectedLinesAtom,
@@ -78,26 +85,19 @@ import {
 	showEndTimeAsDurationAtom,
 } from "$/states/main.ts";
 import {
-	type LyricLine,
-	type LyricWord,
-	type LyricSection,
-	type LyricSectionCategory,
-	newLyricLine,
-	LYRIC_SECTION_CATEGORIES,
 	formatVoiceLabel,
 	getLineVoice,
 	getVoiceColor,
+	LYRIC_SECTION_CATEGORIES,
+	type LyricLine,
+	type LyricSection,
+	type LyricSectionCategory,
+	type LyricWord,
+	newLyricLine,
 	normalizeVoice,
 } from "$/types/ttml";
-import {
-	createSectionsFromSelectedLines,
-	repairSectionIntegrity,
-	sectionCategoryLabel,
-} from "$/modules/lyric-editor/utils/section-system";
-import { getLineSinger } from "$/modules/lyric-editor/utils/auto-duet.ts";
 import { buildLineRomanization, getPhoneticSyllables } from "$/utils/phonetic";
 import { RibbonFrame, RibbonSection } from "./common";
-import { advancedRibbonControlsAtom } from "$/modules/onboarding/states";
 import { RibbonSyncProgressWidget } from "./sync-mode.tsx";
 
 const MULTIPLE_VALUES = Symbol("multiple-values");
@@ -842,7 +842,7 @@ function ToggleButtonField<
 // 	);
 // }
 
-const AuxiliaryDisplayField: FC = () => {
+const AuxiliaryDisplayField: FC<{ isSidebar?: boolean }> = ({ isSidebar }) => {
 	const [showTranslation, setShowTranslation] = useAtom(
 		showLineTranslationAtom,
 	);
@@ -859,7 +859,13 @@ const AuxiliaryDisplayField: FC = () => {
 	const idPerWord = useId();
 
 	return (
-		<Grid columns="1fr auto" gapX="4" gapY="1" flexGrow="1" align="center">
+		<Grid
+			columns={isSidebar ? "1fr auto" : "auto max-content auto max-content"}
+			gapX={isSidebar ? "4" : "3"}
+			gapY="1"
+			flexGrow="1"
+			align="center"
+		>
 			<Text size="1" asChild style={{ color: "var(--accent-11)" }}>
 				<label htmlFor={idTranslation}>
 					{t("ribbonBar.editMode.showTranslation", "Show Translation Line")}
@@ -870,6 +876,23 @@ const AuxiliaryDisplayField: FC = () => {
 				checked={showTranslation}
 				onCheckedChange={(c) => setShowTranslation(Boolean(c))}
 			/>
+			{!isSidebar && (
+				<>
+					<Text size="1" asChild style={{ color: "var(--accent-11)" }}>
+						<label htmlFor={idPerWord}>
+							{t(
+								"ribbonBar.editMode.showWordRomanizationInput",
+								"Show Per-Word Romanization",
+							)}
+						</label>
+					</Text>
+					<Checkbox
+						id={idPerWord}
+						checked={showWordRomanizationInput}
+						onCheckedChange={(c) => setShowWordRomanizationInput(Boolean(c))}
+					/>
+				</>
+			)}
 			<Text size="1" asChild style={{ color: "var(--accent-11)" }}>
 				<label htmlFor={idRomanization}>
 					{t("ribbonBar.editMode.showRomanization", "Show Romanization Line")}
@@ -880,19 +903,23 @@ const AuxiliaryDisplayField: FC = () => {
 				checked={showRomanization}
 				onCheckedChange={(c) => setShowRomanization(Boolean(c))}
 			/>
-			<Text size="1" asChild style={{ color: "var(--accent-11)" }}>
-				<label htmlFor={idPerWord}>
-					{t(
-						"ribbonBar.editMode.showWordRomanizationInput",
-						"Show Per-Word Romanization",
-					)}
-				</label>
-			</Text>
-			<Checkbox
-				id={idPerWord}
-				checked={showWordRomanizationInput}
-				onCheckedChange={(c) => setShowWordRomanizationInput(Boolean(c))}
-			/>
+			{isSidebar && (
+				<>
+					<Text size="1" asChild style={{ color: "var(--accent-11)" }}>
+						<label htmlFor={idPerWord}>
+							{t(
+								"ribbonBar.editMode.showWordRomanizationInput",
+								"Show Per-Word Romanization",
+							)}
+						</label>
+					</Text>
+					<Checkbox
+						id={idPerWord}
+						checked={showWordRomanizationInput}
+						onCheckedChange={(c) => setShowWordRomanizationInput(Boolean(c))}
+					/>
+				</>
+			)}
 		</Grid>
 	);
 };
@@ -1364,7 +1391,13 @@ const RibbonSectionControls: FC<{ isSidebar?: boolean }> = ({ isSidebar }) => {
 				</Flex>
 			}
 		>
-			<Grid columns="1" gap="1" gapY="1" flexGrow="1" align="center">
+			<Grid
+				columns={isSidebar ? "1" : "2"}
+				gap="1"
+				gapY="1"
+				flexGrow="1"
+				align="center"
+			>
 				<Select.Root
 					size="1"
 					value={currentCategory}
@@ -1430,7 +1463,7 @@ export const EditModeRibbonBar: FC<{ isSidebar?: boolean }> = forwardRef<
 	);
 
 	return (
-		<RibbonFrame ref={ref} isSidebar={isSidebar} reserveControlRows={3}>
+		<RibbonFrame ref={ref} isSidebar={isSidebar} reserveControlRows={2}>
 			<RibbonSection
 				isSidebar={isSidebar}
 				label={
@@ -1538,6 +1571,17 @@ export const EditModeRibbonBar: FC<{ isSidebar?: boolean }> = forwardRef<
 					/>
 				</Flex>
 			</RibbonSection>
+			<RibbonSection
+				isSidebar={isSidebar}
+				label={
+					<Flex gap="1" align="center">
+						<People16Regular />
+						{t("metadataDialog.builtinOptions.songwriter", "Songwriters")}
+					</Flex>
+				}
+			>
+				<SongwritersEditor variant="ribbon" isSidebar={isSidebar} />
+			</RibbonSection>
 			{selectedLines.size > 0 && (
 				<RibbonSectionControls isSidebar={isSidebar} />
 			)}
@@ -1554,49 +1598,58 @@ export const EditModeRibbonBar: FC<{ isSidebar?: boolean }> = forwardRef<
 						</Flex>
 					}
 				>
-					<Grid
-						columns="max-content 1fr"
-						gap="2"
-						gapY="1"
-						flexGrow="1"
+					<Flex
+						gap="3"
 						align="center"
+						direction={isSidebar ? "column" : "row"}
+						flexGrow="1"
 					>
-						<EditField
-							label={
-								<Flex gap="1" align="center">
-									<TextT16Regular />
-									{t("ribbonBar.editMode.wordContent", "Word Content")}
-								</Flex>
-							}
-							fieldName="word"
-							isWordField
-							parser={(v) => v}
-							formatter={(v) => v}
-						/>
-						<EditField
-							label={
-								<Flex gap="1" align="center">
-									<LocalLanguage16Regular />
-									{t("ribbonBar.editMode.romanWord", "Word Romanization")}
-								</Flex>
-							}
-							fieldName="romanWord"
-							isWordField
-							parser={(v) => v}
-							formatter={(v) => v || ""}
-						/>
-						<CheckboxField
-							label={
-								<Flex gap="1" align="center">
-									<Warning16Regular />
-									{t("ribbonBar.editMode.obscene", "Obscene")}
-								</Flex>
-							}
-							isWordField
-							fieldName="obscene"
-							defaultValue={false}
-						/>
-					</Grid>
+						<Grid
+							columns="max-content 1fr"
+							gap="2"
+							gapY="1"
+							flexGrow="1"
+							align="center"
+						>
+							<EditField
+								label={
+									<Flex gap="1" align="center">
+										<TextT16Regular />
+										{t("ribbonBar.editMode.wordContent", "Word Content")}
+									</Flex>
+								}
+								fieldName="word"
+								isWordField
+								parser={(v) => v}
+								formatter={(v) => v}
+							/>
+							<EditField
+								label={
+									<Flex gap="1" align="center">
+										<LocalLanguage16Regular />
+										{t("ribbonBar.editMode.romanWord", "Word Romanization")}
+									</Flex>
+								}
+								fieldName="romanWord"
+								isWordField
+								parser={(v) => v}
+								formatter={(v) => v || ""}
+							/>
+						</Grid>
+						<Grid columns="max-content auto" gap="2" align="center">
+							<CheckboxField
+								label={
+									<Flex gap="1" align="center">
+										<Warning16Regular />
+										{t("ribbonBar.editMode.obscene", "Obscene")}
+									</Flex>
+								}
+								isWordField
+								fieldName="obscene"
+								defaultValue={false}
+							/>
+						</Grid>
+					</Flex>
 				</RibbonSection>
 			)}
 			{showAdvanced && (
@@ -1612,7 +1665,7 @@ export const EditModeRibbonBar: FC<{ isSidebar?: boolean }> = forwardRef<
 					}
 					isSidebar={isSidebar}
 				>
-					<AuxiliaryDisplayField />
+					<AuxiliaryDisplayField isSidebar={isSidebar} />
 				</RibbonSection>
 			)}
 

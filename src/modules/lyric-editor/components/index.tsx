@@ -784,72 +784,74 @@ export const LyricLinesView: FC = forwardRef<HTMLDivElement>((_props, ref) => {
 								"Add new lyric lines in the top panel or open/import existing lyrics from the menu or cloud",
 							)}
 						</Text>
-						<div className={styles.emptyStateActions}>
-							<Button
-								size="2"
-								variant="solid"
-								className={styles.emptyStateButtonPrimary}
-								onClick={() => {
-									setGuideWelcome(false);
-									setGuideExported(false);
-									setGuideStep(0);
-									setGuidePanel(true);
-								}}
-							>
-								<BookOpen24Regular style={{ width: 16, height: 16 }} />
-								{t("beginnerGuide.empty.start", "Start Guide")}
-							</Button>
-							<Button
-								size="2"
-								variant="soft"
-								className={styles.emptyStateButton}
-								onClick={() => setImportChooser(true)}
-							>
-								<ArrowDownload24Regular style={{ width: 16, height: 16 }} />
-								{t("beginnerGuide.empty.import", "Import Lyrics")}
-							</Button>
-							<Button
-								size="2"
-								variant="soft"
-								className={styles.emptyStateButton}
-								onClick={() => setTtmlChecklist(true)}
-							>
-								<DocumentBulletList24Regular
-									style={{ width: 16, height: 16 }}
-								/>
-								{t("ttmlChecklist.title", "TTML Checklist")}
-							</Button>
-							{showReviewInEmptyState && (
+						<div className={styles.emptyStateActionsGroup}>
+							<div className={styles.emptyStateActions}>
+								<Button
+									size="2"
+									variant="solid"
+									className={styles.emptyStateButtonPrimary}
+									onClick={() => {
+										setGuideWelcome(false);
+										setGuideExported(false);
+										setGuideStep(0);
+										setGuidePanel(true);
+									}}
+								>
+									<BookOpen24Regular style={{ width: 16, height: 16 }} />
+									{t("beginnerGuide.empty.start", "Start Guide")}
+								</Button>
 								<Button
 									size="2"
 									variant="soft"
 									className={styles.emptyStateButton}
-									onClick={() => setTtmlReview(true)}
+									onClick={() => setImportChooser(true)}
 								>
-									<Flag24Regular
+									<ArrowDownload24Regular style={{ width: 16, height: 16 }} />
+									{t("beginnerGuide.empty.import", "Import Lyrics")}
+								</Button>
+								<Button
+									size="2"
+									variant="soft"
+									className={styles.emptyStateButton}
+									onClick={openExistingTtml}
+								>
+									<FolderOpen24Regular style={{ width: 16, height: 16 }} />
+									{t("beginnerGuide.empty.open", "Open TTML")}
+								</Button>
+							</div>
+							<div className={styles.emptyStateActions}>
+								{showReviewInEmptyState && (
+									<Button
+										size="2"
+										variant="soft"
+										className={styles.emptyStateButton}
+										onClick={() => setTtmlReview(true)}
+									>
+										<Flag24Regular style={{ width: 16, height: 16 }} />
+										{t("ttmlReview.title", "Review TTML")}
+									</Button>
+								)}
+								<Button
+									size="2"
+									variant="soft"
+									className={styles.emptyStateButton}
+									onClick={() => setTtmlChecklist(true)}
+								>
+									<DocumentBulletList24Regular
 										style={{ width: 16, height: 16 }}
 									/>
-									{t("ttmlReview.title", "Review TTML")}
+									{t("ttmlChecklist.title", "TTML Checklist")}
 								</Button>
-							)}
-							<Button
-								size="2"
-								variant="soft"
-								className={styles.emptyStateButton}
-								onClick={openExistingTtml}
-							>
-								<FolderOpen24Regular style={{ width: 16, height: 16 }} />
-								{t("beginnerGuide.empty.open", "Open TTML")}
-							</Button>
-							<Button
-								size="2"
-								variant="soft"
-								className={styles.emptyStateButton}
-								onClick={openCloudLyrics}
-							>
-								<Cloud24Regular style={{ width: 16, height: 16 }} />
-								{t("beginnerGuide.empty.cloud", "Open from Cloud")}
-							</Button>
+								<Button
+									size="2"
+									variant="soft"
+									className={styles.emptyStateButton}
+									onClick={openCloudLyrics}
+								>
+									<Cloud24Regular style={{ width: 16, height: 16 }} />
+									{t("beginnerGuide.empty.cloud", "Open from Cloud")}
+								</Button>
+							</div>
 						</div>
 					</Flex>
 				</Box>

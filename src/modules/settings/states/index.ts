@@ -35,10 +35,7 @@ export type LyricImportAudioSource =
 	| "ytdlp";
 
 export const lyricImportAudioSourceAtom =
-	atomWithStorage<LyricImportAudioSource>(
-		"lyricImportAudioSource",
-		"dm",
-	);
+	atomWithStorage<LyricImportAudioSource>("lyricImportAudioSource", "dm");
 
 export const lyricImportYtDlpFormatAtom = atomWithStorage<string>(
 	"lyricImportYtDlpFormat",

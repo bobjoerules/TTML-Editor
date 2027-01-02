@@ -854,7 +854,7 @@ pub fn run() {
                 let wiki_item =
                     MenuItem::with_id(app, "menu-wiki", "SpicyLyrics Guides", true, None::<&str>)?;
                 let whats_new_item =
-                    MenuItem::with_id(app, "menu-whats-new", "What's New", true, None::<&str>)?;
+                    MenuItem::with_id(app, "menu-whats-new", "Key Features", true, None::<&str>)?;
                 let changelog_item = MenuItem::with_id(
                     app,
                     "menu-changelog",

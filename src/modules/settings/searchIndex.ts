@@ -1,156 +1,197 @@
+export type SettingsTabId =
+	| "common"
+	| "account"
+	| "editor"
+	| "files"
+	| "audio"
+	| "keybinding"
+	| "appearance"
+	| "ai"
+	| "discord"
+	| "dev"
+	| "about";
+
 export interface SettingSearchItem {
 	id: string;
 	title: string;
 	description?: string;
-	tab: string;
+	tab: SettingsTabId;
 	tabName: string;
+	section: string;
+	sectionId?: string;
 	keywords: string[];
+	aliases?: string[];
+	desktopOnly?: boolean;
+	advancedAppearance?: boolean;
 }
 
 export const SETTINGS_SEARCH_ITEMS: SettingSearchItem[] = [
-	// General
+	// General (common)
 	{
 		id: "general-language",
-		title: "Language Selection",
-		description: "Change interface display language (English, 中文, etc.)",
+		title: "Interface Language",
+		description:
+			"Select the display language for the interface (English, 中文, etc.)",
 		tab: "common",
 		tabName: "General",
-		keywords: ["language", "locale", "translation", "chinese", "english", "i18n"],
+		section: "Interface & Workspace",
+		sectionId: "general-interface",
+		keywords: [
+			"language",
+			"locale",
+			"translation",
+			"chinese",
+			"english",
+			"i18n",
+		],
+		aliases: ["lang", "zh", "en", "ja"],
 	},
 	{
 		id: "general-scale",
-		title: "UI Scale",
-		description: "Adjust interface zoom and display scaling factor",
+		title: "Interface Scale",
+		description: "Adjust text, icon, and UI zoom scaling factor (50%–200%)",
 		tab: "common",
 		tabName: "General",
-		keywords: ["scale", "zoom", "size", "dpi", "magnification", "ui scale"],
+		section: "Interface & Workspace",
+		sectionId: "general-interface",
+		keywords: [
+			"scale",
+			"zoom",
+			"size",
+			"dpi",
+			"magnification",
+			"ui scale",
+			"percent",
+		],
+		aliases: ["zoom in", "zoom out", "compact ui"],
 	},
 	{
 		id: "general-layout",
-		title: "Layout Mode",
-		description: "Switch between Split View, Full Width, or Single Panel workspace layouts",
-		tab: "common",
-		tabName: "General",
-		keywords: ["layout", "split", "single", "full width", "view", "workspace"],
-	},
-	{
-		id: "general-key-trigger",
-		title: "Keybinding Trigger Mode",
-		description: "Trigger timing shortcuts on Key Down (immediate) or Key Up (release)",
-		tab: "common",
-		tabName: "General",
-		keywords: ["trigger", "keydown", "keyup", "shortcut", "keybinding", "press"],
-	},
-	{
-		id: "general-latency",
-		title: "Audio Latency Test",
-		description: "Calibrate keyboard input delay and timing offset",
-		tab: "common",
-		tabName: "General",
-		keywords: ["latency", "calibrate", "delay", "offset", "timing", "test"],
-	},
-
-	// Account
-	{
-		id: "account-cloud",
-		title: "Cloud Account & Login",
-		description: "Sign in with your cloud account to sync and manage TTML lyrics",
-		tab: "account",
-		tabName: "Account & Cloud",
-		keywords: ["account", "login", "profile", "user", "cloud", "auth", "token", "sign in"],
-	},
-	{
-		id: "account-stats",
-		title: "Lyric Sync Statistics",
-		description: "View synchronized songs count, lines contributed, and community stats",
-		tab: "account",
-		tabName: "Account & Cloud",
-		keywords: ["stats", "statistics", "contribution", "profile", "lyrics count", "amll db"],
-	},
-
-	// Editor & Sync
-	{
-		id: "editor-sync-judge",
-		title: "Sync Judge Mode",
-		description: "Choose strict or loose timing validation during word synchronization",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["judge", "sync judge", "strict", "loose", "validation", "timing rule"],
-	},
-	{
-		id: "editor-sync-offset",
-		title: "Input Timing Offset",
-		description: "Global compensation offset in milliseconds applied when recording timestamps",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["offset", "delay", "input offset", "ms", "compensation", "timing"],
-	},
-	{
-		id: "editor-commit-offset",
-		title: "Sync Commit Offset",
-		description: "Fine-tune offset added when committing synchronized timestamps",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["commit offset", "timestamp", "offset", "delay", "finalize"],
-	},
-	{
-		id: "editor-smart-first-word",
-		title: "Smart First Word Timing",
-		description: "Automatically predict reasonable start times for initial words in lines",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["smart", "first word", "start time", "lead-in", "prediction"],
-	},
-	{
-		id: "editor-smart-word-anywhere",
-		title: "Smart Word (Any Word in Line)",
+		title: "Editor Workflow Mode",
 		description:
-			"Pressing G when a word has no start time acts as F to set its start time instead of ending it",
-		tab: "editor",
-		tabName: "Editor & Sync",
+			"Switch between Simple Mode and Advanced Mode for lyric editing & timing",
+		tab: "common",
+		tabName: "General",
+		section: "Interface & Workspace",
+		sectionId: "general-interface",
+		keywords: ["layout", "workflow", "simple mode", "advanced mode", "mode"],
+	},
+	{
+		id: "general-checklist",
+		title: "Checklist: Mark as Uploaded to Database",
+		description:
+			"Show a toggle button on checklist items to track AMLL database uploads",
+		tab: "common",
+		tabName: "General",
+		section: "TTML Checklist",
+		sectionId: "general-checklist",
 		keywords: [
-			"smart",
-			"smart word",
-			"any word",
-			"g key",
-			"f key",
-			"start time",
-			"sync next",
-			"no start time",
+			"checklist",
+			"database",
+			"uploaded",
+			"track",
+			"status",
+			"amll db",
+			"mark as uploaded",
 		],
 	},
 	{
-		id: "editor-smart-last-word",
-		title: "Smart Last Word Timing",
-		description: "Automatically calculate end times for terminal words in lines",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["smart", "last word", "duration", "end time", "terminal"],
+		id: "general-checklist-play-stats",
+		title: "Checklist: Spotify Play Stats",
+		description:
+			"Display each track's Spotify lifetime play count on its checklist card",
+		tab: "common",
+		tabName: "General",
+		section: "TTML Checklist",
+		sectionId: "general-checklist",
+		keywords: [
+			"checklist",
+			"spotify",
+			"play stats",
+			"playcount",
+			"plays",
+			"streams",
+			"stats",
+		],
 	},
 	{
-		id: "editor-split-occupied-word",
-		title: "Split Word at Playhead on Sync",
+		id: "general-checklist-word-count",
+		title: "Checklist: Word & Line Count",
 		description:
-			"When pressing Sync Next (G) inside an occupied word, replace its end time with the playhead and start the next word there",
+			"Display lyric line and word count on checklist cards (Cloud, Genius, active project)",
+		tab: "common",
+		tabName: "General",
+		section: "TTML Checklist",
+		sectionId: "general-checklist",
+		keywords: [
+			"checklist",
+			"word count",
+			"line count",
+			"words",
+			"lines",
+			"genius",
+			"lrclib",
+			"stats",
+		],
+	},
+
+	// Editor & Sync (editor)
+	{
+		id: "editor-word-wrap",
+		title: "Wrap Long Lyric Lines",
+		description:
+			"Wrap long lyric lines inside the editor instead of scrolling horizontally",
 		tab: "editor",
 		tabName: "Editor & Sync",
+		section: "Editing & Display",
+		sectionId: "editor-display",
 		keywords: [
-			"split",
-			"playhead",
-			"occupied",
-			"sync next",
-			"g key",
-			"timing error",
-			"end before start",
+			"wrap",
+			"word wrap",
+			"line wrap",
+			"overflow",
+			"editor lines",
+			"horizontal",
+		],
+	},
+	{
+		id: "editor-compact-bg",
+		title: "Compact Background Vocals (Sync Mode)",
+		description:
+			"Compress vertical space for background vocal lines during synchronization",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Editing & Display",
+		sectionId: "editor-display",
+		keywords: ["compact", "background", "bg", "vocal", "secondary", "collapse"],
+	},
+	{
+		id: "editor-consecutive-bg",
+		title: "Consecutive & Standalone Background Vocals",
+		description:
+			"Export consecutive background vocals together and keep standalone background lines",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Editing & Display",
+		sectionId: "editor-display",
+		keywords: [
+			"consecutive",
+			"background lines",
+			"bg lines",
+			"adjacent",
+			"standalone",
+			"spicy lyrics",
 		],
 	},
 	{
 		id: "editor-auto-split-trailing-space",
 		title: "Split Trailing Space on Input",
 		description:
-			"Automatically split a trailing space into a dedicated space capsule when editing or typing words",
+			"Automatically split a trailing space into a dedicated space capsule while editing words",
 		tab: "editor",
 		tabName: "Editor & Sync",
+		section: "Editing & Display",
+		sectionId: "editor-display",
 		keywords: [
 			"split",
 			"space",
@@ -162,84 +203,33 @@ export const SETTINGS_SEARCH_ITEMS: SettingSearchItem[] = [
 		],
 	},
 	{
-		id: "editor-auto-segment",
-		title: "Auto-Segment on Line Sync",
-		description: "Automatically split lyrics into syllables or words while performing sync",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["auto-segment", "segmentation", "split", "syllables", "words", "spacing"],
-	},
-	{
-		id: "editor-word-wrap",
-		title: "Wrap Lyric Lines",
-		description: "Wrap long lyric lines within the editor instead of horizontal clipping",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["wrap", "word wrap", "line wrap", "overflow", "editor lines"],
-	},
-	{
-		id: "editor-upcoming-highlight",
-		title: "Upcoming Word Highlight",
-		description: "Visual glow or color indicator to highlight the next upcoming word to sync",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["upcoming", "highlight", "glow", "cue", "visual indicator", "threshold"],
-	},
-	{
-		id: "editor-auto-scroll",
-		title: "Keep Playing Word in View",
-		description: "Smoothly follow and auto-scroll the active playing word in the lyric editor",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["auto-scroll", "follow", "scroll", "view", "playhead", "follow word"],
-	},
-	{
-		id: "editor-compact-bg",
-		title: "Compact Background Lines in Sync",
-		description: "Condense background vocal lines during active synchronization",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["compact", "background", "bg", "vocal", "secondary", "collapse"],
-	},
-	{
-		id: "editor-consecutive-bg",
-		title: "Allow Consecutive Background Lines",
-		description: "Allow multiple adjacent lines to be tagged as background vocals",
-		tab: "editor",
-		tabName: "Editor & Sync",
-		keywords: ["consecutive", "background lines", "bg lines", "adjacent"],
-	},
-	{
 		id: "editor-genius-header",
 		title: "Genius Header Categorization",
-		description: "Automatically parse section headers like [Chorus], [Verse], and [Bridge]",
+		description:
+			"Detect, categorize, navigate, and edit section headers like [Chorus] and [Verse]",
 		tab: "editor",
 		tabName: "Editor & Sync",
-		keywords: ["genius", "header", "verse", "chorus", "bridge", "section", "categorization"],
-	},
-	{
-		id: "editor-never-split-words",
-		title: "Words to Never Split",
-		description: "Configure words that will never be split into syllables or segments across all songs",
-		tab: "editor",
-		tabName: "Editor & Sync",
+		section: "Editing & Display",
+		sectionId: "editor-display",
 		keywords: [
-			"never split",
-			"words to never split",
-			"ignore list",
-			"syllable",
-			"split",
-			"hyphenation",
-			"segmentation",
-			"protect words",
+			"genius",
+			"header",
+			"verse",
+			"chorus",
+			"bridge",
+			"section",
+			"categorization",
 		],
 	},
 	{
 		id: "editor-show-review-empty",
-		title: "Show 'Review TTML' button when no lyrics",
-		description: "Display the Review TTML shortcut button on the empty editor screen when no lyrics are loaded",
+		title: "Show 'Review TTML' Button on Empty Screen",
+		description:
+			"Display the Review TTML shortcut button on the empty screen when no lyrics are loaded",
 		tab: "editor",
 		tabName: "Editor & Sync",
+		section: "Editing & Display",
+		sectionId: "editor-display",
 		keywords: [
 			"review",
 			"ttml review",
@@ -247,248 +237,1097 @@ export const SETTINGS_SEARCH_ITEMS: SettingSearchItem[] = [
 			"no lyrics",
 			"review button",
 			"landing",
-			"welcome",
 			"empty state",
 		],
 	},
+	{
+		id: "editor-sync-judge",
+		title: "Sync Timestamp Judgment Mode",
+		description:
+			"Choose whether word timing uses First Key Down, Last Key Up, or Average time",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Syncing Mechanics",
+		sectionId: "editor-syncing",
+		keywords: [
+			"judge",
+			"sync judge",
+			"first key down",
+			"last key up",
+			"average",
+			"timing rule",
+		],
+	},
+	{
+		id: "editor-sync-offset",
+		title: "Global Sync Time Offset (ms)",
+		description:
+			"Adjust all sync timestamps in milliseconds to compensate for input/audio delay",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Syncing Mechanics",
+		sectionId: "editor-syncing",
+		keywords: [
+			"offset",
+			"delay",
+			"input offset",
+			"ms",
+			"compensation",
+			"timing",
+			"sync offset",
+		],
+	},
+	{
+		id: "editor-commit-offset",
+		title: "Commit Input Offset (ms)",
+		description:
+			"Specific millisecond offset applied when committing a synced timestamp",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Syncing Mechanics",
+		sectionId: "editor-syncing",
+		keywords: ["commit offset", "timestamp", "offset", "delay", "finalize"],
+	},
+	{
+		id: "editor-smart-first-word",
+		title: "Smart First Word",
+		description:
+			"Pressing Start on the first syllable of a line records start time without ending it",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Syncing Mechanics",
+		sectionId: "editor-syncing",
+		keywords: ["smart", "first word", "start time", "lead-in", "syllable"],
+	},
+	{
+		id: "editor-smart-word-anywhere",
+		title: "Smart Word (Any Word)",
+		description:
+			"Pressing Next (G) on an unstarted word acts as Start (F) instead of ending immediately",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Syncing Mechanics",
+		sectionId: "editor-syncing",
+		keywords: [
+			"smart",
+			"smart word",
+			"any word",
+			"g key",
+			"f key",
+			"start time",
+			"sync next",
+		],
+	},
+	{
+		id: "editor-smart-last-word",
+		title: "Smart Last Word",
+		description:
+			"Pressing End on the last syllable of a line ends it without starting the next line",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Syncing Mechanics",
+		sectionId: "editor-syncing",
+		keywords: ["smart", "last word", "duration", "end time", "terminal"],
+	},
+	{
+		id: "editor-split-occupied-word",
+		title: "Split Word at Playhead on Sync",
+		description:
+			"Pressing Sync Next (G) inside a timed word sets its end time to the playhead and starts the next word",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Syncing Mechanics",
+		sectionId: "editor-syncing",
+		keywords: [
+			"split",
+			"playhead",
+			"occupied",
+			"sync next",
+			"g key",
+			"timing error",
+		],
+	},
+	{
+		id: "editor-auto-segment",
+		title: "Auto-Segment Single-Word Lines on Timing",
+		description:
+			"Automatically split single-box lines into words or syllables when timing",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Syncing Mechanics",
+		sectionId: "editor-syncing",
+		keywords: [
+			"auto-segment",
+			"segmentation",
+			"split",
+			"syllables",
+			"words",
+			"single-word",
+		],
+	},
+	{
+		id: "editor-never-split-words",
+		title: "Words to Never Split",
+		description:
+			"Protected word list that will never be automatically split into syllables or segments",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Syncing Mechanics",
+		sectionId: "editor-syncing",
+		keywords: [
+			"never split",
+			"ignore list",
+			"syllable",
+			"hyphenation",
+			"segmentation",
+			"protect",
+		],
+	},
+	{
+		id: "editor-unsynced-highlight",
+		title: "Highlight Unsynced Words in Red",
+		description: "Tint unsynchronized words red in the editor and timing views",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Visual Cues & Navigation",
+		sectionId: "editor-cues",
+		keywords: ["unsynced", "highlight", "red", "missing time", "indicator"],
+	},
+	{
+		id: "editor-upcoming-highlight",
+		title: "Upcoming Word Pre-Highlight",
+		description:
+			"Fade in a cue color shortly before a word plays in Sync mode, with threshold and color",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Visual Cues & Navigation",
+		sectionId: "editor-cues",
+		keywords: [
+			"upcoming",
+			"pre-highlight",
+			"highlight",
+			"glow",
+			"cue",
+			"threshold",
+			"color",
+		],
+	},
+	{
+		id: "editor-auto-scroll",
+		title: "Always Keep Playing Word in View",
+		description:
+			"Automatically scroll the lyric editor during playback to follow the active word",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Visual Cues & Navigation",
+		sectionId: "editor-cues",
+		keywords: [
+			"auto-scroll",
+			"follow",
+			"scroll",
+			"view",
+			"playhead",
+			"follow word",
+		],
+	},
+	{
+		id: "editor-click-word-seek",
+		title: "Click Synced Word to Jump",
+		description:
+			"In Time mode, clicking a synced word jumps playback and the spectrogram to that word",
+		tab: "editor",
+		tabName: "Editor & Sync",
+		section: "Visual Cues & Navigation",
+		sectionId: "editor-cues",
+		keywords: [
+			"click",
+			"seek",
+			"jump",
+			"synced word",
+			"time mode",
+			"scrub",
+			"playback",
+		],
+	},
 
-	// Files & Storage
+	// Keybindings (keybinding)
 	{
-		id: "files-autosave",
-		title: "Autosave",
-		description: "Automatically save editing progress periodically to prevent data loss",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["autosave", "auto save", "interval", "save", "recovery", "history"],
+		id: "keybinding-trigger",
+		title: "Keybinding Trigger Timing",
+		description:
+			"Choose whether shortcuts trigger immediately on Key Down or on Key Up",
+		tab: "keybinding",
+		tabName: "Keybindings",
+		section: "Input Timing",
+		sectionId: "keybinding-input",
+		keywords: [
+			"trigger",
+			"keydown",
+			"keyup",
+			"shortcut",
+			"keybinding",
+			"press",
+			"timing",
+		],
 	},
 	{
-		id: "files-download-audio",
-		title: "Download Audio on Lyric Import",
-		description: "Automatically download corresponding audio when importing lyric files",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["download audio", "import", "fetch audio", "stream", "media"],
-	},
-	{
-		id: "files-cloud-audio",
-		title: "Auto-load Cloud Audio",
-		description: "Automatically load linked audio files when opening saved cloud songs",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["cloud audio", "auto-load", "storage", "media load"],
-	},
-	{
-		id: "files-apostrophe",
-		title: "Normalize Apostrophes on Import",
-		description: "Convert curved typographic apostrophes (’, ‘) to standard straight apostrophes (')",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["apostrophe", "curly", "quotes", "normalize", "import", "straight quote"],
-	},
-	{
-		id: "files-cyrillic-es",
-		title: "Normalize Cyrillic Es on Import",
-		description: "Convert lookalike Cyrillic 'с' homoglyphs to Latin 'c'",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["cyrillic", "homoglyph", "es", "c", "normalize", "character"],
-	},
-	{
-		id: "files-spotmatch-save",
-		title: "Open SpotMatch after saving",
-		description: "Automatically open the SpotMatch track finder after saving a TTML file with Ctrl+S or Cmd+S",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["spotmatch", "spot match", "spotify", "match", "save", "ctrl+s", "cmd+s", "track finder"],
-	},
-	{
-		id: "files-checklist",
-		title: "TTML Checklist Options",
-		description: "Show database upload button, Spotify play stats, word/line count, and Spicy Lyrics API key in TTML checklist",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["checklist", "database", "uploaded", "track", "status", "amll db", "mark as uploaded"],
-	},
-	{
-		id: "files-checklist-play-stats",
-		title: "Show Spotify Play Stats",
-		description: "Display each track's Spotify lifetime play count on its TTML checklist card",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["checklist", "spotify", "play stats", "playcount", "plays", "streams", "stats"],
-	},
-	{
-		id: "files-checklist-word-count",
-		title: "Show Word & Line Count",
-		description: "Display lyric line and word count on checklist items (Cloud, Genius, LRCLIB, Lyrically, active project)",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["checklist", "word count", "line count", "words", "lines", "genius", "lrclib", "stats"],
-	},
-	{
-		id: "files-backup",
-		title: "Data Backup & Restore",
-		description: "Export full backup file or restore all settings, autosaves, and custom themes",
-		tab: "files",
-		tabName: "Files & Storage",
-		keywords: ["backup", "export", "restore", "import backup", "portable data", "zip"],
+		id: "keybindings-shortcuts",
+		title: "Keyboard Shortcuts & Visual Map",
+		description:
+			"Inspect and customize hotkeys for playback, timing input, split, merge, and editing",
+		tab: "keybinding",
+		tabName: "Keybindings",
+		section: "Keyboard Map & Shortcuts",
+		sectionId: "keybinding-map",
+		keywords: [
+			"keybindings",
+			"shortcuts",
+			"hotkeys",
+			"keyboard",
+			"bindings",
+			"space",
+			"play",
+			"seek",
+			"double press",
+		],
 	},
 
-	// Audio
+	// Audio (audio)
 	{
 		id: "audio-volume",
-		title: "Master Volume",
-		description: "Default playback loudness for music preview and editing",
+		title: "Music Volume",
+		description: "Master playback loudness for audio preview and syncing",
 		tab: "audio",
 		tabName: "Audio",
-		keywords: ["volume", "sound", "loudness", "level", "audio", "gain"],
+		section: "Playback & Calibration",
+		sectionId: "audio-playback",
+		keywords: [
+			"volume",
+			"sound",
+			"loudness",
+			"level",
+			"audio",
+			"gain",
+			"music",
+		],
 	},
 	{
 		id: "audio-playback-rate",
-		title: "Playback Speed & Pitch",
-		description: "Adjust playback rate multiplier and toggle pitch preservation",
+		title: "Playback Speed",
+		description: "Adjust audio playback rate multiplier (0.10x to 2.00x)",
 		tab: "audio",
 		tabName: "Audio",
-		keywords: ["playback rate", "speed", "tempo", "pitch", "preserve pitch", "soundtouch"],
+		section: "Playback & Calibration",
+		sectionId: "audio-playback",
+		keywords: ["playback rate", "speed", "tempo", "pitch", "slow down", "fast"],
+	},
+	{
+		id: "audio-latency",
+		title: "Audio Latency Calibration Test",
+		description:
+			"Calibrate keyboard input delay and timing offset with real-time audio beeps",
+		tab: "audio",
+		tabName: "Audio",
+		section: "Playback & Calibration",
+		sectionId: "audio-playback",
+		keywords: [
+			"latency",
+			"calibrate",
+			"delay",
+			"offset",
+			"timing",
+			"test",
+			"beep",
+			"bpm",
+		],
+	},
+	{
+		id: "audio-mp3-conversion",
+		title: "MP3 to FLAC Conversion",
+		description:
+			"Convert imported MP3 files to FLAC (Ask, Auto, or Off) for tighter seek accuracy",
+		tab: "audio",
+		tabName: "Audio",
+		section: "Audio Processing",
+		sectionId: "audio-equalizer",
+		keywords: [
+			"mp3",
+			"flac",
+			"convert",
+			"conversion",
+			"import audio",
+			"transcode",
+			"ffmpeg",
+		],
 	},
 	{
 		id: "audio-equalizer",
 		title: "10-Band Graphic Equalizer",
-		description: "Tailor frequencies from 32Hz to 16kHz with equalizer presets",
+		description:
+			"Adjust gains from 32Hz to 16kHz with built-in and custom saved presets",
 		tab: "audio",
 		tabName: "Audio",
-		keywords: ["equalizer", "eq", "bass", "treble", "bands", "frequencies", "audio filter"],
+		section: "Equalizer",
+		sectionId: "audio-equalizer",
+		keywords: [
+			"equalizer",
+			"eq",
+			"bass",
+			"treble",
+			"bands",
+			"frequencies",
+			"presets",
+			"audio filter",
+		],
 	},
 	{
 		id: "audio-spectrogram",
-		title: "Spectrogram Visualizer Settings",
-		description: "Configure FFT size, frequency scale (Mel/Bark/Linear), contrast, and color palettes",
+		title: "Full-Width Spectrogram & Timeline",
+		description:
+			"Span the spectrogram across the full window width below the editor and preview",
 		tab: "audio",
 		tabName: "Audio",
-		keywords: ["spectrogram", "fft", "frequency", "mel", "bark", "colormap", "contrast", "palette"],
+		section: "Spectrogram Visualizer",
+		sectionId: "audio-spectrogram",
+		keywords: ["spectrogram", "full width", "timeline", "layout", "visualizer"],
 	},
-
-	// Keybindings
 	{
-		id: "keybindings-shortcuts",
-		title: "Keyboard Shortcuts",
-		description: "Customize hotkeys for playback, timing input, split, merge, undo, and redo",
-		tab: "keybinding",
-		tabName: "Keybindings",
-		keywords: ["keybindings", "shortcuts", "hotkeys", "keyboard", "bindings", "space", "play", "seek"],
+		id: "audio-spectrogram-sync-line",
+		title: "Only Show Active Sync Line on Spectrogram",
+		description:
+			"Hide non-active lines on the spectrogram overlay while syncing",
+		tab: "audio",
+		tabName: "Audio",
+		section: "Spectrogram Visualizer",
+		sectionId: "audio-spectrogram",
+		keywords: ["spectrogram", "active line", "sync line", "overlay", "hide"],
+	},
+	{
+		id: "audio-spectrogram-split-bg",
+		title: "Split Background and Main Vocals",
+		description:
+			"Render main vocals on top and background vocals in the lower half of the spectrogram",
+		tab: "audio",
+		tabName: "Audio",
+		section: "Spectrogram Visualizer",
+		sectionId: "audio-spectrogram",
+		keywords: ["spectrogram", "split", "background vocals", "main vocals"],
+	},
+	{
+		id: "audio-spectrogram-tracking",
+		title: "Spectrogram Playhead Tracking",
+		description:
+			"Choose Off, Snap, or Follow mode for spectrogram auto-scrolling during playback",
+		tab: "audio",
+		tabName: "Audio",
+		section: "Spectrogram Visualizer",
+		sectionId: "audio-spectrogram",
+		keywords: [
+			"spectrogram",
+			"playhead",
+			"tracking",
+			"follow",
+			"snap",
+			"scroll",
+		],
+	},
+	{
+		id: "audio-spectrogram-fft",
+		title: "Spectrogram FFT Resolution",
+		description:
+			"Configure FFT size (512 to 4096) balancing speed and frequency detail",
+		tab: "audio",
+		tabName: "Audio",
+		section: "Spectrogram Visualizer",
+		sectionId: "audio-spectrogram",
+		keywords: [
+			"spectrogram",
+			"fft",
+			"resolution",
+			"frequency",
+			"512",
+			"1024",
+			"2048",
+			"4096",
+		],
+	},
+	{
+		id: "audio-spectrogram-height",
+		title: "Spectrogram Display Height",
+		description: "Adjust spectrogram height in pixels (100px–800px)",
+		tab: "audio",
+		tabName: "Audio",
+		section: "Spectrogram Visualizer",
+		sectionId: "audio-spectrogram",
+		keywords: ["spectrogram", "height", "size", "pixels"],
+	},
+	{
+		id: "audio-spectrogram-palette",
+		title: "Spectrogram Color Palette & Custom Gradient",
+		description:
+			"Pick predefined colormaps or design custom frequency color stops",
+		tab: "audio",
+		tabName: "Audio",
+		section: "Spectrogram Visualizer",
+		sectionId: "audio-spectrogram",
+		keywords: [
+			"spectrogram",
+			"palette",
+			"colormap",
+			"color stops",
+			"gradient",
+			"colors",
+		],
 	},
 
-	// Appearance
+	// Files & Storage (files)
+	{
+		id: "files-apostrophe",
+		title: "Normalize Apostrophes",
+		description: "Convert curly apostrophes (’, ‘) during import and export",
+		tab: "files",
+		tabName: "Files & Storage",
+		section: "Import & Export",
+		sectionId: "files-import",
+		keywords: [
+			"apostrophe",
+			"curly",
+			"quotes",
+			"normalize",
+			"import",
+			"export",
+			"straight quote",
+		],
+	},
+	{
+		id: "files-cyrillic-es",
+		title: "Fix Isolated Cyrillic Е/е in Latin Words",
+		description:
+			"Replace lookalike Cyrillic Е/е homoglyphs inside Latin words during import and export",
+		tab: "files",
+		tabName: "Files & Storage",
+		section: "Import & Export",
+		sectionId: "files-import",
+		keywords: [
+			"cyrillic",
+			"homoglyph",
+			"es",
+			"normalize",
+			"character",
+			"lookalike",
+		],
+	},
+	{
+		id: "files-spotmatch-save",
+		title: "Open SpotMatch After Saving",
+		description:
+			"Automatically open the SpotMatch track finder after saving a TTML file",
+		tab: "files",
+		tabName: "Files & Storage",
+		section: "Import & Export",
+		sectionId: "files-import",
+		keywords: [
+			"spotmatch",
+			"spot match",
+			"spotify",
+			"match",
+			"save",
+			"ctrl+s",
+			"cmd+s",
+		],
+	},
+	{
+		id: "files-autosave",
+		title: "Auto Save & Snapshot History",
+		description:
+			"Enable periodic autosaving, customize interval in minutes, and limit snapshot history",
+		tab: "files",
+		tabName: "Files & Storage",
+		section: "Auto Save",
+		sectionId: "files-autosave",
+		keywords: [
+			"autosave",
+			"auto save",
+			"interval",
+			"save",
+			"recovery",
+			"snapshots",
+			"history",
+		],
+	},
+	{
+		id: "files-cloud-audio",
+		title: "Load Audio When Opening Cloud Saves",
+		description:
+			"Automatically load attached or matching local audio when opening cloud projects",
+		tab: "files",
+		tabName: "Files & Storage",
+		section: "Cloud & Media Downloads",
+		sectionId: "files-media",
+		keywords: [
+			"cloud audio",
+			"auto-load",
+			"cloud saves",
+			"storage",
+			"media load",
+		],
+	},
+	{
+		id: "files-download-audio",
+		title: "Download Audio When Importing Lyrics",
+		description:
+			"Auto-fetch matching audio via Deezer, Kuwo, JOOX, QQ, or yt-dlp, plus save folder",
+		tab: "files",
+		tabName: "Files & Storage",
+		section: "Cloud & Media Downloads",
+		sectionId: "files-media",
+		keywords: [
+			"download audio",
+			"import",
+			"fetch audio",
+			"deezer",
+			"yt-dlp",
+			"folder",
+			"downloader",
+		],
+	},
+	{
+		id: "files-backup",
+		title: "Export & Restore Full Backup",
+		description:
+			"Back up and restore settings, keybindings, backgrounds, projects, and plugins",
+		tab: "files",
+		tabName: "Files & Storage",
+		section: "Backup & Restore",
+		sectionId: "files-backup",
+		keywords: [
+			"backup",
+			"export",
+			"restore",
+			"import backup",
+			"portable",
+			"json",
+		],
+	},
+
+	// Account & Cloud (account)
+	{
+		id: "account-cloud",
+		title: "Cloud Account, Profile & Library",
+		description:
+			"Sign in, edit avatar and display name, and open your cloud TTML library",
+		tab: "account",
+		tabName: "Account & Cloud",
+		section: "Profile & Library",
+		sectionId: "account-profile",
+		keywords: [
+			"account",
+			"login",
+			"profile",
+			"user",
+			"cloud",
+			"auth",
+			"avatar",
+			"sign in",
+		],
+	},
+	{
+		id: "account-stats",
+		title: "Lyric Sync Statistics",
+		description:
+			"View saved TTML songs, total synced lines/words, active duration, and online leaderboard",
+		tab: "account",
+		tabName: "Account & Cloud",
+		section: "Statistics",
+		sectionId: "account-stats",
+		keywords: [
+			"stats",
+			"statistics",
+			"contribution",
+			"profile",
+			"lyrics count",
+			"leaderboard",
+		],
+	},
+
+	// Appearance (appearance)
 	{
 		id: "appearance-themes",
-		title: "Built-in Themes & Presets",
-		description: "Choose presets including Apple, Clear, Sunset Vibes, Nord Frost, Dracula, and Cyberpunk",
+		title: "Built-in & Custom Theme Presets",
+		description:
+			"Switch presets (Apple, Clear, Sunset, Nord, Dracula, Cyberpunk) or save custom themes",
 		tab: "appearance",
 		tabName: "Appearance",
-		keywords: ["theme", "preset", "builtin", "apple", "clear", "sunset", "nord", "dracula", "cyberpunk", "catppuccin"],
+		section: "Themes & Presets",
+		sectionId: "appearance-presets",
+		keywords: [
+			"theme",
+			"preset",
+			"builtin",
+			"apple",
+			"clear",
+			"sunset",
+			"nord",
+			"dracula",
+			"cyberpunk",
+			"catppuccin",
+		],
 	},
 	{
 		id: "appearance-winter-effect",
 		title: "Winter Effect",
-		description: "Add falling winter snow, frosted ice edges, and icy lyric glow to the Spicy Lyrics preview",
+		description:
+			"Add falling snow, frosted ice edges, and icy lyric glow in Spicy Lyrics preview",
 		tab: "appearance",
 		tabName: "Appearance",
-		keywords: ["winter", "winter effect", "snow", "ice", "frost", "christmas", "icy", "spicy lyrics", "theme"],
+		section: "Themes & Presets",
+		sectionId: "appearance-presets",
+		keywords: [
+			"winter",
+			"winter effect",
+			"snow",
+			"ice",
+			"frost",
+			"christmas",
+			"icy",
+			"spicy lyrics",
+		],
 	},
 	{
 		id: "appearance-bass-flash",
 		title: "Bass Flash",
-		description: "Flash the preview background in sync with low-frequency bass hits during playback",
+		description:
+			"Pulse preview background brightness in sync with bass hits during playback",
 		tab: "appearance",
 		tabName: "Appearance",
-		keywords: ["bass", "flash", "beat", "pulse", "reactive", "audio", "preview", "kick", "visualizer"],
+		section: "Themes & Presets",
+		sectionId: "appearance-presets",
+		keywords: [
+			"bass",
+			"flash",
+			"beat",
+			"pulse",
+			"reactive",
+			"preview",
+			"kick",
+			"visualizer",
+		],
 	},
 	{
 		id: "appearance-theme-mode",
-		title: "Theme Mode (Light / Dark)",
-		description: "Select Auto (matches operating system), Light theme, or Dark theme",
+		title: "Theme Mode (Auto / Light / Dark)",
+		description:
+			"Choose Light, Dark, or Auto system theme plus workspace surface tint",
 		tab: "appearance",
 		tabName: "Appearance",
-		keywords: ["dark mode", "light mode", "theme mode", "auto", "system theme", "legacy dark"],
+		section: "Theme & Accent",
+		sectionId: "appearance-theme",
+		keywords: [
+			"dark mode",
+			"light mode",
+			"theme mode",
+			"auto",
+			"system theme",
+			"legacy dark",
+		],
 	},
 	{
 		id: "appearance-accent",
 		title: "Accent Color & Custom Tint",
-		description: "Pick an accent color palette or enter custom HEX/HSL color",
+		description: "Select a built-in accent palette or custom HEX accent color",
 		tab: "appearance",
 		tabName: "Appearance",
-		keywords: ["accent", "accent color", "tint", "custom color", "palette", "primary color"],
+		section: "Theme & Accent",
+		sectionId: "appearance-theme",
+		keywords: [
+			"accent",
+			"accent color",
+			"tint",
+			"custom color",
+			"palette",
+			"primary color",
+		],
 	},
 	{
-		id: "appearance-background",
-		title: "Background Style & Wallpaper",
-		description: "Set wallpaper image, linear/radial gradient, or clean solid background",
+		id: "appearance-lyric-highlights",
+		title: "Lyric Preview & Sync Highlight Toggles",
+		description:
+			"Configure Highlight Active Word, Sync Glow Animation, Highlight Timing Errors, and Instant Fadeout",
 		tab: "appearance",
 		tabName: "Appearance",
-		keywords: ["background", "wallpaper", "gradient", "image", "glass", "backdrop", "acrylic"],
-	},
-	{
-		id: "appearance-fonts",
-		title: "Typography & Fonts",
-		description: "Select custom system fonts for the Application UI, Lyric Editor, and Previews",
-		tab: "appearance",
-		tabName: "Appearance",
-		keywords: ["font", "typography", "family", "text font", "editor font", "sans", "monospace"],
+		section: "Theme & Accent",
+		sectionId: "appearance-theme",
+		keywords: [
+			"active word",
+			"glow",
+			"timing errors",
+			"fadeout",
+			"instant fade",
+			"lyric preview",
+		],
 	},
 	{
 		id: "appearance-glassmorphism",
 		title: "Glassmorphism & Blur Intensity",
-		description: "Adjust blur radius and acrylic transparency effects",
+		description:
+			"Adjust backdrop blur radius (0px–64px) for glassmorphic surfaces",
 		tab: "appearance",
 		tabName: "Appearance",
-		keywords: ["glass", "glassmorphism", "blur", "backdrop blur", "transparency", "frosted"],
+		section: "Glass & Background",
+		sectionId: "appearance-glass",
+		keywords: [
+			"glass",
+			"glassmorphism",
+			"blur",
+			"backdrop blur",
+			"transparency",
+			"frosted",
+		],
+	},
+	{
+		id: "appearance-background",
+		title: "Background Wallpaper & Gradients",
+		description:
+			"Set None, Custom Image wallpaper, or linear/radial/conic gradients",
+		tab: "appearance",
+		tabName: "Appearance",
+		section: "Glass & Background",
+		sectionId: "appearance-background",
+		keywords: [
+			"background",
+			"wallpaper",
+			"gradient",
+			"image",
+			"backdrop",
+			"acrylic",
+		],
+	},
+	{
+		id: "appearance-fonts",
+		title: "Fonts & Typography",
+		description:
+			"Customize fonts for Application UI, Lyric Editor, and Lyrics Preview",
+		tab: "appearance",
+		tabName: "Appearance",
+		section: "Fonts & Typography",
+		sectionId: "appearance-fonts",
+		keywords: [
+			"font",
+			"typography",
+			"family",
+			"text font",
+			"editor font",
+			"sans",
+			"monospace",
+		],
+	},
+	{
+		id: "appearance-reset",
+		title: "Reset Theme to Defaults",
+		description:
+			"Restore colors, backgrounds, gradients, and appearance overrides to default",
+		tab: "appearance",
+		tabName: "Appearance",
+		section: "Reset",
+		sectionId: "appearance-reset",
+		keywords: ["reset theme", "default theme", "restore defaults"],
 	},
 	{
 		id: "appearance-custom-colors",
-		title: "Advanced Component Colors",
-		description: "Customize individual colors for Titlebar, Sidebar, Editor canvas, and Audio Bar",
+		title: "Advanced Workspace & Component Colors",
+		description:
+			"Customize colors for Titlebar, Sidebar, Editor canvas, Waveform, and Audio Bar",
 		tab: "appearance",
 		tabName: "Appearance",
-		keywords: ["custom colors", "titlebar bg", "sidebar bg", "editor bg", "waveform color", "selection color"],
+		section: "Advanced Appearance",
+		sectionId: "appearance-advanced-workspace",
+		advancedAppearance: true,
+		keywords: [
+			"custom colors",
+			"titlebar bg",
+			"sidebar bg",
+			"editor bg",
+			"waveform color",
+			"selection color",
+			"advanced",
+		],
+	},
+	{
+		id: "appearance-editor-chips",
+		title: "Word Chip Radius, Spacing & Legacy Labels",
+		description:
+			"Adjust word capsule border radius, gap, padding, and legacy space labels",
+		tab: "appearance",
+		tabName: "Appearance",
+		section: "Advanced Appearance",
+		sectionId: "appearance-advanced-editor",
+		advancedAppearance: true,
+		keywords: [
+			"chip",
+			"capsule",
+			"border radius",
+			"padding",
+			"gap",
+			"legacy space labels",
+			"advanced",
+		],
+	},
+	{
+		id: "appearance-global-tokens",
+		title: "Global Design Tokens (Radius, Borders, Shadows)",
+		description:
+			"Fine-tune global border radius, border width, shadow intensity, and dialog blur",
+		tab: "appearance",
+		tabName: "Appearance",
+		section: "Advanced Appearance",
+		sectionId: "appearance-advanced-global",
+		advancedAppearance: true,
+		keywords: [
+			"global",
+			"radius",
+			"border",
+			"shadow",
+			"scrollbar",
+			"dialog",
+			"backdrop",
+			"advanced",
+		],
+	},
+	{
+		id: "appearance-layout",
+		title: "Application Layout & Toolbar Orientation",
+		description:
+			"Reorder Titlebar, Toolbar Ribbon, Editor, Audio Bar, or dock Ribbon Top/Bottom/Left/Right",
+		tab: "appearance",
+		tabName: "Appearance",
+		section: "Advanced Appearance",
+		sectionId: "appearance-advanced-layout",
+		advancedAppearance: true,
+		keywords: [
+			"application layout",
+			"order",
+			"ribbon position",
+			"toolbar orientation",
+			"dock",
+			"sidebar",
+			"advanced",
+		],
 	},
 
-	// Discord
+	// AI (ai)
+	{
+		id: "ai-checker-enabled",
+		title: "Enable AI Checker Sidebar",
+		description:
+			"Enable the manual AI lyric proofreader in Review Mode for spelling and syllable checks",
+		tab: "ai",
+		tabName: "AI Checker",
+		section: "AI Checker",
+		sectionId: "ai-general",
+		keywords: [
+			"ai",
+			"assistant",
+			"checker",
+			"proofread",
+			"review mode",
+			"spelling",
+			"sidebar",
+		],
+	},
+	{
+		id: "ai-provider",
+		title: "AI Provider Preset, Base URL & Model",
+		description:
+			"Configure OpenAI, Gemini, OpenRouter, Groq, DeepSeek, local Ollama, or custom endpoint",
+		tab: "ai",
+		tabName: "AI Checker",
+		section: "Provider & Endpoint",
+		sectionId: "ai-provider",
+		keywords: [
+			"ai",
+			"openai",
+			"gemini",
+			"openrouter",
+			"groq",
+			"deepseek",
+			"ollama",
+			"model",
+			"base url",
+			"endpoint",
+		],
+	},
+	{
+		id: "ai-api-key",
+		title: "AI API Key & Local Storage",
+		description:
+			"Enter your API key and choose whether to persist it locally on this device",
+		tab: "ai",
+		tabName: "AI Checker",
+		section: "Authentication",
+		sectionId: "ai-key",
+		keywords: [
+			"ai",
+			"api key",
+			"token",
+			"secret",
+			"store key",
+			"local storage",
+		],
+	},
+
+	// Discord (discord)
 	{
 		id: "discord-rpc",
 		title: "Discord Rich Presence",
-		description: "Show your current song, artist, and editing state in Discord status",
+		description:
+			"Customize activity status, mode templates, privacy presets, album art, and idle timeout",
 		tab: "discord",
 		tabName: "Discord RPC",
-		keywords: ["discord", "rpc", "rich presence", "status", "activity", "album art"],
+		section: "Rich Presence",
+		sectionId: "discord-rpc",
+		desktopOnly: true,
+		keywords: [
+			"discord",
+			"rpc",
+			"rich presence",
+			"status",
+			"activity",
+			"album art",
+			"template",
+			"privacy",
+		],
 	},
 
-	// About
+	// Developer (dev)
 	{
-		id: "about-info",
-		title: "About & Community Links",
-		description: "Version details, changelog, repository links, and licenses",
+		id: "dev-fps",
+		title: "Show FPS Counter in Preview",
+		description:
+			"Display real-time frame rate metrics overlay during lyrics preview",
+		tab: "dev",
+		tabName: "Developer",
+		section: "Performance",
+		sectionId: "dev-performance",
+		keywords: [
+			"fps",
+			"frame rate",
+			"performance",
+			"preview",
+			"counter",
+			"developer",
+			"debug",
+		],
+	},
+	{
+		id: "dev-wasm-plugins",
+		title: "Community Plugin System (WASM)",
+		description:
+			"Upload and manage WebAssembly plugins extending import/export formats",
+		tab: "dev",
+		tabName: "Developer",
+		section: "Plugins",
+		sectionId: "dev-plugins",
+		keywords: [
+			"wasm",
+			"plugin",
+			"plugins",
+			"webassembly",
+			"extension",
+			"developer",
+		],
+	},
+
+	// About (about)
+	{
+		id: "about-update",
+		title: "Software Update & Build Info",
+		description:
+			"Check for desktop updates, inspect build commit/time, or refresh PWA cache",
 		tab: "about",
 		tabName: "About",
-		keywords: ["about", "version", "github", "wiki", "changelog", "license", "contributors"],
+		section: "Updates & Build",
+		sectionId: "about-update",
+		keywords: [
+			"update",
+			"version",
+			"check update",
+			"build",
+			"git commit",
+			"cache",
+			"pwa",
+		],
+	},
+	{
+		id: "about-info",
+		title: "About, Links & Open Source Licenses",
+		description:
+			"Repository links, changelog, community credits, and third-party notices",
+		tab: "about",
+		tabName: "About",
+		section: "Information",
+		sectionId: "about-info",
+		keywords: [
+			"about",
+			"github",
+			"wiki",
+			"changelog",
+			"license",
+			"contributors",
+			"credits",
+		],
 	},
 ];
 
-export function filterSettings(query: string): SettingSearchItem[] {
+function scoreSearchItem(item: SettingSearchItem, terms: string[]): number {
+	const title = item.title.toLowerCase();
+	const section = item.section.toLowerCase();
+	const tabName = item.tabName.toLowerCase();
+	const desc = (item.description ?? "").toLowerCase();
+	const keywords = item.keywords.join(" ").toLowerCase();
+	const aliases = (item.aliases ?? []).join(" ").toLowerCase();
+	const fullText = `${title} ${section} ${tabName} ${keywords} ${aliases} ${desc}`;
+
+	if (!terms.every((term) => fullText.includes(term))) {
+		return -1;
+	}
+
+	let score = 0;
+	const fullQuery = terms.join(" ");
+
+	if (title === fullQuery) score += 120;
+	else if (title.startsWith(fullQuery)) score += 80;
+	else if (title.includes(fullQuery)) score += 50;
+
+	for (const term of terms) {
+		if (title.includes(term)) score += 25;
+		if (aliases.includes(term)) score += 20;
+		if (keywords.includes(term)) score += 15;
+		if (section.includes(term) || tabName.includes(term)) score += 10;
+		if (desc.includes(term)) score += 5;
+	}
+
+	return score;
+}
+
+export function filterSettings(
+	query: string,
+	options?: { includeDesktopOnly?: boolean },
+): SettingSearchItem[] {
 	const clean = query.trim().toLowerCase();
 	if (!clean) return [];
 
 	const terms = clean.split(/\s+/).filter(Boolean);
+	const includeDesktopOnly = options?.includeDesktopOnly ?? true;
 
-	return SETTINGS_SEARCH_ITEMS.filter((item) => {
-		const targetText = [
-			item.title,
-			item.description ?? "",
-			item.tabName,
-			...item.keywords,
-		]
-			.join(" ")
-			.toLowerCase();
+	const scored: Array<{ item: SettingSearchItem; score: number }> = [];
+	for (const item of SETTINGS_SEARCH_ITEMS) {
+		if (!includeDesktopOnly && item.desktopOnly) continue;
+		const score = scoreSearchItem(item, terms);
+		if (score >= 0) {
+			scored.push({ item, score });
+		}
+	}
 
-		return terms.every((term) => targetText.includes(term));
-	});
+	scored.sort((a, b) => b.score - a.score);
+	return scored.map((entry) => entry.item);
 }

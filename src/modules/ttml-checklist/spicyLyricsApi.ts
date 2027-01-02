@@ -1,5 +1,7 @@
-import { checkIsTauri } from "$/modules/spotify/client";
-import { fetchSafeText } from "$/modules/spotmatch/engine";
+import {
+	fetchLyricsRmm,
+	LYRICS_RMM_BASE_URL,
+} from "$/modules/apple-ttml/api/lyricsRmmClient";
 import { resolveSpotifyTrackId } from "./spotifyStats";
 
 export type SpicyWordSyncStatus =
@@ -26,54 +28,67 @@ function extractAppleMusicTrackId(url?: string): string | null {
 	return null;
 }
 
-async function fetchSpicyLyricsEndpoint(
-	trackId: string,
-	apiKey: string,
-): Promise<{ ok: true; body: string } | { ok: false; status: number; message: string }> {
-	const url = `https://api.spicylyrics.org/v1/lyrics/${encodeURIComponent(trackId)}`;
-	const headers = {
-		Authorization: `Bearer ${apiKey}`,
+function parseLyricsRmmSyncStatus(rawBody: string): SpicyWordSyncStatus {
+	const data = JSON.parse(rawBody) as {
+		type?: string;
+		syncType?: string;
+		source?: string;
+		provider?: string;
+		ttml?: string;
+		lyrics?: string;
+		Body?: { Type?: string; type?: string; source?: string };
 	};
+	const source =
+		(typeof data.source === "string" && data.source) ||
+		(typeof data.provider === "string" && data.provider) ||
+		(typeof data.Body?.source === "string" && data.Body.source) ||
+		"lyrics.rmmreviv.al";
+	const rawType = (
+		data.Body?.Type ??
+		data.Body?.type ??
+		data.syncType ??
+		data.type ??
+		""
+	)
+		.trim()
+		.toLowerCase();
 
-	if (checkIsTauri()) {
-		try {
-			const { invoke } = await import("@tauri-apps/api/core");
-			const body = await invoke<string>("fetch_url", { url, headers });
-			return { ok: true, body };
-		} catch (err) {
-			const msg = err instanceof Error ? err.message : String(err);
-			const statusMatch = msg.match(/Server returned HTTP (\d+)/);
-			const status = statusMatch ? Number(statusMatch[1]) : 0;
-			return { ok: false, status, message: msg };
-		}
+	if (rawType === "syllable" || rawType === "word") {
+		return { state: "synced", syncType: "Syllable", source };
+	}
+	if (rawType === "line") {
+		return { state: "line-only", syncType: "Line", source };
+	}
+	if (rawType === "static" || rawType === "plain") {
+		return { state: "static", syncType: "Static", source };
 	}
 
-	try {
-		const res = await fetch(url, { headers });
-		if (!res.ok) {
-			return {
-				ok: false,
-				status: res.status,
-				message: `HTTP ${res.status}`,
-			};
+	const ttml =
+		typeof data.ttml === "string"
+			? data.ttml
+			: typeof data.lyrics === "string"
+				? data.lyrics
+				: "";
+	if (ttml) {
+		if (
+			/itunes:timing=["']Word["']/i.test(ttml) ||
+			/<span\b[^>]*\bbegin=/i.test(ttml)
+		) {
+			return { state: "synced", syncType: "Syllable", source };
 		}
-		const body = await res.text();
-		return { ok: true, body };
-	} catch (err) {
-		const proxied = await fetchSafeText(url, headers);
-		if (proxied) {
-			return { ok: true, body: proxied };
+		if (
+			/itunes:timing=["']Line["']/i.test(ttml) ||
+			/<p\b[^>]*\bbegin=/i.test(ttml)
+		) {
+			return { state: "line-only", syncType: "Line", source };
 		}
-		return {
-			ok: false,
-			status: 0,
-			message: err instanceof Error ? err.message : "Network error",
-		};
+		return { state: "static", syncType: "Static", source };
 	}
+
+	return { state: "not-found" };
 }
 
 export async function checkSpicyLyricsWordSync(params: {
-	apiKey: string;
 	entry: {
 		id: string;
 		source?: string;
@@ -84,11 +99,6 @@ export async function checkSpicyLyricsWordSync(params: {
 	};
 	force?: boolean;
 }): Promise<SpicyWordSyncStatus> {
-	const trimmedKey = params.apiKey.trim();
-	if (!trimmedKey) {
-		return { state: "error", message: "No Spicy Lyrics API key configured" };
-	}
-
 	if (!params.force && spicySyncCache.has(params.entry.id)) {
 		return spicySyncCache.get(params.entry.id)!;
 	}
@@ -108,62 +118,28 @@ export async function checkSpicyLyricsWordSync(params: {
 		return { state: "error", message: "Track ID not found" };
 	}
 
-	const response = await fetchSpicyLyricsEndpoint(trackId, trimmedKey);
-	if (!response.ok) {
-		if (response.status === 404) {
+	const url = `${LYRICS_RMM_BASE_URL}/lyrics?id=${encodeURIComponent(trackId)}`;
+	try {
+		const res = await fetchLyricsRmm(url);
+		if (res.status === 404) {
 			const result: SpicyWordSyncStatus = { state: "not-found" };
 			spicySyncCache.set(params.entry.id, result);
 			return result;
 		}
-		if (response.status === 401 || response.status === 403) {
-			return { state: "error", message: "Invalid or unauthorized API key" };
+		if (!res.ok) {
+			return { state: "error", message: `HTTP ${res.status}` };
 		}
-		if (response.status === 429) {
-			return { state: "error", message: "Rate limited, try again later" };
-		}
-		return {
-			state: "error",
-			message: response.message || "Request failed",
-		};
-	}
-
-	try {
-		const data = JSON.parse(response.body) as {
-			Body?: {
-				Type?: string;
-				type?: string;
-				source?: string;
-			};
-			Type?: string;
-			type?: string;
-			source?: string;
-		};
-		const syncType =
-			data.Body?.Type ??
-			data.Body?.type ??
-			(data.Type && data.Type !== "object" ? data.Type : undefined) ??
-			(data.type && data.type !== "object" ? data.type : undefined);
-		const source =
-			typeof data.source === "string"
-				? data.source
-				: typeof data.Body?.source === "string"
-					? data.Body.source
-					: undefined;
-
-		let result: SpicyWordSyncStatus;
-		if (syncType === "Syllable") {
-			result = { state: "synced", syncType: "Syllable", source };
-		} else if (syncType === "Line") {
-			result = { state: "line-only", syncType: "Line", source };
-		} else if (syncType === "Static") {
-			result = { state: "static", syncType: "Static", source };
-		} else {
-			result = { state: "not-found" };
-		}
-
+		const body = await res.text();
+		const result = parseLyricsRmmSyncStatus(body);
 		spicySyncCache.set(params.entry.id, result);
 		return result;
-	} catch {
-		return { state: "error", message: "Invalid response from Spicy Lyrics" };
+	} catch (err) {
+		return {
+			state: "error",
+			message:
+				err instanceof Error
+					? err.message
+					: "Failed to reach lyrics.rmmreviv.al",
+		};
 	}
 }

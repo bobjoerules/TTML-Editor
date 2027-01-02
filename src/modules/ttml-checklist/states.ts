@@ -21,11 +21,6 @@ export const checklistShowWordLineCountAtom = atomWithStorage<boolean>(
 	false,
 );
 
-export const spicyLyricsApiKeyAtom = atomWithStorage<string>(
-	"spicyLyricsApiKey",
-	"",
-);
-
 export const checklistDeletedTombstonesAtom =
 	atomWithStorage<ChecklistTombstones>("checklistDeletedTombstones", {
 		ids: [],

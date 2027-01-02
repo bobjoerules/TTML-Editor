@@ -1,19 +1,19 @@
 import {
+	Checkmark16Regular,
+	Checkmark24Regular,
+	Color24Regular,
 	ContentView24Regular,
+	Eye24Regular,
 	History24Regular,
 	PaddingLeft24Regular,
 	Save24Regular,
+	Sparkle24Regular,
 	Speaker224Regular,
 	Stack24Regular,
+	TextT24Regular,
+	TimeAndWeather24Regular,
 	Timer24Regular,
 	VideoBackgroundEffect24Regular,
-	Sparkle24Regular,
-	TimeAndWeather24Regular,
-	TextT24Regular,
-	Color24Regular,
-	Eye24Regular,
-	Checkmark16Regular,
-	Checkmark24Regular,
 	ZoomIn24Regular,
 } from "@fluentui/react-icons";
 import {
@@ -33,17 +33,48 @@ import {
 	TextField,
 	Tooltip,
 } from "@radix-ui/themes";
+import { Reorder } from "framer-motion";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Reorder } from "framer-motion";
 import { backgroundGradients } from "$/modules/settings/states/gradients";
 import {
+	AppearanceEditorMode,
+	type AppearancePreset,
 	accentColorAtom,
+	activePresetIdAtom,
+	advActiveLineBgAtom,
+	advAudioBarBgAtom,
+	advAudioBarTextAtom,
+	advancedPrimaryTextColorAtom,
+	advancedSecondaryTextColorAtom,
+	advancedWaveformColorAtom,
+	advancedWaveformProgressColorAtom,
+	advBackdropBlurAtom,
+	advChipBorderRadiusAtom,
+	advChipGapAtom,
+	advChipPaddingHorizontalAtom,
+	advChipPaddingVerticalAtom,
+	advDialogBgAtom,
+	advDialogBorderAtom,
+	advEditorBgAtom,
+	advGeniusHeaderColorAtom,
+	advGlobalBorderRadiusAtom,
+	advGlobalBorderWidthAtom,
+	advLineHoverBgAtom,
+	advMenuHoverBgAtom,
+	advRomanizationColorAtom,
+	advScrollbarColorAtom,
+	advSelectionColorAtom,
+	advShadowIntensityAtom,
+	advSidebarActiveAtom,
+	advSidebarBgAtom,
+	advTitlebarBgAtom,
+	advTranslationColorAtom,
+	appearanceEditorModeAtom,
+	appearancePresetsAtom,
 	appFontAtom,
-	editorFontAtom,
-	previewFontAtom,
-	fontSelectionTargetAtom,
+	appLayoutOrderAtom,
 	backgroundModeAtom,
 	customAccentColorAtom,
 	customGradientAngleAtom,
@@ -52,51 +83,20 @@ import {
 	customGradientOpacityAtom,
 	customGradientSizeAtom,
 	customGradientTypeAtom,
+	editorFontAtom,
+	enableSyncGlowAnimationAtom,
+	fontSelectionTargetAtom,
+	glassmorphismBlurAtom,
+	highlightActiveWordAtom,
+	highlightErrorsAtom,
+	legacyDarkThemeAtom,
+	legacySpaceLabelsAtom,
+	previewFontAtom,
 	selectedGradientAtom,
+	spectrogramFullWidthAtom,
 	useCustomAccentAtom,
 	useCustomGradientAtom,
-	glassmorphismBlurAtom,
-	AppearanceEditorMode,
-	appearanceEditorModeAtom,
-	advancedWaveformColorAtom,
-	advancedWaveformProgressColorAtom,
-	advancedPrimaryTextColorAtom,
-	advancedSecondaryTextColorAtom,
-	advTitlebarBgAtom,
-	advSidebarBgAtom,
-	advSidebarActiveAtom,
-	advMenuHoverBgAtom,
-	advEditorBgAtom,
-	advActiveLineBgAtom,
-	advLineHoverBgAtom,
-	advChipBorderRadiusAtom,
-	advChipGapAtom,
-	advChipPaddingVerticalAtom,
-	advChipPaddingHorizontalAtom,
-	legacySpaceLabelsAtom,
-	advRomanizationColorAtom,
-	advTranslationColorAtom,
-	advGeniusHeaderColorAtom,
-	advAudioBarBgAtom,
-	advAudioBarTextAtom,
-	advScrollbarColorAtom,
-	advDialogBgAtom,
-	advDialogBorderAtom,
-	advGlobalBorderRadiusAtom,
-	advGlobalBorderWidthAtom,
-	advShadowIntensityAtom,
-	advSelectionColorAtom,
-	advBackdropBlurAtom,
-	activePresetIdAtom,
-	appearancePresetsAtom,
-	type AppearancePreset,
-	appLayoutOrderAtom,
 	vRibbonPositionAtom,
-	spectrogramFullWidthAtom,
-	legacyDarkThemeAtom,
-	highlightActiveWordAtom,
-	enableSyncGlowAnimationAtom,
-	highlightErrorsAtom,
 } from "$/modules/settings/states/index.ts";
 import {
 	instantHighlightFadeAtom,
@@ -105,17 +105,16 @@ import {
 } from "$/modules/settings/states/preview.ts";
 import { fontSelectionDialogAtom } from "$/states/dialogs.ts";
 import {
-	isDarkThemeAtom,
-	darkModeAtom,
 	autoDarkModeAtom,
 	DarkMode,
+	darkModeAtom,
+	isDarkThemeAtom,
 } from "$/states/main.ts";
 import { generateGradient, generateRadixScale } from "$/utils/colorScale";
 import {
 	SettingsCustomBackgroundCard,
 	SettingsCustomBackgroundSettings,
 } from "./customBackground";
-import { UIScaleSetting } from "./UIScaleSetting";
 
 const BUILTIN_PRESETS: AppearancePreset[] = [
 	{
@@ -1290,9 +1289,7 @@ export const SettingsAppearanceTab = () => {
 	const [spicyChristmasTheme, setSpicyChristmasTheme] = useAtom(
 		spicyChristmasThemeAtom,
 	);
-	const [previewBassFlash, setPreviewBassFlash] = useAtom(
-		previewBassFlashAtom,
-	);
+	const [previewBassFlash, setPreviewBassFlash] = useAtom(previewBassFlashAtom);
 	const [selectedGradient, setSelectedGradient] = useAtom(selectedGradientAtom);
 	const [useCustomGradient, setUseCustomGradient] = useAtom(
 		useCustomGradientAtom,
@@ -1598,6 +1595,8 @@ export const SettingsAppearanceTab = () => {
 					</Flex>
 					<Heading
 						size="4"
+						data-section-id="appearance-presets"
+						data-setting-id="appearance-themes"
 						style={{ margin: 0, display: "flex", alignItems: "center" }}
 					>
 						{t("settings.appearance.presets.title", "Appearance Presets")}
@@ -1639,7 +1638,8 @@ export const SettingsAppearanceTab = () => {
 											)
 										: undefined;
 								const isClear =
-									s.vEditorBg === "transparent" || s.vTitlebarBg === "transparent";
+									s.vEditorBg === "transparent" ||
+									s.vTitlebarBg === "transparent";
 								const bgStyle: React.CSSProperties = gradientObj
 									? {
 											backgroundColor: s.vEditorBg || "#121212",
@@ -1718,7 +1718,12 @@ export const SettingsAppearanceTab = () => {
 							}}
 						/>
 
-						<Flex align="center" justify="between" gap="3">
+						<Flex
+							align="center"
+							justify="between"
+							gap="3"
+							data-setting-id="appearance-winter-effect"
+						>
 							<Flex direction="column" gap="1">
 								<Text size="2" weight="bold">
 									{t(
@@ -1739,7 +1744,12 @@ export const SettingsAppearanceTab = () => {
 							/>
 						</Flex>
 
-						<Flex align="center" justify="between" gap="3">
+						<Flex
+							align="center"
+							justify="between"
+							gap="3"
+							data-setting-id="appearance-bass-flash"
+						>
 							<Flex direction="column" gap="1">
 								<Text size="2" weight="bold">
 									{t("settings.appearance.presets.bassFlash", "Bass Flash")}
@@ -1872,12 +1882,12 @@ export const SettingsAppearanceTab = () => {
 
 			{editorMode === AppearanceEditorMode.Basic ? (
 				<>
-					<Flex direction="column" gap="2">
+					<Flex direction="column" gap="2" data-section-id="appearance-theme">
 						<Heading size="4">
 							{t("settings.appearance.theme", "Theme")}
 						</Heading>
 
-						<Card>
+						<Card data-setting-id="appearance-theme-mode">
 							<Flex direction="column" gap="4">
 								<Flex gap="3" align="start">
 									<TimeAndWeather24Regular />
@@ -2014,7 +2024,7 @@ export const SettingsAppearanceTab = () => {
 									}}
 								/>
 
-								<Flex gap="3" align="start">
+								<Flex gap="3" align="start" data-setting-id="appearance-accent">
 									<Color24Regular />
 									<Box flexGrow="1">
 										<Flex direction="column" gap="3">
@@ -2266,7 +2276,12 @@ export const SettingsAppearanceTab = () => {
 													</Box>
 
 													{/* Quick Highlight Toggles */}
-													<Grid columns="2" gap="2" mt="1">
+													<Grid
+														columns="2"
+														gap="2"
+														mt="1"
+														data-setting-id="appearance-lyric-highlights"
+													>
 														<Flex
 															align="center"
 															justify="between"
@@ -2360,12 +2375,10 @@ export const SettingsAppearanceTab = () => {
 							</Flex>
 						</Card>
 
-						<UIScaleSetting />
-
-						<Heading size="4" mt="4">
+						<Heading size="4" mt="4" data-section-id="appearance-glass">
 							{t("settings.appearance.glass", "Glassmorphism")}
 						</Heading>
-						<Card>
+						<Card data-setting-id="appearance-glassmorphism">
 							<Flex direction="column" gap="4">
 								<Flex gap="3" align="start">
 									<Sparkle24Regular />
@@ -2404,7 +2417,12 @@ export const SettingsAppearanceTab = () => {
 						</Card>
 					</Flex>
 
-					<Flex direction="column" gap="3">
+					<Flex
+						direction="column"
+						gap="3"
+						data-section-id="appearance-background"
+						data-setting-id="appearance-background"
+					>
 						<Heading size="4">
 							{t("settings.appearance.background", "Background")}
 						</Heading>
@@ -2808,7 +2826,12 @@ export const SettingsAppearanceTab = () => {
 							</Card>
 						)}
 					</Flex>
-					<Flex direction="column" gap="3">
+					<Flex
+						direction="column"
+						gap="3"
+						data-section-id="appearance-fonts"
+						data-setting-id="appearance-fonts"
+					>
 						<Heading size="4">
 							{t("settings.appearance.font", "Fonts & Typography")}
 						</Heading>
@@ -2938,7 +2961,12 @@ export const SettingsAppearanceTab = () => {
 						</Grid>
 					</Flex>
 
-					<Flex direction="column" gap="3">
+					<Flex
+						direction="column"
+						gap="3"
+						data-section-id="appearance-reset"
+						data-setting-id="appearance-reset"
+					>
 						<Heading size="4">
 							{t("settings.appearance.resetTitle", "Reset Theme")}
 						</Heading>
@@ -3090,7 +3118,12 @@ export const SettingsAppearanceTab = () => {
 						</Card>
 					</Flex>
 
-					<Flex direction="column" gap="3">
+					<Flex
+						direction="column"
+						gap="3"
+						data-section-id="appearance-advanced-workspace"
+						data-setting-id="appearance-custom-colors"
+					>
 						<Heading size="4">
 							<ContentView24Regular />{" "}
 							{t("settings.appearance.advanced.workspace", "Workspace Theme")}
@@ -3133,7 +3166,12 @@ export const SettingsAppearanceTab = () => {
 						</Card>
 					</Flex>
 
-					<Flex direction="column" gap="3">
+					<Flex
+						direction="column"
+						gap="3"
+						data-section-id="appearance-advanced-editor"
+						data-setting-id="appearance-editor-chips"
+					>
 						<Heading size="4">
 							<Stack24Regular />{" "}
 							{t("settings.appearance.advanced.editor", "Editor Layout")}
@@ -3309,7 +3347,12 @@ export const SettingsAppearanceTab = () => {
 						</Card>
 					</Flex>
 
-					<Flex direction="column" gap="3">
+					<Flex
+						direction="column"
+						gap="3"
+						data-section-id="appearance-advanced-global"
+						data-setting-id="appearance-global-tokens"
+					>
 						<Heading size="4">
 							<Sparkle24Regular />{" "}
 							{t("settings.appearance.advanced.global", "Global Design System")}
@@ -3374,7 +3417,12 @@ export const SettingsAppearanceTab = () => {
 						</Card>
 					</Flex>
 
-					<Flex direction="column" gap="3">
+					<Flex
+						direction="column"
+						gap="3"
+						data-section-id="appearance-advanced-layout"
+						data-setting-id="appearance-layout"
+					>
 						<Heading size="4">
 							<Stack24Regular />{" "}
 							{t("settings.appearance.layout.title", "Application Layout")}

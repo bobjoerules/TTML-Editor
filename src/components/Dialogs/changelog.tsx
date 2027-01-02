@@ -8,9 +8,9 @@ import {
 	ScrollArea,
 	Text,
 } from "@radix-ui/themes";
-import { openExternal } from "$/utils/openExternal";
 import { useAtom } from "jotai";
 import { changelogDialogAtom } from "$/states/dialogs.ts";
+import { openExternal } from "$/utils/openExternal";
 
 export function ChangelogDialog() {
 	const [isOpen, setIsOpen] = useAtom(changelogDialogAtom);
@@ -52,6 +52,140 @@ export function ChangelogDialog() {
 					style={{ height: "calc(100% - 60px)" }}
 				>
 					<Flex direction="column" gap="5" pr="4">
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
+								v8.0.0
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								January 1, 2027
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Redesigned Settings Experience:</strong> Reorganized
+											all settings into clear categories (Workspace, Media &amp;
+											Data, Customize &amp; AI, System) with expanded sub-groups,
+											improved search indexing, and refreshed layouts across
+											General, Editor &amp; Sync, Keybindings, Audio, Files &amp;
+											Storage, Appearance, AI Checker, and Discord RPC.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Compact Songwriters Ribbon Editor:</strong> Extracted
+											and redesigned the songwriters editor with two-line pill
+											wrapping, compact add (<code>+</code>), search, and list
+											icon buttons, and fixed the variant picker dropdown positioning. Also
+											fixed a missing <code>DropdownMenu</code> import in{" "}
+											<code>MetadataEditor</code>.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Word-Sync Checker Migration:</strong> Switched the
+											TTML Checklist word-sync checker to{" "}
+											<code>https://lyrics.rmmreviv.al</code> and removed the
+											deprecated SpicyLyrics API key requirement.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Key Features Dialog &amp; Menu Update:</strong>{" "}
+											Renamed &ldquo;What&rsquo;s New&rdquo; to{" "}
+											<strong>Key Features</strong> in the Help menu and native
+											app menu, with an updated categorized feature overview.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Empty State Layout Polish:</strong> Split the
+											empty-state actions into two clean rows (Start Guide,
+											Import Lyrics, Open TTML / Review TTML, TTML Checklist,
+											Open from Cloud) and fixed the extra vertical spacing
+											between rows.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
+								v7.2.1
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								January 1, 2027
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Click Synced Word to Jump Toggle:</strong> Added a{" "}
+											<strong>Click synced word to jump</strong> setting in{" "}
+											<em>Settings → Editor &amp; Sync</em> (off by default) so
+											clicking an already-synced word in Time mode only jumps
+											playback and the spectrogram when explicitly enabled.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>Audio Engine Import Fix:</strong> Lazy-imported{" "}
+											<code>audioEngine</code> in the lyric word view for faster
+											and cleaner module loading.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
+						<Box>
+							<Heading size="4" mb="2" color="indigo">
+								v7.2.0
+							</Heading>
+							<Text as="p" size="2" color="gray" mb="2">
+								December 31, 2026
+							</Text>
+							<Flex direction="column" gap="1" asChild>
+								<ul style={{ paddingLeft: 20, margin: 0 }}>
+									<li>
+										<Text size="2">
+											<strong>Compact TitleBar &amp; Toolbar Minimizer:</strong>{" "}
+											Streamlined the top TitleBar, added a{" "}
+											<strong>Show / Hide Toolbar</strong> minimizer button to
+											collapse the ribbon bar, and added a dedicated{" "}
+											<strong>AI Check</strong> sidebar toggle button directly
+											in the TitleBar for Edit and Time modes.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>
+												Spectrogram Follow Tracking &amp; Overlapping Vocal
+												Lanes:
+											</strong>{" "}
+											Added smoother Follow / Auto spectrogram playback tracking
+											and lane-layout stacking so overlapping main, duet, and
+											background vocal segments render cleanly without
+											overlapping in the timeline.
+										</Text>
+									</li>
+									<li>
+										<Text size="2">
+											<strong>
+												AI Checker, Transcription &amp; Review Mode Upgrades:
+											</strong>{" "}
+											Improved AI proofreading suggestions and syllable-split
+											checks, fixed Transcription Mode spacing and segmentation
+											edge cases, and upgraded Review Mode with a dedicated{" "}
+											<code>FlagEditSheet</code> and customizable template
+											defaults.
+										</Text>
+									</li>
+								</ul>
+							</Flex>
+						</Box>
+
 						<Box>
 							<Heading size="4" mb="2" color="indigo">
 								v7.1.1
@@ -112,9 +246,9 @@ export function ChangelogDialog() {
 										<Text size="2">
 											<strong>Audio Downloads &amp; Caching:</strong> Added a
 											desktop download folder setting powered by a native Rust
-											command, switched Deezer auto-downloads to try FLAC
-											first, and added local IndexedDB caching for Review Mode
-											audio with a toolbar toggle.
+											command, switched Deezer auto-downloads to try FLAC first,
+											and added local IndexedDB caching for Review Mode audio
+											with a toolbar toggle.
 										</Text>
 									</li>
 									<li>
@@ -125,8 +259,8 @@ export function ChangelogDialog() {
 											selected or a dialog is open, fixed single-syllable
 											dictionary lookups and silent-<code>e</code> syllable
 											repair, improved line-synced preview wrapping and
-											whole-line highlighting, and reduced Review Mode
-											animation overhead.
+											whole-line highlighting, and reduced Review Mode animation
+											overhead.
 										</Text>
 									</li>
 								</ul>
@@ -250,7 +384,9 @@ export function ChangelogDialog() {
 								<ul style={{ paddingLeft: 20, margin: 0 }}>
 									<li>
 										<Text size="2">
-											<strong>Dictionary-Backed Auto Syllable Splitting:</strong>{" "}
+											<strong>
+												Dictionary-Backed Auto Syllable Splitting:
+											</strong>{" "}
 											Expanded the curated lyric exception dictionary with ~200
 											common singing words and slang forms, added morphological
 											suffix/plural lookup against the 24,532-word Prosodic
@@ -360,7 +496,8 @@ export function ChangelogDialog() {
 										<Text size="2">
 											<strong>Multi-Window Audio Downloader:</strong> Native
 											menu actions now target only the focused window, and
-											concurrent downloads across multiple windows are supported.
+											concurrent downloads across multiple windows are
+											supported.
 										</Text>
 									</li>
 									<li>
@@ -385,7 +522,9 @@ export function ChangelogDialog() {
 								<ul style={{ paddingLeft: 20, margin: 0 }}>
 									<li>
 										<Text size="2">
-											<strong>Discord RPC Status Display &amp; Branding:</strong>{" "}
+											<strong>
+												Discord RPC Status Display &amp; Branding:
+											</strong>{" "}
 											Replaced remaining <strong>AMLL TTML Tool</strong>{" "}
 											references in Discord RPC settings with{" "}
 											<strong>TTML Editor</strong>, and added a{" "}
@@ -464,8 +603,7 @@ export function ChangelogDialog() {
 									<li>
 										<Text size="2">
 											<strong>Keybinding Conflict Fix:</strong> Unbound the
-											default shortcuts for{" "}
-											<code>auditionSelection</code> and{" "}
+											default shortcuts for <code>auditionSelection</code> and{" "}
 											<code>auditionSelectionAfter</code> so pressing{" "}
 											<code>B</code> to toggle background vocals no longer plays
 											audio snippets.
@@ -520,7 +658,9 @@ export function ChangelogDialog() {
 								<ul style={{ paddingLeft: 20, margin: 0 }}>
 									<li>
 										<Text size="2">
-											<strong>TTML Checklist Stats & Spicy Lyrics Check:</strong>{" "}
+											<strong>
+												TTML Checklist Stats & Spicy Lyrics Check:
+											</strong>{" "}
 											Added a dedicated stats row below each checklist song for
 											Spotify play counts, multi-source lyric line/word counts
 											(Cloud, Genius, LRCLIB, Lyrically), and an optional manual
@@ -595,8 +735,8 @@ export function ChangelogDialog() {
 											&ldquo;Reset Theme to Default&rdquo; to restore true
 											default values, added <strong>Default</strong>,{" "}
 											<strong>Spotify Midnight</strong>,{" "}
-											<strong>Tokyo Night</strong>,{" "}
-											<strong>Rosé Pine</strong>, <strong>Gruvbox Warm</strong>,{" "}
+											<strong>Tokyo Night</strong>, <strong>Rosé Pine</strong>,{" "}
+											<strong>Gruvbox Warm</strong>,{" "}
 											<strong>Sakura Blossom</strong>,{" "}
 											<strong>Oceanic Teal</strong>, and{" "}
 											<strong>YouTube</strong> presets, and redesigned preset
@@ -641,10 +781,10 @@ export function ChangelogDialog() {
 									</li>
 									<li>
 										<Text size="2">
-											<strong>Untimed Lyrics Detected Dialog:</strong>{" "}
-											Replaced the basic confirmation prompt with a dedicated
-											dialog listing untimed line/word counts and clickable
-											line rows to jump directly to any untimed line.
+											<strong>Untimed Lyrics Detected Dialog:</strong> Replaced
+											the basic confirmation prompt with a dedicated dialog
+											listing untimed line/word counts and clickable line rows
+											to jump directly to any untimed line.
 										</Text>
 									</li>
 								</ul>
@@ -671,9 +811,9 @@ export function ChangelogDialog() {
 									<li>
 										<Text size="2">
 											<strong>Audio &amp; Playback Reliability:</strong> Fixed
-											macOS sleep/wake audio desync and start/stop lag,
-											restored Spacebar play/pause after app switching, and
-											updated Deezer/QQ Music audio sourcing.
+											macOS sleep/wake audio desync and start/stop lag, restored
+											Spacebar play/pause after app switching, and updated
+											Deezer/QQ Music audio sourcing.
 										</Text>
 									</li>
 									<li>
@@ -700,11 +840,10 @@ export function ChangelogDialog() {
 										<Text size="2">
 											<strong>Rendering &amp; Playback Performance:</strong>{" "}
 											Eliminated 60fps React re-renders in the spectrogram
-											interaction hook, playhead cursor, scrub handle, and
-											audio time label; reduced heavy GPU{" "}
-											<code>backdrop-filter</code> passes and added CSS
-											containment for smoother performance on lower-end Windows
-											PCs.
+											interaction hook, playhead cursor, scrub handle, and audio
+											time label; reduced heavy GPU <code>backdrop-filter</code>{" "}
+											passes and added CSS containment for smoother performance
+											on lower-end Windows PCs.
 										</Text>
 									</li>
 									<li>
@@ -763,13 +902,22 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>Review Mode Background Vocals:</b> Fixed background vocals not rendering with dedicated secondary styling in the Review Mode live preview panel, and restored the <code>BG</code> badge on review lines when inspecting TTML files.
+									• <b>Review Mode Background Vocals:</b> Fixed background
+									vocals not rendering with dedicated secondary styling in the
+									Review Mode live preview panel, and restored the{" "}
+									<code>BG</code> badge on review lines when inspecting TTML
+									files.
 								</Text>
 								<Text size="2">
-									• <b>Smooth Playback & Word Switching:</b> Eliminated root re-render overhead during high-framerate playback, synchronized word highlight timing transitions to prevent flickering, and optimized line auto-scrolling.
+									• <b>Smooth Playback & Word Switching:</b> Eliminated root
+									re-render overhead during high-framerate playback,
+									synchronized word highlight timing transitions to prevent
+									flickering, and optimized line auto-scrolling.
 								</Text>
 								<Text size="2">
-									• <b>Review Mode Selection Polish:</b> Improved multi-word drag and click selection on review lines, preserving romanization and singer voice agents across preview pipelines.
+									• <b>Review Mode Selection Polish:</b> Improved multi-word
+									drag and click selection on review lines, preserving
+									romanization and singer voice agents across preview pipelines.
 								</Text>
 							</Flex>
 						</Box>
@@ -782,13 +930,22 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>TTML Review Mode:</b> Introduced a dedicated Review mode for comprehensive lyric and timing verification, featuring side-by-side live preview, real-time word playback tracking, multi-word click and drag selection, songwriter credit checks, and 1-click Discord report export.
+									• <b>TTML Review Mode:</b> Introduced a dedicated Review mode
+									for comprehensive lyric and timing verification, featuring
+									side-by-side live preview, real-time word playback tracking,
+									multi-word click and drag selection, songwriter credit checks,
+									and 1-click Discord report export.
 								</Text>
 								<Text size="2">
-									• <b>Unified Preview Panel:</b> Consolidated the preview panel toggle into the primary TitleBar and keyboard shortcuts across all editor modes.
+									• <b>Unified Preview Panel:</b> Consolidated the preview panel
+									toggle into the primary TitleBar and keyboard shortcuts across
+									all editor modes.
 								</Text>
 								<Text size="2">
-									• <b>Typography & Whitespace Polish:</b> Eliminated empty space artifact chips between words, preserved native font typography with tabular figures across line numbers and timestamps, and resolved clipboard export formatting.
+									• <b>Typography & Whitespace Polish:</b> Eliminated empty
+									space artifact chips between words, preserved native font
+									typography with tabular figures across line numbers and
+									timestamps, and resolved clipboard export formatting.
 								</Text>
 							</Flex>
 						</Box>
@@ -801,7 +958,11 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>Apple Music TTML Import Fixes:</b> Fixed an issue where the app would go black after importing Apple Music TTML due to an asynchronous songwriter metadata state mutation, and ensured audio is not automatically downloaded or prompted if the download audio option is unchecked.
+									• <b>Apple Music TTML Import Fixes:</b> Fixed an issue where
+									the app would go black after importing Apple Music TTML due to
+									an asynchronous songwriter metadata state mutation, and
+									ensured audio is not automatically downloaded or prompted if
+									the download audio option is unchecked.
 								</Text>
 							</Flex>
 						</Box>
@@ -814,16 +975,26 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>Checklist & Cloud Header Polish:</b> Enlarged page icons in both the TTML Checklist and Cloud Storage dialogs with prominent 48px containers, removed duplicate cloud status indicators, and streamlined the modal title headers.
+									• <b>Checklist & Cloud Header Polish:</b> Enlarged page icons
+									in both the TTML Checklist and Cloud Storage dialogs with
+									prominent 48px containers, removed duplicate cloud status
+									indicators, and streamlined the modal title headers.
 								</Text>
 								<Text size="2">
-									• <b>Settings & About UI Centering:</b> Compacted and centered the desktop Software Update card when up to date, eliminating unnecessary vertical gaps.
+									• <b>Settings & About UI Centering:</b> Compacted and centered
+									the desktop Software Update card when up to date, eliminating
+									unnecessary vertical gaps.
 								</Text>
 								<Text size="2">
-									• <b>Discord RPC & Dialog Polish:</b> Replaced the purple gradient in Discord Presence preview with a subtle neutral card, aligned the alert icon in Grammar Check, and updated repository links across the application.
+									• <b>Discord RPC & Dialog Polish:</b> Replaced the purple
+									gradient in Discord Presence preview with a subtle neutral
+									card, aligned the alert icon in Grammar Check, and updated
+									repository links across the application.
 								</Text>
 								<Text size="2">
-									• <b>What's New Dialog:</b> Overhauled What's New showcase with the latest features including the interactive keyboard, downloader, SVG brand logos, and dynamic theme harmony.
+									• <b>What's New Dialog:</b> Overhauled What's New showcase
+									with the latest features including the interactive keyboard,
+									downloader, SVG brand logos, and dynamic theme harmony.
 								</Text>
 							</Flex>
 						</Box>
@@ -837,7 +1008,11 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>Import Brand Logo Alignment:</b> Polished and centered brand logos across all badges in the Import Lyrics dialog, converting LRCLIB to precise vector glyphs to prevent Safari/WebKit baseline shifts, centering the Genius and JOOX geometry, and optically balancing the Apple Music mark.
+									• <b>Import Brand Logo Alignment:</b> Polished and centered
+									brand logos across all badges in the Import Lyrics dialog,
+									converting LRCLIB to precise vector glyphs to prevent
+									Safari/WebKit baseline shifts, centering the Genius and JOOX
+									geometry, and optically balancing the Apple Music mark.
 								</Text>
 							</Flex>
 						</Box>
@@ -851,13 +1026,20 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>Import Lyrics Brand Logos:</b> Replaced generic icons with official high-quality brand SVG logos for Apple Music, Genius, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, JOOX, and Musixmatch.
+									• <b>Import Lyrics Brand Logos:</b> Replaced generic icons
+									with official high-quality brand SVG logos for Apple Music,
+									Genius, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo,
+									JOOX, and Musixmatch.
 								</Text>
 								<Text size="2">
-									• <b>Preset Themes Polish:</b> Redesigned built-in appearance presets with enhanced color palettes, improved text/background contrast, and polished styling across all themes.
+									• <b>Preset Themes Polish:</b> Redesigned built-in appearance
+									presets with enhanced color palettes, improved text/background
+									contrast, and polished styling across all themes.
 								</Text>
 								<Text size="2">
-									• <b>Empty State Button Styling:</b> Polished the action buttons in the empty lyrics view with a flat, borderless appearance.
+									• <b>Empty State Button Styling:</b> Polished the action
+									buttons in the empty lyrics view with a flat, borderless
+									appearance.
 								</Text>
 							</Flex>
 						</Box>
@@ -871,10 +1053,16 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>Section Timing Preservation:</b> Fixed Snap to Playhead so untimed and unmatched lines copied from a previous section remain untimed and are not inadvertently given timestamps when shifting section timings.
+									• <b>Section Timing Preservation:</b> Fixed Snap to Playhead
+									so untimed and unmatched lines copied from a previous section
+									remain untimed and are not inadvertently given timestamps when
+									shifting section timings.
 								</Text>
 								<Text size="2">
-									• <b>SpotMatch Spotify ID Validation:</b> Removed Apple Music search queries and added strict 22-character Spotify track ID validation to eliminate numeric track and album IDs from match results.
+									• <b>SpotMatch Spotify ID Validation:</b> Removed Apple Music
+									search queries and added strict 22-character Spotify track ID
+									validation to eliminate numeric track and album IDs from match
+									results.
 								</Text>
 							</Flex>
 						</Box>
@@ -888,16 +1076,27 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>Word-Level Progress Tracking:</b> Sync progress percentage in the top header and sync mode ribbon now updates per timed word instead of per line, providing precise progress tracking throughout synchronization.
+									• <b>Word-Level Progress Tracking:</b> Sync progress
+									percentage in the top header and sync mode ribbon now updates
+									per timed word instead of per line, providing precise progress
+									tracking throughout synchronization.
 								</Text>
 								<Text size="2">
-									• <b>Section Timing Copy Matching:</b> When copying timings across sections, lines without a match in the source section are now left untimed (0) instead of carrying over incorrect timestamps.
+									• <b>Section Timing Copy Matching:</b> When copying timings
+									across sections, lines without a match in the source section
+									are now left untimed (0) instead of carrying over incorrect
+									timestamps.
 								</Text>
 								<Text size="2">
-									• <b>Flat Empty State Controls:</b> Restored flat button styling for the &quot;No lyric lines&quot; empty state view and removed button hover motion.
+									• <b>Flat Empty State Controls:</b> Restored flat button
+									styling for the &quot;No lyric lines&quot; empty state view
+									and removed button hover motion.
 								</Text>
 								<Text size="2">
-									• <b>SpotMatch &amp; Checklist Fixes:</b> Resolved a <code>trackId.localeCompare</code> crash in SpotMatch tie-breaking by normalizing track IDs from Spotify and RMM, and corrected song sorting in the TTML Checklist dialog.
+									• <b>SpotMatch &amp; Checklist Fixes:</b> Resolved a{" "}
+									<code>trackId.localeCompare</code> crash in SpotMatch
+									tie-breaking by normalizing track IDs from Spotify and RMM,
+									and corrected song sorting in the TTML Checklist dialog.
 								</Text>
 							</Flex>
 						</Box>
@@ -911,7 +1110,11 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>Apple Music Lyric Downloader Fix:</b> Fixed a <code>ReferenceError</code> when attempting to use the Apple Music lyric downloader by restoring the missing <code>Select</code> component import and audio quality state handler.
+									• <b>Apple Music Lyric Downloader Fix:</b> Fixed a{" "}
+									<code>ReferenceError</code> when attempting to use the Apple
+									Music lyric downloader by restoring the missing{" "}
+									<code>Select</code> component import and audio quality state
+									handler.
 								</Text>
 							</Flex>
 						</Box>
@@ -925,19 +1128,35 @@ export function ChangelogDialog() {
 							</Text>
 							<Flex direction="column" gap="2">
 								<Text size="2">
-									• <b>Interactive Visual Keyboard View &amp; Shortcuts Manager:</b> Introduced an interactive, visual keyboard layout in Settings for configuring shortcuts with real-time keybinding previews, category-based command browsing, conflict detection, and customizable double-press actions.
+									•{" "}
+									<b>
+										Interactive Visual Keyboard View &amp; Shortcuts Manager:
+									</b>{" "}
+									Introduced an interactive, visual keyboard layout in Settings
+									for configuring shortcuts with real-time keybinding previews,
+									category-based command browsing, conflict detection, and
+									customizable double-press actions.
 								</Text>
 								<Text size="2">
-									• <b>Dual Audio Downloader Support:</b> Added a selector dropdown to switch seamlessly between the built-in audio downloader and yt-dlp across download dialogues.
+									• <b>Dual Audio Downloader Support:</b> Added a selector
+									dropdown to switch seamlessly between the built-in audio
+									downloader and yt-dlp across download dialogues.
 								</Text>
 								<Text size="2">
-									• <b>Dynamic Theme Harmony &amp; Surface Tinting:</b> Overhauled theme rendering to dynamically tint dialogs, editor cards, and controls to match custom and preset themes across dark and light modes, avoiding harsh static black backgrounds.
+									• <b>Dynamic Theme Harmony &amp; Surface Tinting:</b>{" "}
+									Overhauled theme rendering to dynamically tint dialogs, editor
+									cards, and controls to match custom and preset themes across
+									dark and light modes, avoiding harsh static black backgrounds.
 								</Text>
 								<Text size="2">
-									• <b>Enhanced Clear Mode:</b> Restored and refined frosted glass backdrop blur and translucent surfaces for dialogs, popup menus, and the empty lyric lines card in Clear mode.
+									• <b>Enhanced Clear Mode:</b> Restored and refined frosted
+									glass backdrop blur and translucent surfaces for dialogs,
+									popup menus, and the empty lyric lines card in Clear mode.
 								</Text>
 								<Text size="2">
-									• <b>UI &amp; Checklist Polish:</b> Updated the TTML checklist with a dedicated checklist icon, improved SpotMatch dialog styling, and streamlined empty state quick actions.
+									• <b>UI &amp; Checklist Polish:</b> Updated the TTML checklist
+									with a dedicated checklist icon, improved SpotMatch dialog
+									styling, and streamlined empty state quick actions.
 								</Text>
 							</Flex>
 						</Box>
@@ -956,23 +1175,25 @@ export function ChangelogDialog() {
 									context menu now copies the lines, and <code>Cmd+V</code> /{" "}
 									<code>Ctrl+V</code> pastes them directly below the highlighted
 									line with fresh IDs, preserving section integrity and
-									automatically updating selection for continuous downward pasting.
+									automatically updating selection for continuous downward
+									pasting.
 								</Text>
 								<Text size="2">
-									• <b>Unified Genius Songwriter Extraction:</b> Unified songwriter
-									retrieval across all lyric import dialogs (Genius search, plain
-									import, and Apple Music TTML importer) using the enhanced legal
-									name and artist bio engine from the metadata editor.
+									• <b>Unified Genius Songwriter Extraction:</b> Unified
+									songwriter retrieval across all lyric import dialogs (Genius
+									search, plain import, and Apple Music TTML importer) using the
+									enhanced legal name and artist bio engine from the metadata
+									editor.
 								</Text>
 								<Text size="2">
 									• <b>Metadata Editor Genius Link:</b> Added a dedicated Genius
-									link button in the Metadata Editor header for instant access to
-									the song&apos;s Genius page.
+									link button in the Metadata Editor header for instant access
+									to the song&apos;s Genius page.
 								</Text>
 								<Text size="2">
 									• <b>Streamlined Songwriter Tags:</b> Removed redundant pencil
-									icons on songwriter tags in favor of direct double-click inline
-									editing.
+									icons on songwriter tags in favor of direct double-click
+									inline editing.
 								</Text>
 							</Flex>
 						</Box>
@@ -987,16 +1208,16 @@ export function ChangelogDialog() {
 							<Flex direction="column" gap="2">
 								<Text size="2">
 									• <b>SpotMatch Feature Filtering:</b> Enhanced SpotMatch to
-									perform a secondary catalog search query stripping parenthetical
-									and bracketed feature metadata (e.g. <code>(feat. ...)</code>),
-									enabling accurate cross-catalog matches when releases differ by
-									featured artist titles.
+									perform a secondary catalog search query stripping
+									parenthetical and bracketed feature metadata (e.g.{" "}
+									<code>(feat. ...)</code>), enabling accurate cross-catalog
+									matches when releases differ by featured artist titles.
 								</Text>
 								<Text size="2">
-									• <b>Inline Translation &amp; Romanization Editing:</b> Removed
-									toolbar input boxes in favor of direct inline double-tap or
-									double-click editing on translation and romanization placeholders
-									on each line.
+									• <b>Inline Translation &amp; Romanization Editing:</b>{" "}
+									Removed toolbar input boxes in favor of direct inline
+									double-tap or double-click editing on translation and
+									romanization placeholders on each line.
 								</Text>
 								<Text size="2">
 									• <b>Streamlined Edit Toolbar:</b> Consolidated New Line and
@@ -1007,13 +1228,14 @@ export function ChangelogDialog() {
 								<Text size="2">
 									• <b>Enhanced Section Header Controls:</b> Redesigned section
 									headers with square collapse toggle buttons and moved the
-									Category Sync action to an icon button on the right side of the
-									section line.
+									Category Sync action to an icon button on the right side of
+									the section line.
 								</Text>
 								<Text size="2">
 									• <b>Songwriter Management in Metadata Editor:</b> Added
-									reordering (via drag-and-drop or move buttons) and direct inline
-									editing for existing songwriters in the song metadata dialog.
+									reordering (via drag-and-drop or move buttons) and direct
+									inline editing for existing songwriters in the song metadata
+									dialog.
 								</Text>
 								<Text size="2">
 									• <b>Time Tab Display Simplification:</b> Removed duplicate
@@ -1052,8 +1274,8 @@ export function ChangelogDialog() {
 								<Text size="2">
 									• <b>Time Tab Synchronization Viewport Stability:</b> Resolved
 									an issue where pressing <code>F</code>, <code>G</code>, or{" "}
-									<code>H</code> in the Time tab caused the viewport to jump to a
-									different line further into the song. Scroll position is now
+									<code>H</code> in the Time tab caused the viewport to jump to
+									a different line further into the song. Scroll position is now
 									fully stable during keyboard and waveform timing.
 								</Text>
 								<Text size="2">
@@ -1066,8 +1288,8 @@ export function ChangelogDialog() {
 								</Text>
 								<Text size="2">
 									• <b>Cleaned Up Time Mode Line View:</b> Removed the unsynced
-									badge indicators at the end of lines in Time mode for a cleaner
-									workspace.
+									badge indicators at the end of lines in Time mode for a
+									cleaner workspace.
 								</Text>
 								<Text size="2">
 									• <b>Contributor Attribution &amp; Filtering:</b> Updated

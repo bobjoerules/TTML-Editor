@@ -80,7 +80,11 @@ export const SettingsAboutTab = () => {
 		<Flex direction="column" gap="4">
 			{/* Software Update at top (Desktop) */}
 			{!isWebsite && (
-				<Card style={!hasUpdateDetails ? { padding: "10px 16px" } : undefined}>
+				<Card
+					data-section-id="about-update"
+					data-setting-id="about-update"
+					style={!hasUpdateDetails ? { padding: "10px 16px" } : undefined}
+				>
 					<Flex direction="column" gap={hasUpdateDetails ? "3" : "0"}>
 						<Flex align="center" justify="between" wrap="wrap" gap="2">
 							<Flex align="center" gap="2">
@@ -200,7 +204,10 @@ export const SettingsAboutTab = () => {
 									<Flex direction="column" gap="2">
 										<Flex justify="between">
 											<Text size="2">
-												{t("settings.about.downloading", "Downloading update...")}
+												{t(
+													"settings.about.downloading",
+													"Downloading update...",
+												)}
 											</Text>
 											<Text size="2">
 												{totalBytes > 0
@@ -228,7 +235,11 @@ export const SettingsAboutTab = () => {
 										<Text size="2" color="red" weight="bold">
 											{t("settings.about.updateError", "Update error")}
 										</Text>
-										<Text size="1" color="red" style={{ wordBreak: "break-all" }}>
+										<Text
+											size="1"
+											color="red"
+											style={{ wordBreak: "break-all" }}
+										>
 											{errorMsg}
 										</Text>
 									</Flex>
@@ -298,7 +309,7 @@ export const SettingsAboutTab = () => {
 				</Card>
 			)}
 
-			<Card>
+			<Card data-section-id="about-info" data-setting-id="about-info">
 				<Flex direction="column" gap="3">
 					<Heading size="3">
 						{t("aboutModal.maintainers", "Fork Maintainers")}

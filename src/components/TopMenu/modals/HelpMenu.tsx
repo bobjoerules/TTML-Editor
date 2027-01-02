@@ -11,14 +11,14 @@ import { useSetAtom } from "jotai";
 import { Toolbar } from "radix-ui";
 import type { CSSProperties } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { changelogDialogAtom, whatsNewDialogAtom } from "$/states/dialogs.ts";
-import { useTopMenuActions } from "../useTopMenuActions";
 import {
 	guideExportedAtom,
 	guidePanelOpenAtom,
 	guideStepAtom,
 	guideWelcomeOpenAtom,
 } from "$/modules/onboarding/states";
+import { changelogDialogAtom, whatsNewDialogAtom } from "$/states/dialogs.ts";
+import { useTopMenuActions } from "../useTopMenuActions";
 
 type HelpMenuProps = {
 	variant: "toolbar" | "submenu";
@@ -91,7 +91,7 @@ const HelpMenuItems = () => {
 			<DropdownMenu.Item onSelect={() => setWhatsNewOpen(true)}>
 				<Flex align="center" gap="2">
 					<Sparkle20Regular style={iconStyle} />
-					What's New
+					Key Features
 				</Flex>
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={() => setChangelogOpen(true)}>

@@ -5,12 +5,8 @@ import {
 	ContentView24Regular,
 	Cut24Regular,
 	Database24Regular,
-	Dismiss16Regular,
-	Eye16Regular,
-	EyeOff16Regular,
 	Flag24Regular,
 	History24Regular,
-	Key24Regular,
 	Keyboard12324Regular,
 	LocalLanguage24Regular,
 	PaddingLeft24Regular,
@@ -31,8 +27,6 @@ import {
 	Card,
 	Flex,
 	Heading,
-	IconButton,
-	Link,
 	SegmentedControl,
 	Select,
 	Slider,
@@ -43,26 +37,26 @@ import {
 } from "@radix-ui/themes";
 import { isTauri } from "@tauri-apps/api/core";
 import { useAtom, useSetAtom } from "jotai";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { playbackRateAtom, volumeAtom } from "$/modules/audio/states";
 import { segmentationIgnoreListTextAtom } from "$/modules/segmentation/states";
 import {
 	allowConsecutiveBackgroundLinesAtom,
+	audioDownloadFolderAtom,
 	autoLoadCloudAudioAtom,
+	autoSplitTrailingSpaceOnInputAtom,
 	autosaveEnabledAtom,
 	autosaveIntervalAtom,
 	autosaveLimitAtom,
-	audioDownloadFolderAtom,
 	compactBGInSyncAtom,
 	downloadAudioOnLyricImportAtom,
-	lyricImportAudioSourceAtom,
-	type LyricImportAudioSource,
 	geniusCategorizationEnabledAtom,
 	highlightUnsyncedWordsInEditorAtom,
 	keepPlayingWordInViewAtom,
 	LayoutMode,
+	type LyricImportAudioSource,
 	layoutModeAtom,
+	lyricImportAudioSourceAtom,
 	normalizeApostrophesOnImportAtom,
 	normalizeCyrillicEsOnImportAtom,
 	openSpotMatchAfterSaveAtom,
@@ -71,7 +65,6 @@ import {
 	smartLastWordAtom,
 	smartWordAnywhereAtom,
 	splitOccupiedWordAtPlayheadAtom,
-	autoSplitTrailingSpaceOnInputAtom,
 	syncJudgeModeAtom,
 	wrapLyricLinesAtom,
 } from "$/modules/settings/states";
@@ -93,10 +86,6 @@ import {
 } from "$/modules/ttml-checklist/states";
 import { showReviewInEmptyStateAtom } from "$/modules/ttml-review/states";
 import { latencyTestDialogAtom } from "$/states/dialogs.ts";
-import {
-	KeyBindingTriggerMode,
-	keyBindingTriggerModeAtom,
-} from "$/utils/keybindings";
 import { UIScaleSetting } from "./UIScaleSetting";
 
 export type CommonSettingsSection =
@@ -118,9 +107,6 @@ export const SettingsCommonTab = ({
 	const languageOptions: readonly string[] = Object.keys(resources);
 	const [layoutMode, setLayoutMode] = useAtom(layoutModeAtom);
 	const [syncJudgeMode, setSyncJudgeMode] = useAtom(syncJudgeModeAtom);
-	const [keyBindingTriggerMode, setKeyBindingTriggerMode] = useAtom(
-		keyBindingTriggerModeAtom,
-	);
 	const [smartFirstWord, setSmartFirstWord] = useAtom(smartFirstWordAtom);
 	const [smartWordAnywhere, setSmartWordAnywhere] = useAtom(
 		smartWordAnywhereAtom,
@@ -247,55 +233,59 @@ export const SettingsCommonTab = ({
 		(shouldShow("general-language") ||
 			shouldShow("general-layout") ||
 			shouldShow("general-scale") ||
+			shouldShow("general-checklist") ||
+			shouldShow("general-checklist-play-stats") ||
+			shouldShow("general-checklist-word-count"));
+
+	const showEditorDisplaySection =
+		(section === "editor" || section === "all") &&
+		(shouldShow("editor-word-wrap") ||
 			shouldShow("editor-compact-bg") ||
-			shouldShow("editor-word-wrap") ||
-			shouldShow("general-latency"));
+			shouldShow("editor-consecutive-bg") ||
+			shouldShow("editor-auto-split-trailing-space") ||
+			shouldShow("editor-genius-header") ||
+			shouldShow("editor-show-review-empty"));
 
 	const showEditorTimingSection =
 		(section === "editor" || section === "all") &&
 		(shouldShow("editor-sync-judge") ||
-			shouldShow("general-key-trigger") ||
-			shouldShow("editor-key-trigger") ||
 			shouldShow("editor-sync-offset") ||
 			shouldShow("editor-commit-offset") ||
 			shouldShow("editor-smart-first-word") ||
+			shouldShow("editor-smart-word-anywhere") ||
 			shouldShow("editor-smart-last-word") ||
 			shouldShow("editor-split-occupied-word") ||
-			shouldShow("editor-auto-split-trailing-space") ||
 			shouldShow("editor-auto-segment") ||
 			shouldShow("editor-never-split-words"));
 
 	const showEditorVisualSection =
 		(section === "editor" || section === "all") &&
-		(shouldShow("editor-upcoming-highlight") ||
-			shouldShow("editor-unsynced-highlight") ||
-			shouldShow("editor-genius-header") ||
+		(shouldShow("editor-unsynced-highlight") ||
+			shouldShow("editor-upcoming-highlight") ||
 			shouldShow("editor-auto-scroll") ||
-			shouldShow("editor-show-review-empty"));
+			shouldShow("editor-click-word-seek"));
 
 	const showFilesImportSection =
 		(section === "files" || section === "all") &&
 		(shouldShow("files-apostrophe") ||
 			shouldShow("files-cyrillic-es") ||
-			shouldShow("editor-consecutive-bg") ||
-			shouldShow("files-consecutive-bg") ||
 			shouldShow("files-spotmatch-save"));
 
 	const showAudioSection =
 		(section === "audio" || section === "all") &&
-		(shouldShow("audio-volume") || shouldShow("audio-playback-rate"));
+		(shouldShow("audio-volume") ||
+			shouldShow("audio-playback-rate") ||
+			shouldShow("audio-latency"));
 
 	const showFilesStorageSection =
 		(section === "files" || section === "all") &&
 		(shouldShow("files-autosave") ||
-			shouldShow("files-checklist") ||
-			shouldShow("files-checklist-play-stats") ||
-			shouldShow("files-checklist-word-count") ||
 			shouldShow("files-cloud-audio") ||
 			shouldShow("files-download-audio"));
 
 	if (
 		!showGeneralSection &&
+		!showEditorDisplaySection &&
 		!showEditorTimingSection &&
 		!showEditorVisualSection &&
 		!showFilesImportSection &&
@@ -308,138 +298,243 @@ export const SettingsCommonTab = ({
 	return (
 		<Flex direction="column" gap="4">
 			{showGeneralSection && (
-				<Flex direction="column" gap="2">
-					{shouldShow("general-language") && (
-						<Card>
-							<Flex gap="3" align="center">
-								<LocalLanguage24Regular />
-								<Box flexGrow="1">
-									<Flex align="center" justify="between" gap="4">
-										<Flex direction="column" gap="1">
-											<Text>
-												{t("settings.common.language", "Interface Language")}
-											</Text>
-											<Text size="1" color="gray">
-												{t(
-													"settings.common.languageDesc",
-													"Select the language for the interface",
-												)}
-											</Text>
-										</Flex>
+				<Flex direction="column" gap="3">
+					{(shouldShow("general-language") ||
+						shouldShow("general-scale") ||
+						shouldShow("general-layout")) && (
+						<Flex
+							direction="column"
+							gap="2"
+							data-section-id="general-interface"
+						>
+							<Heading size="4">
+								{t("settings.group.interface", "Interface & Workspace")}
+							</Heading>
+							{shouldShow("general-language") && (
+								<Card data-setting-id="general-language">
+									<Flex gap="3" align="center">
+										<LocalLanguage24Regular />
+										<Box flexGrow="1">
+											<Flex align="center" justify="between" gap="4">
+												<Flex direction="column" gap="1">
+													<Text>
+														{t(
+															"settings.common.language",
+															"Interface Language",
+														)}
+													</Text>
+													<Text size="1" color="gray">
+														{t(
+															"settings.common.languageDesc",
+															"Select the language for the interface",
+														)}
+													</Text>
+												</Flex>
 
-										<Flex direction="column" gap="2" align="end">
-											<Select.Root
-												value={currentLanguage}
-												onValueChange={(lng) => {
-													i18n.changeLanguage(lng).then(() => {
-														localStorage.setItem("language", lng);
-														if (typeof document !== "undefined") {
-															document.documentElement.lang = lng;
-														}
-													});
-												}}
-											>
-												<Select.Trigger />
-												<Select.Content>
-													{languageOptions.map((code) => (
-														<Select.Item key={code} value={code}>
-															{getLanguageName(code)}
-														</Select.Item>
-													))}
-												</Select.Content>
-											</Select.Root>
-										</Flex>
-									</Flex>
-								</Box>
-							</Flex>
-						</Card>
-					)}
-
-					{shouldShow("general-layout") && (
-						<Card>
-							<Flex gap="3" align="center">
-								<ContentView24Regular />
-								<Box flexGrow="1">
-									<Flex align="center" justify="between" gap="4">
-										<Flex direction="column" gap="1">
-											<Text>
-												{t("settings.common.layoutMode", "Editor Layout Mode")}
-											</Text>
-											<Text size="1" color="gray">
-												{t(
-													"settings.common.layoutModeDesc.line1",
-													"Simple layout meets the basic needs of most users",
-												)}
-												<br />
-												{t(
-													"settings.common.layoutModeDesc.line2",
-													"If you require higher syncing efficiency, consider switching to advanced mode",
-												)}
-											</Text>
-										</Flex>
-
-										<Select.Root
-											value={layoutMode}
-											onValueChange={(v) => setLayoutMode(v as LayoutMode)}
-										>
-											<Select.Trigger />
-											<Select.Content>
-												<Select.Item value={LayoutMode.Simple}>
-													{t(
-														"settings.common.layoutModeOptions.simple",
-														"Simple Mode",
-													)}
-												</Select.Item>
-												<Select.Item value={LayoutMode.Advance}>
-													{t(
-														"settings.common.layoutModeOptions.advance",
-														"Advanced Mode",
-													)}
-												</Select.Item>
-											</Select.Content>
-										</Select.Root>
-									</Flex>
-								</Box>
-							</Flex>
-						</Card>
-					)}
-
-					{shouldShow("general-scale") && <UIScaleSetting />}
-
-					{shouldShow("editor-compact-bg") && (
-						<Card>
-							<Text as="label">
-								<Flex gap="3" align="center">
-									<VideoBackgroundEffect24Regular />
-									<Box flexGrow="1">
-										<Flex gap="2" align="center" justify="between">
-											<Flex direction="column" gap="1">
-												<Text>
-													{t(
-														"settings.common.compactBGInSync",
-														"Compact Background Vocals (Sync Mode)",
-													)}
-												</Text>
-												<Text size="1" color="gray">
-													{t(
-														"settings.common.compactBGInSyncDesc",
-														"Automatically compress vertical space for background vocal lines during synchronization.",
-													)}
-												</Text>
+												<Flex direction="column" gap="2" align="end">
+													<Select.Root
+														value={currentLanguage}
+														onValueChange={(lng) => {
+															i18n.changeLanguage(lng).then(() => {
+																localStorage.setItem("language", lng);
+																if (typeof document !== "undefined") {
+																	document.documentElement.lang = lng;
+																}
+															});
+														}}
+													>
+														<Select.Trigger />
+														<Select.Content>
+															{languageOptions.map((code) => (
+																<Select.Item key={code} value={code}>
+																	{getLanguageName(code)}
+																</Select.Item>
+															))}
+														</Select.Content>
+													</Select.Root>
+												</Flex>
 											</Flex>
-											<Switch
-												checked={compactBGInSync}
-												onCheckedChange={setCompactBGInSync}
-											/>
-										</Flex>
-									</Box>
-								</Flex>
-							</Text>
-						</Card>
+										</Box>
+									</Flex>
+								</Card>
+							)}
+
+							{shouldShow("general-scale") && <UIScaleSetting />}
+
+							{shouldShow("general-layout") && (
+								<Card data-setting-id="general-layout">
+									<Flex gap="3" align="center">
+										<ContentView24Regular />
+										<Box flexGrow="1">
+											<Flex align="center" justify="between" gap="4">
+												<Flex direction="column" gap="1">
+													<Text>
+														{t(
+															"settings.common.layoutMode",
+															"Editor Workflow Mode",
+														)}
+													</Text>
+													<Text size="1" color="gray">
+														{t(
+															"settings.common.layoutModeDesc.line1",
+															"Simple layout meets the basic needs of most users",
+														)}
+														<br />
+														{t(
+															"settings.common.layoutModeDesc.line2",
+															"If you require higher syncing efficiency, consider switching to advanced mode",
+														)}
+													</Text>
+												</Flex>
+
+												<Select.Root
+													value={layoutMode}
+													onValueChange={(v) => setLayoutMode(v as LayoutMode)}
+												>
+													<Select.Trigger />
+													<Select.Content>
+														<Select.Item value={LayoutMode.Simple}>
+															{t(
+																"settings.common.layoutModeOptions.simple",
+																"Simple Mode",
+															)}
+														</Select.Item>
+														<Select.Item value={LayoutMode.Advance}>
+															{t(
+																"settings.common.layoutModeOptions.advance",
+																"Advanced Mode",
+															)}
+														</Select.Item>
+													</Select.Content>
+												</Select.Root>
+											</Flex>
+										</Box>
+									</Flex>
+								</Card>
+							)}
+						</Flex>
 					)}
+
+					{(shouldShow("general-checklist") ||
+						shouldShow("general-checklist-play-stats") ||
+						shouldShow("general-checklist-word-count")) && (
+						<Flex
+							direction="column"
+							gap="2"
+							data-section-id="general-checklist"
+						>
+							<Heading size="4">
+								{t("settings.group.checklist", "TTML Checklist")}
+							</Heading>
+
+							{shouldShow("general-checklist") && (
+								<Card data-setting-id="general-checklist">
+									<Text as="label">
+										<Flex gap="3" align="center">
+											<Database24Regular />
+											<Box flexGrow="1">
+												<Flex gap="2" align="center" justify="between">
+													<Flex direction="column" gap="1">
+														<Text>
+															{t(
+																"settings.common.checklist.showUploadedToDb",
+																"Show 'Mark as uploaded to database' button",
+															)}
+														</Text>
+														<Text size="1" color="gray">
+															{t(
+																"settings.common.checklist.showUploadedToDbDesc",
+																"Displays a button on each checklist item to track whether the song has been uploaded to the database.",
+															)}
+														</Text>
+													</Flex>
+													<Switch
+														checked={checklistShowUploadedToDb}
+														onCheckedChange={setChecklistShowUploadedToDb}
+													/>
+												</Flex>
+											</Box>
+										</Flex>
+									</Text>
+								</Card>
+							)}
+
+							{shouldShow("general-checklist-play-stats") && (
+								<Card data-setting-id="general-checklist-play-stats">
+									<Text as="label">
+										<Flex gap="3" align="center">
+											<TopSpeed24Regular />
+											<Box flexGrow="1">
+												<Flex gap="2" align="center" justify="between">
+													<Flex direction="column" gap="1">
+														<Text>
+															{t(
+																"settings.common.checklist.showPlayStats",
+																"Show Spotify play stats",
+															)}
+														</Text>
+														<Text size="1" color="gray">
+															{t(
+																"settings.common.checklist.showPlayStatsDesc",
+																"Displays each track's Spotify lifetime play count on its checklist card.",
+															)}
+														</Text>
+													</Flex>
+													<Switch
+														checked={checklistShowPlayStats}
+														onCheckedChange={setChecklistShowPlayStats}
+													/>
+												</Flex>
+											</Box>
+										</Flex>
+									</Text>
+								</Card>
+							)}
+
+							{shouldShow("general-checklist-word-count") && (
+								<Card data-setting-id="general-checklist-word-count">
+									<Text as="label">
+										<Flex gap="3" align="center">
+											<Keyboard12324Regular />
+											<Box flexGrow="1">
+												<Flex gap="2" align="center" justify="between">
+													<Flex direction="column" gap="1">
+														<Text>
+															{t(
+																"settings.common.checklist.showWordLineCount",
+																"Show word & line count",
+															)}
+														</Text>
+														<Text size="1" color="gray">
+															{t(
+																"settings.common.checklist.showWordLineCountDesc",
+																"Displays the lyric line and word count on checklist items linked to cloud saves, Genius, or the active project.",
+															)}
+														</Text>
+													</Flex>
+													<Switch
+														checked={checklistShowWordLineCount}
+														onCheckedChange={setChecklistShowWordLineCount}
+													/>
+												</Flex>
+											</Box>
+										</Flex>
+									</Text>
+								</Card>
+							)}
+						</Flex>
+					)}
+				</Flex>
+			)}
+
+			{showEditorDisplaySection && (
+				<Flex direction="column" gap="2" data-section-id="editor-display">
+					<Heading size="4">
+						{t("settings.group.editorDisplay", "Editing & Display")}
+					</Heading>
 
 					{shouldShow("editor-word-wrap") && (
-						<Card>
+						<Card data-setting-id="editor-word-wrap">
 							<Text as="label">
 								<Flex gap="3" align="center">
 									<TextWrap24Regular />
@@ -470,54 +565,176 @@ export const SettingsCommonTab = ({
 						</Card>
 					)}
 
-					{shouldShow("general-latency") && (
-						<Card>
-							<Flex gap="3" align="center" justify="between">
+					{shouldShow("editor-compact-bg") && (
+						<Card data-setting-id="editor-compact-bg">
+							<Text as="label">
 								<Flex gap="3" align="center">
-									<Timer24Regular />
-									<Flex direction="column" gap="1">
-										<Text>
-											{t("latencyTestDialog.title", "Audio Latency Test")}
-										</Text>
-										<Text size="1" color="gray">
-											{t(
-												"settingsDialog.latencyTestDesc",
-												"Calibrate keyboard input delay and timing offset with real-time audio beeps.",
-											)}
-										</Text>
-									</Flex>
+									<VideoBackgroundEffect24Regular />
+									<Box flexGrow="1">
+										<Flex gap="2" align="center" justify="between">
+											<Flex direction="column" gap="1">
+												<Text>
+													{t(
+														"settings.common.compactBGInSync",
+														"Compact Background Vocals (Sync Mode)",
+													)}
+												</Text>
+												<Text size="1" color="gray">
+													{t(
+														"settings.common.compactBGInSyncDesc",
+														"Automatically compress vertical space for background vocal lines during synchronization.",
+													)}
+												</Text>
+											</Flex>
+											<Switch
+												checked={compactBGInSync}
+												onCheckedChange={setCompactBGInSync}
+											/>
+										</Flex>
+									</Box>
 								</Flex>
-								<Button
-									size="1"
-									variant="soft"
-									onClick={() => setLatencyDialogOpen(true)}
-								>
-									{t("settings.latency.openTest", "Start Calibration")}
-								</Button>
-							</Flex>
+							</Text>
+						</Card>
+					)}
+
+					{shouldShow("editor-consecutive-bg") && (
+						<Card data-setting-id="editor-consecutive-bg">
+							<Text as="label">
+								<Flex gap="3" align="center">
+									<Stack24Regular />
+									<Box flexGrow="1">
+										<Flex direction="column" gap="1">
+											<Flex align="center" justify="between" gap="4">
+												<Text>
+													{t(
+														"settings.common.allowConsecutiveBackgroundLines",
+														"Allow consecutive and standalone background vocals",
+													)}
+												</Text>
+												<Switch
+													checked={allowConsecutiveBackgroundLines}
+													onCheckedChange={setAllowConsecutiveBackgroundLines}
+												/>
+											</Flex>
+											<Text size="1" color="gray">
+												{t(
+													"settings.common.allowConsecutiveBackgroundLinesDesc",
+													"Export consecutive background vocals together and preserve standalone background vocals for Spicy Lyrics compatibility. Other players may not support this structure.",
+												)}
+											</Text>
+										</Flex>
+									</Box>
+								</Flex>
+							</Text>
+						</Card>
+					)}
+
+					{shouldShow("editor-auto-split-trailing-space") && (
+						<Card data-setting-id="editor-auto-split-trailing-space">
+							<Text as="label">
+								<Flex gap="3" align="center">
+									<Cut24Regular />
+									<Box flexGrow="1">
+										<Flex gap="2" align="center" justify="between">
+											<Flex direction="column" gap="1">
+												<Text>
+													{t(
+														"settings.common.autoSplitTrailingSpace",
+														"Split Trailing Space on Input",
+													)}
+												</Text>
+												<Text size="1" color="gray">
+													{t(
+														"settings.common.autoSplitTrailingSpaceDesc",
+														"Automatically split a trailing space into a dedicated space capsule when editing or typing words.",
+													)}
+												</Text>
+											</Flex>
+											<Switch
+												checked={autoSplitTrailingSpaceOnInput}
+												onCheckedChange={setAutoSplitTrailingSpaceOnInput}
+											/>
+										</Flex>
+									</Box>
+								</Flex>
+							</Text>
+						</Card>
+					)}
+
+					{shouldShow("editor-genius-header") && (
+						<Card data-setting-id="editor-genius-header">
+							<Text as="label">
+								<Flex gap="3" align="center">
+									<ContentView24Regular />
+									<Box flexGrow="1">
+										<Flex gap="2" align="center" justify="between">
+											<Flex direction="column" gap="1">
+												<Text>
+													{t(
+														"settings.common.geniusCategorization",
+														"Genius Header Categorization",
+													)}
+												</Text>
+												<Text size="1" color="gray">
+													{t(
+														"settings.common.geniusCategorizationDesc",
+														"Detect, categorize, navigate, and edit song section headers.",
+													)}
+												</Text>
+											</Flex>
+											<Switch
+												checked={geniusCategorizationEnabled}
+												onCheckedChange={setGeniusCategorizationEnabled}
+											/>
+										</Flex>
+									</Box>
+								</Flex>
+							</Text>
+						</Card>
+					)}
+
+					{shouldShow("editor-show-review-empty") && (
+						<Card data-setting-id="editor-show-review-empty">
+							<Text as="label">
+								<Flex gap="3" align="center">
+									<Flag24Regular />
+									<Box flexGrow="1">
+										<Flex gap="2" align="center" justify="between">
+											<Flex direction="column" gap="1">
+												<Text>
+													{t(
+														"settings.editor.showReviewInEmptyState",
+														"Show 'Review TTML' button when no lyrics",
+													)}
+												</Text>
+												<Text size="1" color="gray">
+													{t(
+														"settings.editor.showReviewInEmptyStateDesc",
+														"Display the Review TTML shortcut button on the empty editor screen when no lyrics are loaded.",
+													)}
+												</Text>
+											</Flex>
+											<Switch
+												checked={showReviewInEmptyState}
+												onCheckedChange={setShowReviewInEmptyState}
+											/>
+										</Flex>
+									</Box>
+								</Flex>
+							</Text>
 						</Card>
 					)}
 				</Flex>
 			)}
 
 			{showEditorTimingSection && (
-				<Flex direction="column" gap="3">
-					{(shouldShow("editor-sync-judge") ||
-						shouldShow("general-key-trigger") ||
-						shouldShow("editor-key-trigger") ||
-						shouldShow("editor-sync-offset") ||
-						shouldShow("editor-commit-offset") ||
-						shouldShow("editor-smart-first-word") ||
-						shouldShow("editor-smart-last-word") ||
-						shouldShow("editor-split-occupied-word") ||
-						shouldShow("editor-auto-split-trailing-space") ||
-						shouldShow("editor-auto-segment") ||
-						shouldShow("editor-never-split-words")) && (
-						<Heading size="4">{t("settings.group.timing", "Syncing")}</Heading>
-					)}
+				<Flex direction="column" gap="2" data-section-id="editor-syncing">
+					<Heading size="4">
+						{t("settings.group.timing", "Syncing Mechanics")}
+					</Heading>
 
 					{shouldShow("editor-sync-judge") && (
-						<Card>
+						<Card data-setting-id="editor-sync-judge">
 							<Flex gap="3" align="center">
 								<Timer24Regular />
 								<Box flexGrow="1">
@@ -579,58 +796,8 @@ export const SettingsCommonTab = ({
 						</Card>
 					)}
 
-					{(shouldShow("general-key-trigger") ||
-						shouldShow("editor-key-trigger")) && (
-						<Card>
-							<Flex gap="3" align="center">
-								<Keyboard12324Regular />
-								<Box flexGrow="1">
-									<Flex align="center" justify="between" gap="4">
-										<Flex direction="column" gap="1">
-											<Text>
-												{t(
-													"settings.common.keyBindingTrigger",
-													"Keybinding Trigger Timing",
-												)}
-											</Text>
-											<Text size="1" color="gray">
-												{t(
-													"settings.common.keyBindingTriggerDesc",
-													"Whether keybindings are triggered on key down or key up",
-												)}
-											</Text>
-										</Flex>
-
-										<Select.Root
-											value={keyBindingTriggerMode}
-											onValueChange={(v) =>
-												setKeyBindingTriggerMode(v as KeyBindingTriggerMode)
-											}
-										>
-											<Select.Trigger />
-											<Select.Content>
-												<Select.Item value={KeyBindingTriggerMode.KeyDown}>
-													{t(
-														"settings.common.keyBindingTriggerOptions.keyDown",
-														"Trigger on Key Down",
-													)}
-												</Select.Item>
-												<Select.Item value={KeyBindingTriggerMode.KeyUp}>
-													{t(
-														"settings.common.keyBindingTriggerOptions.keyUp",
-														"Trigger on Key Up",
-													)}
-												</Select.Item>
-											</Select.Content>
-										</Select.Root>
-									</Flex>
-								</Box>
-							</Flex>
-						</Card>
-					)}
-
 					{shouldShow("editor-sync-offset") && (
-						<Card>
+						<Card data-setting-id="editor-sync-offset">
 							<Flex gap="3" align="center">
 								<Timer24Regular />
 								<Box flexGrow="1">
@@ -665,7 +832,7 @@ export const SettingsCommonTab = ({
 					)}
 
 					{shouldShow("editor-commit-offset") && (
-						<Card>
+						<Card data-setting-id="editor-commit-offset">
 							<Flex gap="3" align="center">
 								<Timer24Regular />
 								<Box flexGrow="1">
@@ -700,7 +867,7 @@ export const SettingsCommonTab = ({
 					)}
 
 					{shouldShow("editor-smart-first-word") && (
-						<Card>
+						<Card data-setting-id="editor-smart-first-word">
 							<Text as="label">
 								<Flex gap="3" align="center">
 									<PaddingLeft24Regular />
@@ -732,7 +899,7 @@ export const SettingsCommonTab = ({
 					)}
 
 					{shouldShow("editor-smart-word-anywhere") && (
-						<Card>
+						<Card data-setting-id="editor-smart-word-anywhere">
 							<Text as="label">
 								<Flex gap="3" align="center">
 									<Sparkle24Regular />
@@ -764,7 +931,7 @@ export const SettingsCommonTab = ({
 					)}
 
 					{shouldShow("editor-smart-last-word") && (
-						<Card>
+						<Card data-setting-id="editor-smart-last-word">
 							<Text as="label">
 								<Flex gap="3" align="center">
 									<PaddingRight24Regular />
@@ -796,7 +963,7 @@ export const SettingsCommonTab = ({
 					)}
 
 					{shouldShow("editor-split-occupied-word") && (
-						<Card>
+						<Card data-setting-id="editor-split-occupied-word">
 							<Text as="label">
 								<Flex gap="3" align="center">
 									<Cut24Regular />
@@ -827,40 +994,8 @@ export const SettingsCommonTab = ({
 						</Card>
 					)}
 
-					{shouldShow("editor-auto-split-trailing-space") && (
-						<Card>
-							<Text as="label">
-								<Flex gap="3" align="center">
-									<Cut24Regular />
-									<Box flexGrow="1">
-										<Flex gap="2" align="center" justify="between">
-											<Flex direction="column" gap="1">
-												<Text>
-													{t(
-														"settings.common.autoSplitTrailingSpace",
-														"Split Trailing Space on Input",
-													)}
-												</Text>
-												<Text size="1" color="gray">
-													{t(
-														"settings.common.autoSplitTrailingSpaceDesc",
-														"Automatically split a trailing space into a dedicated space capsule when editing or typing words.",
-													)}
-												</Text>
-											</Flex>
-											<Switch
-												checked={autoSplitTrailingSpaceOnInput}
-												onCheckedChange={setAutoSplitTrailingSpaceOnInput}
-											/>
-										</Flex>
-									</Box>
-								</Flex>
-							</Text>
-						</Card>
-					)}
-
 					{shouldShow("editor-auto-segment") && (
-						<Card>
+						<Card data-setting-id="editor-auto-segment">
 							<Flex direction="column" gap="3">
 								<Flex gap="3" align="center">
 									<Cut24Regular />
@@ -883,31 +1018,6 @@ export const SettingsCommonTab = ({
 											<Switch
 												checked={autoSegmentOnLineSync}
 												onCheckedChange={setAutoSegmentOnLineSync}
-											/>
-										</Flex>
-									</Box>
-								</Flex>
-
-								<Flex direction="column" gap="2" my="2">
-									<Box style={{ width: "100%" }}>
-										<Flex align="center" justify="between" gap="4">
-											<Flex direction="column" gap="1">
-												<Text size="2" weight="bold">
-													{t(
-														"settings.common.clickSyncedWordToSeek",
-														"Click synced word to jump",
-													)}
-												</Text>
-												<Text size="1" color="gray">
-													{t(
-														"settings.common.clickSyncedWordToSeekDesc",
-														"In Time mode, clicking an already-synced word outside the visible spectrogram (or when hidden) jumps playback and the spectrogram to that word.",
-													)}
-												</Text>
-											</Flex>
-											<Switch
-												checked={clickSyncedWordToSeek}
-												onCheckedChange={setClickSyncedWordToSeek}
 											/>
 										</Flex>
 									</Box>
@@ -960,7 +1070,7 @@ export const SettingsCommonTab = ({
 					)}
 
 					{shouldShow("editor-never-split-words") && (
-						<Card>
+						<Card data-setting-id="editor-never-split-words">
 							<Flex direction="column" gap="3">
 								<Flex gap="3" align="start">
 									<TextWrap24Regular style={{ marginTop: 2, flexShrink: 0 }} />
@@ -999,46 +1109,46 @@ export const SettingsCommonTab = ({
 			)}
 
 			{showEditorVisualSection && (
-				<Flex direction="column" gap="3">
-					{(shouldShow("editor-upcoming-highlight") ||
-						shouldShow("editor-unsynced-highlight")) && (
-						<>
-							<Heading size="4">
-								{t(
-									"settings.group.timingHighlight",
-									"Visual Timing Cue (Sync)",
-								)}
-							</Heading>
-							<Card>
-								<Text as="label">
-									<Flex gap="3" align="center">
-										<ContentView24Regular />
-										<Box flexGrow="1">
-											<Flex gap="2" align="center" justify="between">
-												<Flex direction="column" gap="1">
-													<Text>
-														{t(
-															"settings.common.highlightUnsyncedWordsInEditor",
-															"Highlight Unsynced Words in Red",
-														)}
-													</Text>
-													<Text size="1" color="gray">
-														{t(
-															"settings.common.highlightUnsyncedWordsInEditorDesc",
-															"Displays non-synced words with a red tint in the editor and time tabs, matching the preview display.",
-														)}
-													</Text>
-												</Flex>
-												<Switch
-													checked={highlightUnsyncedWordsInEditor}
-													onCheckedChange={setHighlightUnsyncedWordsInEditor}
-												/>
+				<Flex direction="column" gap="2" data-section-id="editor-cues">
+					<Heading size="4">
+						{t("settings.group.visualCues", "Visual Cues & Navigation")}
+					</Heading>
+
+					{shouldShow("editor-unsynced-highlight") && (
+						<Card data-setting-id="editor-unsynced-highlight">
+							<Text as="label">
+								<Flex gap="3" align="center">
+									<ContentView24Regular />
+									<Box flexGrow="1">
+										<Flex gap="2" align="center" justify="between">
+											<Flex direction="column" gap="1">
+												<Text>
+													{t(
+														"settings.common.highlightUnsyncedWordsInEditor",
+														"Highlight Unsynced Words in Red",
+													)}
+												</Text>
+												<Text size="1" color="gray">
+													{t(
+														"settings.common.highlightUnsyncedWordsInEditorDesc",
+														"Displays non-synced words with a red tint in the editor and time tabs, matching the preview display.",
+													)}
+												</Text>
 											</Flex>
-										</Box>
-									</Flex>
-								</Text>
-							</Card>
-							<Card>
+											<Switch
+												checked={highlightUnsyncedWordsInEditor}
+												onCheckedChange={setHighlightUnsyncedWordsInEditor}
+											/>
+										</Flex>
+									</Box>
+								</Flex>
+							</Text>
+						</Card>
+					)}
+
+					{shouldShow("editor-upcoming-highlight") && (
+						<Card data-setting-id="editor-upcoming-highlight">
+							<Flex direction="column" gap="3">
 								<Text as="label">
 									<Flex gap="3" align="center">
 										<Timer24Regular />
@@ -1066,13 +1176,20 @@ export const SettingsCommonTab = ({
 										</Box>
 									</Flex>
 								</Text>
-							</Card>
-							<Card>
-								<Flex gap="3" align="center">
-									<Timer24Regular />
-									<Box flexGrow="1">
-										<Flex direction="column" gap="2" align="start">
-											<Text>
+								{enableUpcomingWordHighlight && (
+									<Flex
+										gap="4"
+										wrap="wrap"
+										pl="6"
+										pt="2"
+										style={{ borderTop: "1px solid var(--gray-a4)" }}
+									>
+										<Flex
+											direction="column"
+											gap="1"
+											style={{ flex: 1, minWidth: 160 }}
+										>
+											<Text size="1" color="gray" weight="medium">
 												{t(
 													"settings.common.upcomingWordHighlightThreshold",
 													"Pre-Highlight Time Threshold (ms)",
@@ -1080,7 +1197,6 @@ export const SettingsCommonTab = ({
 											</Text>
 											<TextField.Root
 												type="number"
-												disabled={!enableUpcomingWordHighlight}
 												value={upcomingWordHighlightThreshold}
 												onChange={(e) =>
 													setUpcomingWordHighlightThreshold(
@@ -1092,161 +1208,104 @@ export const SettingsCommonTab = ({
 												}
 											/>
 										</Flex>
-									</Box>
-								</Flex>
-							</Card>
-							<Card>
-								<Flex gap="3" align="center">
-									<ContentView24Regular />
-									<Box flexGrow="1">
-										<Flex direction="column" gap="2" align="start">
-											<Text>
+										<Flex
+											direction="column"
+											gap="1"
+											style={{ flex: 1, minWidth: 160 }}
+										>
+											<Text size="1" color="gray" weight="medium">
 												{t(
 													"settings.common.upcomingWordHighlightColor",
 													"Highlight Color (CSS Value)",
 												)}
 											</Text>
 											<TextField.Root
-												disabled={!enableUpcomingWordHighlight}
 												value={upcomingWordHighlightColor}
 												onChange={(e) =>
 													setUpcomingWordHighlightColor(e.target.value)
 												}
 											/>
 										</Flex>
-									</Box>
-								</Flex>
-							</Card>
-						</>
-					)}
-
-					{shouldShow("editor-genius-header") && (
-						<>
-							<Heading size="4">
-								{t("settings.group.songSections", "Song Sections")}
-							</Heading>
-							<Card>
-								<Text as="label">
-									<Flex gap="3" align="center">
-										<ContentView24Regular />
-										<Box flexGrow="1">
-											<Flex gap="2" align="center" justify="between">
-												<Flex direction="column" gap="1">
-													<Text>
-														{t(
-															"settings.common.geniusCategorization",
-															"Genius Header Categorization",
-														)}
-													</Text>
-													<Text size="1" color="gray">
-														{t(
-															"settings.common.geniusCategorizationDesc",
-															"Detect, categorize, navigate, and edit song section headers.",
-														)}
-													</Text>
-												</Flex>
-												<Switch
-													checked={geniusCategorizationEnabled}
-													onCheckedChange={setGeniusCategorizationEnabled}
-												/>
-											</Flex>
-										</Box>
 									</Flex>
-								</Text>
-							</Card>
-						</>
+								)}
+							</Flex>
+						</Card>
 					)}
 
 					{shouldShow("editor-auto-scroll") && (
-						<>
-							<Heading size="4">
-								{t("settings.group.playbackScroll", "Playback & Navigation")}
-							</Heading>
-							<Card>
-								<Text as="label">
-									<Flex gap="3" align="center">
-										<ContentView24Regular />
-										<Box flexGrow="1">
-											<Flex gap="2" align="center" justify="between">
-												<Flex direction="column" gap="1">
-													<Text>
-														{t(
-															"settings.common.keepPlayingWordInView",
-															"Always Keep Playing Word in View",
-														)}
-													</Text>
-													<Text size="1" color="gray">
-														{t(
-															"settings.common.keepPlayingWordInViewDesc",
-															"Automatically scrolls the lyric editor during playback to keep the active line and playing word visible.",
-														)}
-													</Text>
-												</Flex>
-												<Switch
-													checked={keepPlayingWordInView}
-													onCheckedChange={setKeepPlayingWordInView}
-												/>
+						<Card data-setting-id="editor-auto-scroll">
+							<Text as="label">
+								<Flex gap="3" align="center">
+									<ContentView24Regular />
+									<Box flexGrow="1">
+										<Flex gap="2" align="center" justify="between">
+											<Flex direction="column" gap="1">
+												<Text>
+													{t(
+														"settings.common.keepPlayingWordInView",
+														"Always Keep Playing Word in View",
+													)}
+												</Text>
+												<Text size="1" color="gray">
+													{t(
+														"settings.common.keepPlayingWordInViewDesc",
+														"Automatically scrolls the lyric editor during playback to keep the active line and playing word visible.",
+													)}
+												</Text>
 											</Flex>
-										</Box>
-									</Flex>
-								</Text>
-							</Card>
-						</>
+											<Switch
+												checked={keepPlayingWordInView}
+												onCheckedChange={setKeepPlayingWordInView}
+											/>
+										</Flex>
+									</Box>
+								</Flex>
+							</Text>
+						</Card>
 					)}
 
-					{shouldShow("editor-show-review-empty") && (
-						<>
-							<Heading size="4">
-								{t("settings.group.editorTools", "Tools & Review")}
-							</Heading>
-							<Card>
-								<Text as="label">
-									<Flex gap="3" align="center">
-										<Flag24Regular />
-										<Box flexGrow="1">
-											<Flex gap="2" align="center" justify="between">
-												<Flex direction="column" gap="1">
-													<Text>
-														{t(
-															"settings.editor.showReviewInEmptyState",
-															"Show 'Review TTML' button when no lyrics",
-														)}
-													</Text>
-													<Text size="1" color="gray">
-														{t(
-															"settings.editor.showReviewInEmptyStateDesc",
-															"Display the Review TTML shortcut button on the empty editor screen when no lyrics are loaded.",
-														)}
-													</Text>
-												</Flex>
-												<Switch
-													checked={showReviewInEmptyState}
-													onCheckedChange={setShowReviewInEmptyState}
-												/>
+					{shouldShow("editor-click-word-seek") && (
+						<Card data-setting-id="editor-click-word-seek">
+							<Text as="label">
+								<Flex gap="3" align="center">
+									<TopSpeed24Regular />
+									<Box flexGrow="1">
+										<Flex gap="2" align="center" justify="between">
+											<Flex direction="column" gap="1">
+												<Text>
+													{t(
+														"settings.common.clickSyncedWordToSeek",
+														"Click synced word to jump",
+													)}
+												</Text>
+												<Text size="1" color="gray">
+													{t(
+														"settings.common.clickSyncedWordToSeekDesc",
+														"In Time mode, clicking an already-synced word outside the visible spectrogram (or when hidden) jumps playback and the spectrogram to that word.",
+													)}
+												</Text>
 											</Flex>
-										</Box>
-									</Flex>
-								</Text>
-							</Card>
-						</>
+											<Switch
+												checked={clickSyncedWordToSeek}
+												onCheckedChange={setClickSyncedWordToSeek}
+											/>
+										</Flex>
+									</Box>
+								</Flex>
+							</Text>
+						</Card>
 					)}
 				</Flex>
 			)}
 
 			{showFilesImportSection && (
-				<Flex direction="column" gap="2">
-					{(shouldShow("files-apostrophe") ||
-						shouldShow("files-cyrillic-es") ||
-						shouldShow("editor-consecutive-bg") ||
-						shouldShow("files-consecutive-bg") ||
-						shouldShow("files-spotmatch-save")) && (
-						<Heading size="4">
-							{t("settings.group.import", "Import & export")}
-						</Heading>
-					)}
+				<Flex direction="column" gap="2" data-section-id="files-import">
+					<Heading size="4">
+						{t("settings.group.import", "Import & Export")}
+					</Heading>
 
 					{shouldShow("files-apostrophe") && (
-						<Card>
+						<Card data-setting-id="files-apostrophe">
 							<Text as="label">
 								<Flex gap="3" align="center">
 									<ContentView24Regular />
@@ -1278,7 +1337,7 @@ export const SettingsCommonTab = ({
 					)}
 
 					{shouldShow("files-cyrillic-es") && (
-						<Card>
+						<Card data-setting-id="files-cyrillic-es">
 							<Text as="label">
 								<Flex gap="3" align="center">
 									<ContentView24Regular />
@@ -1309,41 +1368,8 @@ export const SettingsCommonTab = ({
 						</Card>
 					)}
 
-					{(shouldShow("editor-consecutive-bg") ||
-						shouldShow("files-consecutive-bg")) && (
-						<Card>
-							<Text as="label">
-								<Flex gap="3" align="center">
-									<Stack24Regular />
-									<Box flexGrow="1">
-										<Flex direction="column" gap="1">
-											<Flex align="center" justify="between" gap="4">
-												<Text>
-													{t(
-														"settings.common.allowConsecutiveBackgroundLines",
-														"Allow consecutive and standalone background vocals",
-													)}
-												</Text>
-												<Switch
-													checked={allowConsecutiveBackgroundLines}
-													onCheckedChange={setAllowConsecutiveBackgroundLines}
-												/>
-											</Flex>
-											<Text size="1" color="gray">
-												{t(
-													"settings.common.allowConsecutiveBackgroundLinesDesc",
-													"Export consecutive background vocals together and preserve standalone background vocals for Spicy Lyrics compatibility. Other players may not support this structure.",
-												)}
-											</Text>
-										</Flex>
-									</Box>
-								</Flex>
-							</Text>
-						</Card>
-					)}
-
 					{shouldShow("files-spotmatch-save") && (
-						<Card>
+						<Card data-setting-id="files-spotmatch-save">
 							<Text as="label">
 								<Flex gap="3" align="center">
 									<Sparkle24Regular />
@@ -1377,16 +1403,13 @@ export const SettingsCommonTab = ({
 			)}
 
 			{showAudioSection && (
-				<Flex direction="column" gap="2">
-					{(shouldShow("audio-volume") ||
-						shouldShow("audio-playback-rate")) && (
-						<Heading size="4">
-							{t("settings.group.playback", "Playback")}
-						</Heading>
-					)}
+				<Flex direction="column" gap="2" data-section-id="audio-playback">
+					<Heading size="4">
+						{t("settings.group.playback", "Playback & Calibration")}
+					</Heading>
 
 					{shouldShow("audio-volume") && (
-						<Card>
+						<Card data-setting-id="audio-volume">
 							<Flex gap="3" align="center">
 								<Speaker224Regular />
 								<Box flexGrow="1">
@@ -1415,7 +1438,7 @@ export const SettingsCommonTab = ({
 					)}
 
 					{shouldShow("audio-playback-rate") && (
-						<Card>
+						<Card data-setting-id="audio-playback-rate">
 							<Flex gap="3" align="center">
 								<TopSpeed24Regular />
 								<Box flexGrow="1">
@@ -1444,18 +1467,45 @@ export const SettingsCommonTab = ({
 							</Flex>
 						</Card>
 					)}
+					{shouldShow("audio-latency") && (
+						<Card data-setting-id="audio-latency">
+							<Flex gap="3" align="center" justify="between">
+								<Flex gap="3" align="center">
+									<Timer24Regular />
+									<Flex direction="column" gap="1">
+										<Text>
+											{t("latencyTestDialog.title", "Audio Latency Test")}
+										</Text>
+										<Text size="1" color="gray">
+											{t(
+												"settingsDialog.latencyTestDesc",
+												"Calibrate keyboard input delay and timing offset with real-time audio beeps.",
+											)}
+										</Text>
+									</Flex>
+								</Flex>
+								<Button
+									size="1"
+									variant="soft"
+									onClick={() => setLatencyDialogOpen(true)}
+								>
+									{t("settings.latency.openTest", "Start Calibration")}
+								</Button>
+							</Flex>
+						</Card>
+					)}
 				</Flex>
 			)}
 
 			{showFilesStorageSection && (
-				<Flex direction="column" gap="2">
+				<Flex direction="column" gap="3">
 					{shouldShow("files-autosave") && (
-						<>
+						<Flex direction="column" gap="2" data-section-id="files-autosave">
 							<Heading size="4">
 								{t("settings.group.autosave", "Auto Save")}
 							</Heading>
 
-							<Card>
+							<Card data-setting-id="files-autosave">
 								<Text as="label">
 									<Flex gap="3" align="center">
 										<Save24Regular />
@@ -1557,342 +1607,246 @@ export const SettingsCommonTab = ({
 									</Box>
 								</Flex>
 							</Card>
-						</>
-					)}
-
-					{(shouldShow("files-checklist") ||
-						shouldShow("files-checklist-play-stats") ||
-						shouldShow("files-checklist-word-count")) && (
-						<>
-							<Heading size="4" mt="4">
-								{t("settings.group.checklist", "TTML Checklist")}
-							</Heading>
-
-							{shouldShow("files-checklist") && (
-								<Card>
-								<Text as="label">
-									<Flex gap="3" align="center">
-										<Database24Regular />
-										<Box flexGrow="1">
-											<Flex gap="2" align="center" justify="between">
-												<Flex direction="column" gap="1">
-													<Text>
-														{t(
-															"settings.common.checklist.showUploadedToDb",
-															"Show 'Mark as uploaded to database' button",
-														)}
-													</Text>
-													<Text size="1" color="gray">
-														{t(
-															"settings.common.checklist.showUploadedToDbDesc",
-															"Displays a button on each checklist item to track whether the song has been uploaded to the database.",
-														)}
-													</Text>
-												</Flex>
-												<Switch
-													checked={checklistShowUploadedToDb}
-													onCheckedChange={setChecklistShowUploadedToDb}
-												/>
-											</Flex>
-										</Box>
-									</Flex>
-								</Text>
-							</Card>
-							)}
-
-							{(shouldShow("files-checklist") ||
-								shouldShow("files-checklist-play-stats")) && (
-								<Card>
-								<Text as="label">
-									<Flex gap="3" align="center">
-										<TopSpeed24Regular />
-										<Box flexGrow="1">
-											<Flex gap="2" align="center" justify="between">
-												<Flex direction="column" gap="1">
-													<Text>
-														{t(
-															"settings.common.checklist.showPlayStats",
-															"Show Spotify play stats",
-														)}
-													</Text>
-													<Text size="1" color="gray">
-														{t(
-															"settings.common.checklist.showPlayStatsDesc",
-															"Displays each track's Spotify lifetime play count on its checklist card.",
-														)}
-													</Text>
-												</Flex>
-												<Switch
-													checked={checklistShowPlayStats}
-													onCheckedChange={setChecklistShowPlayStats}
-												/>
-											</Flex>
-										</Box>
-									</Flex>
-								</Text>
-							</Card>
-							)}
-
-							{(shouldShow("files-checklist") ||
-								shouldShow("files-checklist-word-count")) && (
-								<Card>
-								<Text as="label">
-									<Flex gap="3" align="center">
-										<Keyboard12324Regular />
-										<Box flexGrow="1">
-											<Flex gap="2" align="center" justify="between">
-												<Flex direction="column" gap="1">
-													<Text>
-														{t(
-															"settings.common.checklist.showWordLineCount",
-															"Show word & line count",
-														)}
-													</Text>
-													<Text size="1" color="gray">
-														{t(
-															"settings.common.checklist.showWordLineCountDesc",
-															"Displays the lyric line and word count on checklist items linked to cloud saves, Genius, or the active project.",
-														)}
-													</Text>
-												</Flex>
-												<Switch
-													checked={checklistShowWordLineCount}
-													onCheckedChange={setChecklistShowWordLineCount}
-												/>
-											</Flex>
-										</Box>
-									</Flex>
-								</Text>
-							</Card>
-							)}
-						</>
+						</Flex>
 					)}
 
 					{(shouldShow("files-cloud-audio") ||
 						shouldShow("files-download-audio")) && (
-						<Heading size="4" mt="4">
-							{t("settings.group.cloud", "Cloud saves")}
-						</Heading>
-					)}
+						<Flex direction="column" gap="2" data-section-id="files-media">
+							<Heading size="4">
+								{t("settings.group.cloud", "Cloud & Media Downloads")}
+							</Heading>
 
-					{shouldShow("files-cloud-audio") && (
-						<Card>
-							<Text as="label">
-								<Flex gap="3" align="center">
-									<Cloud24Regular />
-									<Box flexGrow="1">
-										<Flex direction="column" gap="1">
-											<Flex align="center" justify="between" gap="4">
-												<Flex align="center" gap="2">
-													<Text>
-														{t(
-															"settings.common.autoLoadCloudAudio",
-															"Load audio when opening cloud saves",
-														)}
-													</Text>
-													<Badge color="orange" size="1" variant="soft">
-														Beta
-													</Badge>
-												</Flex>
-												<Switch
-													checked={autoLoadCloudAudio}
-													onCheckedChange={setAutoLoadCloudAudio}
-												/>
-											</Flex>
-											<Text size="1" color="gray">
-												{t(
-													"settings.common.autoLoadCloudAudioDesc",
-													"Automatically load attached audio or match local audio files when loading from cloud saves.",
-												)}
-											</Text>
-										</Flex>
-									</Box>
-								</Flex>
-							</Text>
-						</Card>
-					)}
-
-					{shouldShow("files-download-audio") && (
-						<Card>
-							<Text as="label">
-								<Flex gap="3" align="center">
-									<ArrowDownload24Regular />
-									<Box flexGrow="1">
-										<Flex direction="column" gap="1">
-											<Flex align="center" justify="between" gap="4">
-												<Flex align="center" gap="2">
-													<Text>
-														{t(
-															"settings.common.downloadAudioOnLyricImport",
-															"Download audio when importing lyrics",
-														)}
-													</Text>
-													<Badge color="orange" size="1" variant="soft">
-														Beta
-													</Badge>
-												</Flex>
-												<Switch
-													checked={downloadAudioOnLyricImport}
-													onCheckedChange={setDownloadAudioOnLyricImport}
-												/>
-											</Flex>
-											<Text size="1" color="gray">
-												{t(
-													"settings.common.downloadAudioOnLyricImportDesc",
-													"Automatically search and download matching audio into the app when importing lyrics.",
-												)}
-											</Text>
-											{downloadAudioOnLyricImport && (
-												<Flex align="center" gap="2" mt="1">
+							{shouldShow("files-cloud-audio") && (
+								<Card data-setting-id="files-cloud-audio">
+									<Text as="label">
+										<Flex gap="3" align="center">
+											<Cloud24Regular />
+											<Box flexGrow="1">
+												<Flex direction="column" gap="1">
+													<Flex align="center" justify="between" gap="4">
+														<Flex align="center" gap="2">
+															<Text>
+																{t(
+																	"settings.common.autoLoadCloudAudio",
+																	"Load audio when opening cloud saves",
+																)}
+															</Text>
+															<Badge color="orange" size="1" variant="soft">
+																Beta
+															</Badge>
+														</Flex>
+														<Switch
+															checked={autoLoadCloudAudio}
+															onCheckedChange={setAutoLoadCloudAudio}
+														/>
+													</Flex>
 													<Text size="1" color="gray">
 														{t(
-															"joox.downloaderSource",
-															"Audio Downloader:",
+															"settings.common.autoLoadCloudAudioDesc",
+															"Automatically load attached audio or match local audio files when loading from cloud saves.",
 														)}
 													</Text>
-													<Select.Root
-														size="1"
-														value={displayAudioSource}
-														onValueChange={(val: LyricImportAudioSource) => {
-															if (isDesktop || val !== "ytdlp") {
-																setLyricImportAudioSource(val);
-															}
-														}}
-													>
-														<Select.Trigger
-															style={{
-																height: 22,
-																fontSize: 11,
-																padding: "0 8px",
-																borderRadius: "var(--radius-1)",
-																minWidth: 155,
-															}}
-														/>
-														<Select.Content position="popper">
-															<Select.Item value="dm">
-																{t(
-																	"joox.dmDownloader",
-																	"Deezer (DM Revival)",
-																)}
-															</Select.Item>
-															<Select.Item value="all">
-																{t(
-																	"joox.allSourcesDownloader",
-																	"All Sources (Auto)",
-																)}
-															</Select.Item>
-															<Select.Item value="kuwo">
-																{t(
-																	"joox.kuwoDownloader",
-																	"Kuwo Music",
-																)}
-															</Select.Item>
-															<Select.Item value="joox">
-																{t("joox.jooxDownloader", "JOOX")}
-															</Select.Item>
-															<Select.Item value="qq">
-																{t("joox.qqDownloader", "QQ Music")}
-															</Select.Item>
-															<Select.Item value="ytdlp" disabled={!isDesktop}>
-																{t(
-																	"joox.ytdlpDownloader",
-																	"yt-dlp",
-																)}
-																{!isDesktop
-																	? ` (${t("downloader.desktopOnlyShort", "Desktop only")})`
-																	: ""}
-															</Select.Item>
-														</Select.Content>
-													</Select.Root>
 												</Flex>
-											)}
-											{isDesktop && (
-												<Flex
-													align="center"
-													justify="between"
-													gap="3"
-													mt="2"
-													pt="2"
-													style={{ borderTop: "1px solid var(--gray-a4)" }}
-												>
-													<Flex direction="column" gap="0" style={{ minWidth: 0 }}>
-														<Text size="1" weight="medium">
-															{t(
-																"settings.common.audioDownloadFolder",
-																"Save downloaded audio to folder",
-															)}
-														</Text>
-														<Text
-															size="1"
-															color="gray"
-															style={{
-																overflow: "hidden",
-																textOverflow: "ellipsis",
-																whiteSpace: "nowrap",
-															}}
-															title={audioDownloadFolder || undefined}
-														>
-															{audioDownloadFolder ||
-																t(
-																	"settings.common.audioDownloadFolderUnset",
-																	"Not set (in-app cache only)",
+											</Box>
+										</Flex>
+									</Text>
+								</Card>
+							)}
+
+							{shouldShow("files-download-audio") && (
+								<Card data-setting-id="files-download-audio">
+									<Text as="label">
+										<Flex gap="3" align="center">
+											<ArrowDownload24Regular />
+											<Box flexGrow="1">
+												<Flex direction="column" gap="1">
+													<Flex align="center" justify="between" gap="4">
+														<Flex align="center" gap="2">
+															<Text>
+																{t(
+																	"settings.common.downloadAudioOnLyricImport",
+																	"Download audio when importing lyrics",
 																)}
-														</Text>
+															</Text>
+															<Badge color="orange" size="1" variant="soft">
+																Beta
+															</Badge>
+														</Flex>
+														<Switch
+															checked={downloadAudioOnLyricImport}
+															onCheckedChange={setDownloadAudioOnLyricImport}
+														/>
 													</Flex>
-													<Flex align="center" gap="1" style={{ flexShrink: 0 }}>
-														<Button
-															type="button"
-															size="1"
-															variant="soft"
-															style={{ cursor: "pointer" }}
-															onClick={async (e) => {
-																e.preventDefault();
-																try {
-																	const { open } = await import(
-																		"@tauri-apps/plugin-dialog"
-																	);
-																	const selected = await open({
-																		directory: true,
-																		multiple: false,
-																		defaultPath:
-																			audioDownloadFolder || undefined,
-																	});
-																	if (typeof selected === "string" && selected) {
-																		setAudioDownloadFolder(selected);
-																	}
-																} catch (err) {
-																	console.warn(
-																		"Failed to pick audio download folder:",
-																		err,
-																	);
-																}
-															}}
-														>
-															{t("common.chooseFolder", "Choose Folder...")}
-														</Button>
-														{audioDownloadFolder && (
-															<Button
-																type="button"
+													<Text size="1" color="gray">
+														{t(
+															"settings.common.downloadAudioOnLyricImportDesc",
+															"Automatically search and download matching audio into the app when importing lyrics.",
+														)}
+													</Text>
+													{downloadAudioOnLyricImport && (
+														<Flex align="center" gap="2" mt="1">
+															<Text size="1" color="gray">
+																{t(
+																	"joox.downloaderSource",
+																	"Audio Downloader:",
+																)}
+															</Text>
+															<Select.Root
 																size="1"
-																variant="ghost"
-																color="gray"
-																style={{ cursor: "pointer" }}
-																onClick={(e) => {
-																	e.preventDefault();
-																	setAudioDownloadFolder("");
+																value={displayAudioSource}
+																onValueChange={(
+																	val: LyricImportAudioSource,
+																) => {
+																	if (isDesktop || val !== "ytdlp") {
+																		setLyricImportAudioSource(val);
+																	}
 																}}
 															>
-																{t("common.clear", "Clear")}
-															</Button>
-														)}
-													</Flex>
+																<Select.Trigger
+																	style={{
+																		height: 22,
+																		fontSize: 11,
+																		padding: "0 8px",
+																		borderRadius: "var(--radius-1)",
+																		minWidth: 155,
+																	}}
+																/>
+																<Select.Content position="popper">
+																	<Select.Item value="dm">
+																		{t(
+																			"joox.dmDownloader",
+																			"Deezer (DM Revival)",
+																		)}
+																	</Select.Item>
+																	<Select.Item value="all">
+																		{t(
+																			"joox.allSourcesDownloader",
+																			"All Sources (Auto)",
+																		)}
+																	</Select.Item>
+																	<Select.Item value="kuwo">
+																		{t("joox.kuwoDownloader", "Kuwo Music")}
+																	</Select.Item>
+																	<Select.Item value="joox">
+																		{t("joox.jooxDownloader", "JOOX")}
+																	</Select.Item>
+																	<Select.Item value="qq">
+																		{t("joox.qqDownloader", "QQ Music")}
+																	</Select.Item>
+																	<Select.Item
+																		value="ytdlp"
+																		disabled={!isDesktop}
+																	>
+																		{t("joox.ytdlpDownloader", "yt-dlp")}
+																		{!isDesktop
+																			? ` (${t("downloader.desktopOnlyShort", "Desktop only")})`
+																			: ""}
+																	</Select.Item>
+																</Select.Content>
+															</Select.Root>
+														</Flex>
+													)}
+													{isDesktop && (
+														<Flex
+															align="center"
+															justify="between"
+															gap="3"
+															mt="2"
+															pt="2"
+															style={{ borderTop: "1px solid var(--gray-a4)" }}
+														>
+															<Flex
+																direction="column"
+																gap="0"
+																style={{ minWidth: 0 }}
+															>
+																<Text size="1" weight="medium">
+																	{t(
+																		"settings.common.audioDownloadFolder",
+																		"Save downloaded audio to folder",
+																	)}
+																</Text>
+																<Text
+																	size="1"
+																	color="gray"
+																	style={{
+																		overflow: "hidden",
+																		textOverflow: "ellipsis",
+																		whiteSpace: "nowrap",
+																	}}
+																	title={audioDownloadFolder || undefined}
+																>
+																	{audioDownloadFolder ||
+																		t(
+																			"settings.common.audioDownloadFolderUnset",
+																			"Not set (in-app cache only)",
+																		)}
+																</Text>
+															</Flex>
+															<Flex
+																align="center"
+																gap="1"
+																style={{ flexShrink: 0 }}
+															>
+																<Button
+																	type="button"
+																	size="1"
+																	variant="soft"
+																	style={{ cursor: "pointer" }}
+																	onClick={async (e) => {
+																		e.preventDefault();
+																		try {
+																			const { open } = await import(
+																				"@tauri-apps/plugin-dialog"
+																			);
+																			const selected = await open({
+																				directory: true,
+																				multiple: false,
+																				defaultPath:
+																					audioDownloadFolder || undefined,
+																			});
+																			if (
+																				typeof selected === "string" &&
+																				selected
+																			) {
+																				setAudioDownloadFolder(selected);
+																			}
+																		} catch (err) {
+																			console.warn(
+																				"Failed to pick audio download folder:",
+																				err,
+																			);
+																		}
+																	}}
+																>
+																	{t("common.chooseFolder", "Choose Folder...")}
+																</Button>
+																{audioDownloadFolder && (
+																	<Button
+																		type="button"
+																		size="1"
+																		variant="ghost"
+																		color="gray"
+																		style={{ cursor: "pointer" }}
+																		onClick={(e) => {
+																			e.preventDefault();
+																			setAudioDownloadFolder("");
+																		}}
+																	>
+																		{t("common.clear", "Clear")}
+																	</Button>
+																)}
+															</Flex>
+														</Flex>
+													)}
 												</Flex>
-											)}
+											</Box>
 										</Flex>
-									</Box>
-								</Flex>
-							</Text>
-						</Card>
+									</Text>
+								</Card>
+							)}
+						</Flex>
 					)}
 				</Flex>
 			)}

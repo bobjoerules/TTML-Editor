@@ -893,12 +893,19 @@
 	max-width: 440px;
 }
 
+.emptyStateActionsGroup {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	margin-top: 18px;
+}
+
 .emptyStateActions {
 	display: flex;
 	gap: 10px;
 	flex-wrap: wrap;
 	justify-content: center;
-	margin-top: 18px;
 }
 
 .emptyStateButton {

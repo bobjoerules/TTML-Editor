@@ -1,7 +1,7 @@
-import { Box, Card, Flex, Text, Checkbox } from "@radix-ui/themes";
+import { Box, Card, Checkbox, Flex, Text } from "@radix-ui/themes";
+import { useAtom } from "jotai";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { useAtom } from "jotai";
 import { PluginManagerDialog } from "$/modules/plugins/components/PluginManagerDialog";
 import { showFpsCounterAtom } from "$/modules/settings/states/preview";
 
@@ -11,7 +11,7 @@ export const SettingsDevTab = memo(() => {
 
 	return (
 		<Flex direction="column" gap="4">
-			<Box>
+			<Box data-section-id="dev-performance" data-setting-id="dev-fps">
 				<Text size="3" weight="bold" mb="2" as="div">
 					{t("settings.dev.previewPerformance", "Preview Performance")}
 				</Text>
@@ -30,7 +30,7 @@ export const SettingsDevTab = memo(() => {
 				</Card>
 			</Box>
 
-			<Box>
+			<Box data-section-id="dev-plugins" data-setting-id="dev-wasm-plugins">
 				<Text size="3" weight="bold" mb="2" as="div">
 					{t(
 						"settings.dev.wasmPlugins.title",

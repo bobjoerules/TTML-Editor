@@ -1,9 +1,6 @@
 import {
 	Add16Regular,
-	ArrowLeft12Regular,
-	ArrowRight12Regular,
 	ArrowUpRight16Regular,
-	ChevronDown12Regular,
 	ChevronRight16Regular,
 	Delete16Regular,
 	Dismiss12Regular,
@@ -11,8 +8,6 @@ import {
 	Info16Regular,
 	NumberSymbol16Regular,
 	Open16Regular,
-	ReOrder16Regular,
-	Sparkle16Regular,
 } from "@fluentui/react-icons";
 import {
 	Box,
@@ -25,32 +20,19 @@ import {
 	Text,
 	TextField,
 } from "@radix-ui/themes";
-import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useImmerAtom } from "jotai-immer";
-import {
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { resolveGeniusDirectTargetUrl } from "$/components/TitleBar/genius-shortcut";
 import { loadedAudioFileNameAtom } from "$/modules/audio/states/index.ts";
 import { getBetterGeniusCoverArt } from "$/modules/genius/utils/image";
-import {
-	fetchGeniusSongwritersWithOptionsByQuery,
-	fetchGeniusSongwritersWithOptionsBySongId,
-	songwriterNameOptionsAtom,
-} from "$/modules/genius/utils/fetchSongwriters";
 import { geniusApiKeyAtom } from "$/modules/settings/states/index.ts";
-import {
-	geniusSearchDialogAtom,
-	metadataEditorDialogAtom,
-} from "$/states/dialogs.ts";
+import { metadataEditorDialogAtom } from "$/states/dialogs.ts";
 import { lyricLinesAtom, saveFileNameAtom } from "$/states/main.ts";
 import { openExternal } from "$/utils/openExternal";
+import { SongwritersEditor } from "../components/SongwritersEditor";
+import { parseDelimitedValues, reorderArray } from "../utils/metadata-helpers";
 import styles from "./MetadataEditor.module.css";
 import {
 	AppleMusicIcon,
@@ -59,6 +41,8 @@ import {
 	QQMusicIcon,
 	SpotifyIcon,
 } from "./PlatformIcons";
+
+export { parseDelimitedValues, reorderArray };
 
 interface SelectOption {
 	label: string;
@@ -73,56 +57,17 @@ interface SelectOption {
 	};
 }
 
-const SONGWRITERS_GUIDE_URL =
-	"https://guides.spicylyrics.org/s/ttml/doc/5-add-the-songwriters-cP7OWZhyKd";
-
-export function parseDelimitedValues(text: string): string[] {
-	return text
-		.split(/[\n,;/，；、|\\]/)
-		.map((s) => s.trim())
-		.filter((s) => s !== "");
-}
-
-export function reorderArray<T>(
-	array: T[],
-	fromIndex: number,
-	toIndex: number,
-): T[] {
-	if (
-		fromIndex === toIndex ||
-		fromIndex < 0 ||
-		toIndex < 0 ||
-		fromIndex >= array.length ||
-		toIndex >= array.length
-	) {
-		return array;
-	}
-	const copy = [...array];
-	const [moved] = copy.splice(fromIndex, 1);
-	copy.splice(toIndex, 0, moved);
-	return copy;
-}
-
 export const MetadataEditor = () => {
 	const [metadataEditorDialog, setMetadataEditorDialog] = useAtom(
 		metadataEditorDialogAtom,
 	);
 	const [lyricLines, setLyricLines] = useImmerAtom(lyricLinesAtom);
-	const setGeniusSearchDialogOpen = useSetAtom(geniusSearchDialogAtom);
 	const { t } = useTranslation();
 
-	const [songwriterInput, setSongwriterInput] = useState("");
 	const [artistInput, setArtistInput] = useState("");
 	const [customKey, setCustomKey] = useState("");
-	const [dragOverSongwriters, setDragOverSongwriters] = useState(false);
 	const [dragOverArtists, setDragOverArtists] = useState(false);
-	const [editingSongwriterIndex, setEditingSongwriterIndex] = useState<number | null>(null);
-	const [editingSongwriterValue, setEditingSongwriterValue] = useState("");
-	const [draggedSongwriterIndex, setDraggedSongwriterIndex] = useState<number | null>(null);
-	const [dragOverSongwriterIndex, setDragOverSongwriterIndex] = useState<number | null>(null);
 
-	const songwriterInputRef = useRef<HTMLInputElement | null>(null);
-	const editingSongwriterInputRef = useRef<HTMLInputElement | null>(null);
 	const artistInputRef = useRef<HTMLInputElement | null>(null);
 
 	const loadedAudioFileName = useAtomValue(loadedAudioFileNameAtom);
@@ -294,7 +239,10 @@ export const MetadataEditor = () => {
 				},
 			},
 			{
-				label: t("metadataDialog.builtinOptions.geniusSongId", "Genius Song ID"),
+				label: t(
+					"metadataDialog.builtinOptions.geniusSongId",
+					"Genius Song ID",
+				),
 				value: "geniusSongId",
 				icon: (
 					<span
@@ -429,113 +377,10 @@ export const MetadataEditor = () => {
 		[setLyricLines],
 	);
 
-	const updateArrayValue = useCallback(
-		(key: string, index: number, newValue: string) => {
-			setLyricLines((prev) => {
-				const existing = prev.metadata.find((m) => m.key === key);
-				if (existing && existing.value[index] !== undefined) {
-					existing.value[index] = newValue;
-				}
-			});
-		},
-		[setLyricLines],
-	);
-
-	const reorderArrayValues = useCallback(
-		(key: string, fromIndex: number, toIndex: number) => {
-			setLyricLines((prev) => {
-				const existing = prev.metadata.find((m) => m.key === key);
-				if (existing) {
-					existing.value = reorderArray(existing.value, fromIndex, toIndex);
-				}
-			});
-		},
-		[setLyricLines],
-	);
-
-	const startEditingSongwriter = useCallback(
-		(index: number, currentName: string) => {
-			setEditingSongwriterIndex(index);
-			setEditingSongwriterValue(currentName);
-		},
-		[],
-	);
-
-	const commitEditingSongwriter = useCallback(() => {
-		if (editingSongwriterIndex !== null) {
-			const trimmed = editingSongwriterValue.trim();
-			if (trimmed.length > 0) {
-				updateArrayValue("songwriter", editingSongwriterIndex, trimmed);
-			}
-			setEditingSongwriterIndex(null);
-		}
-	}, [editingSongwriterIndex, editingSongwriterValue, updateArrayValue]);
-
-	const cancelEditingSongwriter = useCallback(() => {
-		setEditingSongwriterIndex(null);
-	}, []);
-
-	const songwriters = getArrayValues("songwriter");
-	const [songwriterNameOptions, setSongwriterNameOptions] = useAtom(
-		songwriterNameOptionsAtom,
-	);
 	const artists = getArrayValues("artists");
 	const songTitle = getSingleValue("musicName");
 	const album = getSingleValue("album");
 	const coverUrl = getSingleValue("cover_art");
-	const geniusSongIdMeta = getSingleValue("geniusSongId");
-	const prefetchedWritersKeyRef = useRef<string>("");
-
-	useEffect(() => {
-		if (!metadataEditorDialog || songwriters.length === 0) return;
-		const missingOptions = songwriters.some(
-			(name) => !(name in songwriterNameOptions),
-		);
-		if (!missingOptions) return;
-		const query = [songTitle, ...artists].filter(Boolean).join(" ").trim();
-		if (!geniusSongIdMeta && !query) return;
-		const fetchKey = `${geniusSongIdMeta}|${query}|${songwriters.join(",")}`;
-		if (prefetchedWritersKeyRef.current === fetchKey) return;
-		prefetchedWritersKeyRef.current = fetchKey;
-
-		let cancelled = false;
-		const load = async () => {
-			try {
-				const numericId = Number(geniusSongIdMeta);
-				const result =
-					geniusSongIdMeta && Number.isFinite(numericId) && numericId > 0
-						? await fetchGeniusSongwritersWithOptionsBySongId(numericId, {
-								geniusApiKey,
-								findRealNames: true,
-							})
-						: await fetchGeniusSongwritersWithOptionsByQuery(query, {
-								geniusApiKey,
-								findRealNames: true,
-							});
-				if (!cancelled && Object.keys(result.optionsByName).length > 0) {
-					setSongwriterNameOptions((prev) => ({
-						...prev,
-						...result.optionsByName,
-					}));
-				}
-			} catch {
-				// Ignore background prefetch errors
-			}
-		};
-		void load();
-		return () => {
-			cancelled = true;
-		};
-	}, [
-		metadataEditorDialog,
-		songwriters,
-		songwriterNameOptions,
-		setSongwriterNameOptions,
-		songTitle,
-		artists,
-		geniusSongIdMeta,
-		geniusApiKey,
-	]);
 
 	// Key fields already handled in top section
 	const primaryKeys = useMemo(
@@ -554,14 +399,6 @@ export const MetadataEditor = () => {
 		},
 		[otherFieldOptions],
 	);
-
-	const handleAddSongwriterFromInput = () => {
-		const parts = parseDelimitedValues(songwriterInput);
-		if (parts.length > 0) {
-			addArrayValues("songwriter", parts);
-			setSongwriterInput("");
-		}
-	};
 
 	const handleAddArtistFromInput = () => {
 		const parts = parseDelimitedValues(artistInput);
@@ -654,295 +491,7 @@ export const MetadataEditor = () => {
 				{/* Dialog Body */}
 				<div className={styles.dialogBody}>
 					{/* 1. Songwriters Card */}
-					<div
-						className={`${styles.songwritersCard} ${
-							dragOverSongwriters ? styles.dragOver : ""
-						}`}
-						onDragOver={(e) => {
-							e.preventDefault();
-							setDragOverSongwriters(true);
-						}}
-						onDragLeave={(e) => {
-							if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-								setDragOverSongwriters(false);
-							}
-						}}
-						onDrop={(e) => {
-							e.preventDefault();
-							setDragOverSongwriters(false);
-							const text = e.dataTransfer.getData("text");
-							if (text) {
-								const parts = parseDelimitedValues(text);
-								addArrayValues("songwriter", parts);
-							}
-						}}
-					>
-						<div className={styles.songwritersHeader}>
-							<span className={styles.songwritersTitle}>
-								{t("metadataDialog.builtinOptions.songwriter", "Songwriters")}
-							</span>
-						</div>
-
-						{/* Songwriters Pills List */}
-						<div
-							className={styles.songwritersTagsWrapper}
-							onClick={() => songwriterInputRef.current?.focus()}
-						>
-							{songwriters.map((name, i) => {
-								const isEditing = editingSongwriterIndex === i;
-								const isDragging = draggedSongwriterIndex === i;
-								const isDragOver = dragOverSongwriterIndex === i;
-
-								if (isEditing) {
-									return (
-										<span
-											key={`sw-edit-${i}`}
-											className={`${styles.tagPill} ${styles.tagPillEditing}`}
-											onClick={(e) => e.stopPropagation()}
-										>
-											<input
-												ref={editingSongwriterInputRef}
-												type="text"
-												className={styles.tagInlineInput}
-												value={editingSongwriterValue}
-												onChange={(e) =>
-													setEditingSongwriterValue(e.currentTarget.value)
-												}
-												onKeyDown={(e) => {
-													if (e.key === "Enter") {
-														e.preventDefault();
-														commitEditingSongwriter();
-													} else if (e.key === "Escape") {
-														e.preventDefault();
-														cancelEditingSongwriter();
-													}
-												}}
-												onBlur={commitEditingSongwriter}
-												autoFocus
-											/>
-										</span>
-									);
-								}
-
-								return (
-									<span
-										key={`sw-${name}-${i}`}
-										className={`${styles.tagPill} ${styles.tagPillDraggable} ${
-											isDragging ? styles.tagPillDragging : ""
-										} ${isDragOver ? styles.tagPillDragOver : ""}`}
-										draggable
-										onDragStart={(e) => {
-											e.dataTransfer.setData("text/plain", `${i}`);
-											e.dataTransfer.effectAllowed = "move";
-											setDraggedSongwriterIndex(i);
-										}}
-										onDragEnd={() => {
-											setDraggedSongwriterIndex(null);
-											setDragOverSongwriterIndex(null);
-										}}
-										onDragOver={(e) => {
-											e.preventDefault();
-											e.dataTransfer.dropEffect = "move";
-											if (dragOverSongwriterIndex !== i) {
-												setDragOverSongwriterIndex(i);
-											}
-										}}
-										onDragLeave={() => {
-											if (dragOverSongwriterIndex === i) {
-												setDragOverSongwriterIndex(null);
-											}
-										}}
-										onDrop={(e) => {
-											e.preventDefault();
-											e.stopPropagation();
-											if (
-												draggedSongwriterIndex !== null &&
-												draggedSongwriterIndex !== i
-											) {
-												reorderArrayValues(
-													"songwriter",
-													draggedSongwriterIndex,
-													i,
-												);
-											}
-											setDraggedSongwriterIndex(null);
-											setDragOverSongwriterIndex(null);
-										}}
-										onClick={(e) => {
-											e.stopPropagation();
-										}}
-										onDoubleClick={(e) => {
-											e.stopPropagation();
-											startEditingSongwriter(i, name);
-										}}
-									>
-										<span
-											className={styles.tagReorderHandle}
-											title={t(
-												"metadataDialog.dragToReorder",
-												"Drag to reorder",
-											)}
-										>
-											<ReOrder16Regular style={{ width: 12, height: 12 }} />
-										</span>
-										<span
-											className={styles.tagText}
-											title={t(
-												"metadataDialog.doubleClickToEdit",
-												"Double-click to edit {{name}}",
-												{ name },
-											)}
-											onDoubleClick={(e) => {
-												e.stopPropagation();
-												startEditingSongwriter(i, name);
-											}}
-											style={{ cursor: "pointer" }}
-										>
-											{name}
-										</span>
-										<div className={styles.tagBtnGroup}>
-											{(songwriterNameOptions[name]?.length ?? 0) > 1 && (
-												<DropdownMenu.Root>
-													<DropdownMenu.Trigger>
-														<button
-															type="button"
-															className={styles.tagActionBtn}
-															onClick={(e) => e.stopPropagation()}
-															title={t(
-																"metadataDialog.otherWriterNames",
-																"Other name options",
-															)}
-															aria-label={t(
-																"metadataDialog.otherWriterNames",
-																"Other name options",
-															)}
-														>
-															<ChevronDown12Regular />
-														</button>
-													</DropdownMenu.Trigger>
-													<DropdownMenu.Content size="1">
-														{songwriterNameOptions[name].map((opt) => (
-															<DropdownMenu.Item
-																key={opt}
-																onClick={(e) => {
-																	e.stopPropagation();
-																	updateArrayValue("songwriter", i, opt);
-																}}
-															>
-																{opt === name ? `✓ ${opt}` : opt}
-															</DropdownMenu.Item>
-														))}
-													</DropdownMenu.Content>
-												</DropdownMenu.Root>
-											)}
-											<button
-												type="button"
-												className={styles.tagActionBtn}
-												disabled={i === 0}
-												onClick={(e) => {
-													e.stopPropagation();
-													reorderArrayValues("songwriter", i, i - 1);
-												}}
-												title={t("metadataDialog.moveLeft", "Move left")}
-												aria-label={t("metadataDialog.moveLeft", "Move left")}
-											>
-												<ArrowLeft12Regular />
-											</button>
-											<button
-												type="button"
-												className={styles.tagActionBtn}
-												disabled={i === songwriters.length - 1}
-												onClick={(e) => {
-													e.stopPropagation();
-													reorderArrayValues("songwriter", i, i + 1);
-												}}
-												title={t("metadataDialog.moveRight", "Move right")}
-												aria-label={t("metadataDialog.moveRight", "Move right")}
-											>
-												<ArrowRight12Regular />
-											</button>
-											<button
-												type="button"
-												className={styles.tagActionBtn}
-												onClick={(e) => {
-													e.stopPropagation();
-													removeArrayValue("songwriter", i);
-												}}
-												title={t(
-													"metadataDialog.removeSongwriter",
-													"Remove {{name}}",
-													{ name },
-												)}
-												aria-label={`Remove ${name}`}
-											>
-												<Dismiss12Regular />
-											</button>
-										</div>
-									</span>
-								);
-							})}
-							<input
-								ref={songwriterInputRef}
-								type="text"
-								className={styles.tagInput}
-								value={songwriterInput}
-								onChange={(e) => setSongwriterInput(e.currentTarget.value)}
-								onKeyDown={(e) => {
-									if (e.key === "Enter" || e.key === ",") {
-										e.preventDefault();
-										handleAddSongwriterFromInput();
-									} else if (
-										e.key === "Backspace" &&
-										songwriterInput === "" &&
-										songwriters.length > 0
-									) {
-										removeArrayValue("songwriter", songwriters.length - 1);
-									}
-								}}
-								onBlur={handleAddSongwriterFromInput}
-								onPaste={(e) => {
-									const text = e.clipboardData.getData("text");
-									const parts = parseDelimitedValues(text);
-									if (parts.length > 1) {
-										e.preventDefault();
-										addArrayValues("songwriter", parts);
-										setSongwriterInput("");
-									}
-								}}
-								placeholder={
-									songwriters.length === 0
-										? t(
-												"metadataDialog.addSongwriterPlaceholder",
-												"Add songwriter...",
-											)
-										: "+ Add"
-								}
-							/>
-						</div>
-
-						{/* Songwriters Card Footer Actions */}
-						<div className={styles.songwritersFooter}>
-							<Button
-								type="button"
-								variant="soft"
-								onClick={() => setGeniusSearchDialogOpen(true)}
-							>
-								<Sparkle16Regular />
-								{t("metadataDialog.findSongwriters", "Find songwriters")}
-							</Button>
-							<a
-								href={SONGWRITERS_GUIDE_URL}
-								target="_blank"
-								rel="noopener noreferrer"
-								className={styles.guideLink}
-							>
-								{t(
-									"metadataDialog.songwritersGuide",
-									"Open the songwriters guide",
-								)}
-							</a>
-						</div>
-					</div>
+					<SongwritersEditor variant="dialog" active={metadataEditorDialog} />
 
 					{/* 2. Song Title */}
 					<div className={styles.formGroup}>

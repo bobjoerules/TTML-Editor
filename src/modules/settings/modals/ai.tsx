@@ -115,7 +115,7 @@ export function SettingsAiTab() {
 					"Bring any OpenAI-compatible AI provider (OpenAI, Gemini, OpenRouter, Groq, DeepSeek, or local Ollama) to check lyrics for spelling, syllable splits, capitalization, punctuation, and transcription mistakes.",
 				)}
 			</Text>
-			<Card>
+			<Card data-setting-id="ai-checker-enabled" data-section-id="ai-general">
 				<Text as="label">
 					<Flex gap="3" align="center">
 						<Bot24Regular />
@@ -132,7 +132,7 @@ export function SettingsAiTab() {
 					</Flex>
 				</Text>
 			</Card>
-			<Card>
+			<Card data-setting-id="ai-provider" data-section-id="ai-provider">
 				<Flex direction="column" gap="3">
 					<Flex gap="3" align="center">
 						<Server24Regular />
@@ -189,7 +189,7 @@ export function SettingsAiTab() {
 					</Flex>
 				</Flex>
 			</Card>
-			<Card>
+			<Card data-setting-id="ai-api-key" data-section-id="ai-key">
 				<Flex direction="column" gap="3">
 					<Flex gap="3" align="center">
 						<Key24Regular />

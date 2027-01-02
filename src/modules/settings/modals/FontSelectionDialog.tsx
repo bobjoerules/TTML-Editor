@@ -1,9 +1,9 @@
 import {
+	ArrowUpload24Regular,
+	Delete20Regular,
 	DismissRegular,
 	Search16Regular,
 	TextFont24Regular,
-	ArrowUpload24Regular,
-	Delete20Regular,
 } from "@fluentui/react-icons";
 import {
 	Box,
@@ -21,7 +21,7 @@ import {
 	VisuallyHidden,
 } from "@radix-ui/themes";
 import { useAtom, useSetAtom } from "jotai";
-import { useState, useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { fontSelectionDialogAtom } from "$/states/dialogs";
@@ -29,16 +29,16 @@ import {
 	appFontAtom,
 	appFontStyleAtom,
 	appFontWeightAtom,
-	customFontDataAtom,
-	customFontNameAtom,
-	editorFontAtom,
-	previewFontAtom,
-	fontSelectionTargetAtom,
-	type FontSelectionTarget,
 	customEditorFontDataAtom,
 	customEditorFontNameAtom,
+	customFontDataAtom,
+	customFontNameAtom,
 	customPreviewFontDataAtom,
 	customPreviewFontNameAtom,
+	editorFontAtom,
+	type FontSelectionTarget,
+	fontSelectionTargetAtom,
+	previewFontAtom,
 } from "../states/index.ts";
 
 // A massive library of popular Google Fonts (300+)

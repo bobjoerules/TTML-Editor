@@ -1,33 +1,50 @@
 import {
+	ArrowAutofitWidth20Regular,
 	ArrowDownload24Regular,
+	ArrowSync20Regular,
+	BookOpen20Regular,
 	BoxRegular,
+	Broom20Regular,
+	CheckboxChecked20Regular,
 	CheckmarkCircleRegular,
-	ClockRegular,
-	CodeTextRegular,
+	CloudArrowUp20Regular,
 	Color24Regular,
 	CopyRegular,
+	Cut20Regular,
 	DesktopPulseRegular,
 	DismissRegular,
+	DocumentText24Regular,
+	Flag20Regular,
 	FlashRegular,
+	FullScreenMaximize20Regular,
+	Globe20Regular,
+	History20Regular,
 	InfoRegular,
 	Keyboard20Regular,
-	LayerRegular,
+	LinkMultiple20Regular,
 	LocalLanguageRegular,
 	MusicNote1Regular,
+	MusicNote220Regular,
+	People20Regular,
+	Person20Regular,
 	RecordRegular,
-	SettingsRegular,
+	Search20Regular,
 	ShieldCheckmarkRegular,
 	Sparkle24Regular,
 	StarRegular,
+	Tag20Regular,
 	TaskListLtrRegular,
+	TextGrammarCheckmark20Regular,
+	TextGrammarWand20Regular,
+	TextT24Regular,
 	TimerRegular,
 	TranslateRegular,
 	WindowRegular,
 } from "@fluentui/react-icons";
 import {
+	Badge,
 	Box,
 	Button,
-	Card,
 	Dialog,
 	Flex,
 	Grid,
@@ -36,454 +53,788 @@ import {
 	Popover,
 	ScrollArea,
 	Text,
+	TextField,
 } from "@radix-ui/themes";
 import { useAtom } from "jotai";
+import { type ReactNode, useMemo, useState } from "react";
 import { whatsNewDialogAtom } from "$/states/dialogs.ts";
 
-export function WhatsNewDialog() {
-	const [isOpen, setIsOpen] = useAtom(whatsNewDialogAtom);
+type FeatureCategory =
+	| "editor"
+	| "sync"
+	| "ai-review"
+	| "import-tools"
+	| "preview-looks"
+	| "workspace";
 
-	const features = [
-		{
-			title: "TTML Review Mode",
-			description:
-				"Dedicated review environment with side-by-side live preview, syllable-accurate playback, multi-word and section flagging, songwriter credit verification, and 1-click Discord markdown export.",
-			icon: <ShieldCheckmarkRegular />,
-			color: "crimson",
-			info: "Open Tools > Review Mode (Cmd/Ctrl+Shift+R) to inspect lyrics and timings, highlight words or phrases to flag issues, and copy preformatted reports directly to Discord.",
-		},
-		{
-			title: "Interactive Visual Keyboard",
-			description:
-				"Inspect and configure keybindings on a full visual keyboard in Settings, featuring real-time shortcut previews, category filtering, collision detection, and customizable double-press actions.",
-			icon: <Keyboard20Regular />,
-			color: "indigo",
-			info: "Open Settings > Keybindings to explore the interactive keyboard map. Hover over or press keys to test bindings, resolve conflicts, and assign custom double-tap shortcuts.",
-		},
-		{
-			title: "Dual Media Downloader",
-			description:
-				"Search and download audio directly by title and artist using either the built-in downloader or external yt-dlp, complete with an in-app setup guide for Windows, macOS, and Linux.",
-			icon: <ArrowDownload24Regular />,
-			color: "cyan",
-			info: "Switch downloaders easily from the download dialog dropdown. The built-in setup guide provides copy-paste installation commands and a live installation recheck button.",
-		},
-		{
-			title: "Official Brand Logos in Import",
-			description:
-				"Easily distinguish lyric sources with sharp, optically centered vector brand marks for Apple Music, Genius, Spotify, QQ Music, NetEase, Kugou, Kuwo, JOOX, Musixmatch, and LRCLIB.",
-			icon: <Sparkle24Regular />,
-			color: "pink",
-			info: "The Import dialog features dedicated high-res SVG source badges and optimized layouts to ensure clean alignment and visibility across all themes.",
-		},
-		{
-			title: "Censor Words & Clean Export",
-			description:
-				"Filter explicit language across all lyric lines with customizable bad-word lists and export clean, radio-ready TTML files while preserving all timestamp data.",
-			icon: <ShieldCheckmarkRegular />,
-			color: "grass",
-			info: "Open Tools > Censor Bad Words to configure your word list, or choose 'Save Clean TTML' from the File menu to generate a clean version in one click.",
-		},
-		{
-			title: "Word-Level Progress Tracking",
-			description:
-				"Track your synchronization progress in real time with high-precision percentage indicators in the top bar and ribbon that update with every synced word.",
-			icon: <ClockRegular />,
-			color: "orange",
-			info: "Progress calculations measure each syllable and word rather than entire lines, giving an accurate metric of true completion throughout timing.",
-		},
-		{
-			title: "Time Mode Inline Line Editing",
-			description:
-				"Press 'E' on any line in Time mode to expand it directly into the full syllable and text editor without needing to switch back to the Edit tab.",
-			icon: <FlashRegular />,
-			color: "violet",
-			info: "Edit words, translations, and romanizations inline in Time mode. Press 'E' again or 'Esc' when finished to seamlessly continue timing.",
-		},
-		{
-			title: "Lyric Line Copy & Paste",
-			description:
-				"Copy highlighted lyric lines with Cmd+C / Ctrl+C and paste them with Cmd+V / Ctrl+V directly beneath, maintaining section structure and generating fresh line IDs.",
-			icon: <CopyRegular />,
-			color: "teal",
-			info: "Select single or multiple lines in Edit mode to copy and paste. Continuous pasting moves your selection downward for quick repetitive section generation.",
-		},
-		{
-			title: "Dynamic Theme Harmony & Clear Mode",
-			description:
-				"Dialogs, cards, and toolbars adaptively harmonize their surface tints to your active color scheme in both dark and light modes, featuring elegant frosted glass blur in Clear mode.",
-			icon: <Color24Regular />,
-			color: "ruby",
-			info: "Experience unified color harmony across custom palettes and built-in presets in Settings > Appearance, eliminating harsh static black backgrounds.",
-		},
-		{
-			title: "SpotMatch: Alternate Spotify IDs",
-			description:
-				"Find alternate Spotify recording IDs across singles, albums, deluxe editions, and remasters with zero authentication or API keys, featuring duration tolerance analysis and 1-click Spicy Lyrics bot export.",
-			icon: <Sparkle24Regular />,
-			color: "green",
-			info: "Open SpotMatch from Tools > SpotMatch (or from the TTML Checklist) to scan for all matching Spotify tracks with length verification.",
-		},
-		{
-			title: "Genius Link Resolver",
-			description:
-				"Paste direct Genius album or song links anywhere in the app to instantly extract full album tracklists or song metadata without needing a Genius API key.",
-			icon: <FlashRegular />,
-			color: "amber",
-			info: "Pasting a Genius album link into the Album Importer extracts all tracks and artwork directly. Pasting a song link in lyric import or search finds the song instantly.",
-		},
-		{
-			title: "Guided Beginner Workflow",
-			description:
-				"Learn the complete workflow in-app with focused, state-aware steps using your own song, then move the guide or tuck it into a compact edge tab while you work.",
-			icon: <TaskListLtrRegular />,
-			color: "purple",
-			info: "The guide walks through audio import, lyric review, timing, credits, export, and local testing. Contextual ribbon controls reveal advanced options only when they are relevant.",
-		},
-		{
-			title: "Compact Lyric Workspace",
-			description:
-				"Use the full editor width with edge-to-edge audio and lyric areas, connected word groups, and compact count-scaled whitespace chips.",
-			icon: <FlashRegular />,
-			color: "orange",
-			info: "Adjacent words without a space join visually, including their romanization. Appearance settings can restore the legacy Space xN labels.",
-		},
-		{
-			title: "Discord Rich Presence",
-			description:
-				"Optionally share the current file or track, editor mode, line progress, playback status, and live timeline from the desktop app. Per-project elapsed time persists across app restarts, while website presence uses a reliable PreMiD bridge.",
-			icon: <MusicNote1Regular />,
-			color: "indigo",
-			info: "Enable Discord Rich Presence under Settings > General > Privacy in the Tauri desktop app. It stays disabled by default and requires the Discord desktop client.",
-		},
-		{
-			title: "Combine Words Across Lyrics",
-			description:
-				"Preview a word combination, apply it to matching sequences throughout the lyrics, and optionally ignore case and surrounding punctuation.",
-			icon: <CheckmarkCircleRegular />,
-			color: "grass",
-			info: "Select adjacent words and open Combine Words. Review the preview, then combine only that occurrence or every matching sequence in the project.",
-		},
-		{
-			title: "Header-Free Timing Tools",
-			description:
-				"Copy line and word timings onto existing lyrics or snap any selected timing block to the playhead without relying on imported Genius headers.",
-			icon: <TimerRegular />,
-			color: "violet",
-			info: "Select the source and target lines in Edit or Time mode to copy timings, or select a timed block and snap its first timestamp to the current playhead.",
-		},
-		{
-			title: "Remembered Desktop Window",
-			description:
-				"Restore the previous window size, maximized state, and fullscreen state when reopening the desktop app.",
-			icon: <SettingsRegular />,
-			color: "blue",
-			info: "Window state is restored automatically on Windows, macOS, and Linux. Position, visibility, and decorations are intentionally not persisted.",
-		},
-		{
-			title: "Inline Time-Tab Editing",
-			description:
-				"Double-click a synced word to edit it directly in Time mode, or edit its per-word romanization when displayed.",
-			icon: <FlashRegular />,
-			color: "indigo",
-			info: "In Time mode, double-clicking a word opens an inline text box to make immediate corrections without switching tabs.",
-		},
-		{
-			title: "TTML Checklist",
-			description:
-				"Keep a persistent local queue of songs to sync, complete with notes, status tracking, and history.",
-			icon: <TaskListLtrRegular />,
-			color: "blue",
-			info: "Access TTML Checklist from the tools menu to organize your pending lyrics sync tasks and keep notes.",
-		},
-		{
-			title: "Smarter Lyrics Splitting",
-			description:
-				"Choose dedicated syllabification engines for English, Polish, Spanish, French, German, Indonesian, Italian, Portuguese, Russian, Japanese, and CJK lyrics, with legacy fallbacks still available.",
-			icon: <MusicNote1Regular />,
-			color: "cyan",
-			info: "Open Auto Segment to get a language-based engine suggestion before applying it to all lyric lines. Advanced Segmentation exposes the same alphabetized engine list.",
-		},
-		{
-			title: "Learned Word Splits",
-			description:
-				"Remember manual split boundaries and automatically reuse them whenever the same word appears again.",
-			icon: <CheckmarkCircleRegular />,
-			color: "grass",
-			info: "In the Split Word dialog, enable remembering to save the boundaries you chose. Matching words use that split during future automatic segmentation.",
-		},
-		{
-			title: "Persistent Split Options",
-			description:
-				"The Split Word dialog remembers the last options you used, so repeated corrections take fewer clicks.",
-			icon: <SettingsRegular />,
-			color: "violet",
-			info: "Your Apply to all, case-sensitivity, and remember-split preferences persist between Split Word sessions.",
-		},
-		{
-			title: "Spicy Lyrics Preview",
-			description:
-				"A high-fidelity Spicy Lyrics renderer with animated, custom, and cover-art backgrounds; karaoke, Simple Lyrics, and line-synced layouts; automatic scrolling; and an optional FPS counter.",
-			icon: <StarRegular />,
-			color: "ruby",
-			info: "Choose Spicy from the Preview mode selector. It includes interlude dots, RTL- and duet-aware layouts, plus CJK and romanized word wrapping.",
-		},
-		{
-			title: "Time Stretch",
-			description:
-				"Scale every TTML timestamp to fit a new song duration, with support for reading durations from audio files.",
-			icon: <TimerRegular />,
-			color: "violet",
-			info: "Open Edit > Time Stretch. Set or import the old and new audio durations, then apply the calculated scale factor to the project.",
-		},
-		{
-			title: "Unified Lyrics Import",
-			description:
-				"Choose Plain Text, LRCLIB, Lyrically, or Genius from clear cards in the empty editor, then use one consistent preparation, replacement-confirmation, and formatting workflow.",
-			icon: <CheckmarkCircleRegular />,
-			color: "grass",
-			info: "Use the import screen as usual. Punctuation, CJK/Latin boundaries, word separators, and background vocals are handled consistently across supported sources.",
-		},
-		{
-			title: "Genius Header Categorization & Section Tools",
-			description:
-				"Preserve headers such as [Chorus] and [Verse] as color-coded section metadata, with whole-section timing controls.",
-			icon: <TaskListLtrRegular />,
-			color: "pink",
-			info: "Enable categorization during a Genius import or when prompted after a text import. In Sync mode, section headers can snap the section to the playhead or copy timing from an earlier matching section.",
-		},
-		{
-			title: "Backup & Restore",
-			description:
-				"Export and restore selected settings, keybindings, appearance assets, projects and history, and plugins in a portable backup file.",
-			icon: <ShieldCheckmarkRegular />,
-			color: "teal",
-			info: "Open Settings > Backup to select the data to export or restore. Importing replaces the selected existing data and reloads the app.",
-		},
-		{
-			title: "Bouncy Word Indicator",
-			description:
-				"Long-duration syllables in Sync mode get a subtle bouncing dot, making held words easier to spot while timing.",
-			icon: <MusicNote1Regular />,
-			color: "orange",
-			info: "The CSS-only indicator appears automatically for qualifying words in Sync mode and hides while playback is active.",
-		},
-		{
-			title: "Toxi Lyrics Engine",
-			description:
-				"High-fidelity jump-down animations, instant-on bloom with smooth fade-out, and adjustable wipe softness.",
-			icon: <StarRegular />,
-			color: "pink",
-			info: "Located in the Preview tab. Controls under Appearance > Preview allow adjusting wipe softness and bloom.",
-		},
-		{
-			title: "144Hz+ Rendering",
-			description:
-				"Dedicated interpolation engine for ultra-high refresh rates, bypassing React bottlenecks.",
-			icon: <FlashRegular />,
-			color: "orange",
-			info: "Automatically active. Ensures lyrics move smoothly regardless of your monitor's refresh rate.",
-		},
-		{
-			title: "Millisecond Precision Sync",
-			description:
-				"Interpolated high-resolution performance markers for frame-accurate timing.",
-			icon: <TimerRegular />,
-			color: "violet",
-			info: "Interpolates audio position between browser updates to achieve 1ms precision. Found in Sync mode.",
-		},
-		{
-			title: "Cinematic Backgrounds",
-			description:
-				"Hardware-accelerated Mesh Gradient backgrounds running at 60 FPS for a premium, alive-feeling UI.",
-			icon: <Sparkle24Regular />,
-			color: "indigo",
-			info: "Change in Appearance > Background. Supports both static images and dynamic gradients.",
-		},
-		{
-			title: "Snap to Playhead",
-			description:
-				"One-click synchronization that snaps lyric start times directly to the audio playhead position.",
-			icon: <RecordRegular />,
-			color: "teal",
-			info: "In Sync mode, press 'Enter' or the 'Record' button to snap the current line to the music's current time.",
-		},
-		{
-			title: "Auto-Lyric Sanitizer",
-			description:
-				"Automatically strips Genius tags and cleans empty lines on import.",
-			icon: <CheckmarkCircleRegular />,
-			color: "grass",
-			info: "Filters out strings like [Chorus] or [Verse] and removes whitespace automatically when importing lyrics.",
-		},
-		{
-			title: "Automatic Multilingual Phonetics",
-			description:
-				"Generate contextual Japanese, Mandarin, and Korean romanization, including per-word readings and mixed-language line mapping.",
-			icon: <TranslateRegular />,
-			color: "cyan",
-			info: "Select lyric lines or words and use Romanization in the Edit ribbon. Mandarin readings keep tone marks and map contextual readings onto individual Han characters.",
-		},
-		{
-			title: "Pre-Export Validator",
-			description:
-				"Real-time scan for untimed or overlapping lyrics before saving.",
-			icon: <ShieldCheckmarkRegular />,
-			color: "red",
-			info: "Runs a diagnostic check when you click Export, highlighting lines that are missing timestamps or have timing conflicts.",
-		},
-		{
-			title: "Integrated Audio Bridge",
-			description:
-				"Built-in FFmpeg.wasm for high-fidelity MP3 to FLAC conversion to eliminate decoding drift.",
-			icon: <MusicNote1Regular />,
-			color: "blue",
-			info: "Triggered when importing non-standard audio formats. Converts them to high-quality FLAC/MP3 for better compatibility.",
-		},
-		{
-			title: "Appearance Editor",
-			description:
-				"Over 40 granular visual parameters and theme presets to fully customize your editor's look.",
-			icon: <SettingsRegular />,
-			color: "ruby",
-			info: "Access via the Settings icon > Appearance. Customize everything from colors to border radius.",
-		},
-		{
-			title: "Global Localization",
-			description: "Full i18n support with community-driven translations.",
-			icon: <LocalLanguageRegular />,
-			color: "blue",
-			info: "Switch languages in Settings > General. Currently supporting English, Chinese, and more via Crowdin.",
-		},
-		{
-			title: "Community Plugin Store",
-			description:
-				"Integrated store to browse and install community-made WASM importers and exporters.",
-			icon: <BoxRegular />,
-			color: "gold",
-			info: "Open via the 'Plugins' tab in the Ribbon Bar to expand the tool's import/export capabilities.",
-		},
-		{
-			title: "V-Sync & FPS Tools",
-			description: "Real-time performance monitoring.",
-			icon: <DesktopPulseRegular />,
-			color: "cyan",
-			info: "Real-time performance monitoring with live frame rate tracking and display refresh rate diagnostics.",
-		},
-		{
-			title: "Smart BG Vocal Grouping",
-			description: "Unified scaling for main and background lines.",
-			icon: <LayerRegular />,
-			color: "purple",
-			info: "Harmonious proportional typography and unified scaling for simultaneous main and background vocal lines.",
-		},
-		{
-			title: "Refined .ttml Writer",
-			description: "Optimized metadata handling and cleaner XML output.",
-			icon: <CodeTextRegular />,
-			color: "teal",
-			info: "Generates clean, compliant TTML XML files with optimized metadata handling and streamlined element structure.",
-		},
-		{
-			title: "Modernized UI",
-			description: "Unified glassmorphism and improved layout stability.",
-			icon: <WindowRegular />,
-			color: "pink",
-			info: "Cohesive frosted glass aesthetic, elegant acrylic surfaces, and improved layout stability across all views.",
-		},
-		{
-			title: "Millisecond Timestamps",
-			description: "Support for high-precision 3-digit millisecond output.",
-			icon: <ClockRegular />,
-			color: "orange",
-			info: "Exports high-precision 3-digit millisecond timestamps (00:00.000) for exact sync accuracy across all lyric players.",
-		},
-	] as const;
+type RadixColor =
+	| "crimson"
+	| "indigo"
+	| "cyan"
+	| "pink"
+	| "grass"
+	| "orange"
+	| "violet"
+	| "teal"
+	| "ruby"
+	| "green"
+	| "amber"
+	| "purple"
+	| "blue"
+	| "red"
+	| "gold";
+
+interface FeatureItem {
+	title: string;
+	category: FeatureCategory;
+	description: string;
+	where: string;
+	info: string;
+	icon: ReactNode;
+	color: RadixColor;
+}
+
+const CATEGORIES: { id: "all" | FeatureCategory; label: string }[] = [
+	{ id: "all", label: "All" },
+	{ id: "editor", label: "Editor & Lyrics" },
+	{ id: "sync", label: "Timing & Audio" },
+	{ id: "ai-review", label: "AI & Review" },
+	{ id: "import-tools", label: "Import & Sources" },
+	{ id: "preview-looks", label: "Preview & Themes" },
+	{ id: "workspace", label: "Workspace & Shortcuts" },
+];
+
+const CATEGORY_META: Record<
+	FeatureCategory,
+	{ title: string; color: RadixColor }
+> = {
+	editor: { title: "Editor & Lyrics", color: "violet" },
+	sync: { title: "Timing & Audio Engine", color: "cyan" },
+	"ai-review": { title: "AI, Review & Verification", color: "crimson" },
+	"import-tools": { title: "Import, Sources & Workflow Tools", color: "green" },
+	"preview-looks": { title: "Preview & Visual Customization", color: "pink" },
+	workspace: { title: "Workspace, Cloud & Shortcuts", color: "indigo" },
+};
+
+const FEATURES: FeatureItem[] = [
+	// ── Editor & Lyrics ──
+	{
+		title: "Syllable & Word Editing",
+		category: "editor",
+		description:
+			"Edit individual words and syllables directly with connected word groups, per-word romanization, obscene word flags, and compact whitespace chips.",
+		where: "Edit Tab",
+		icon: <TextT24Regular />,
+		color: "violet",
+		info: "Click or select any word in Edit mode to adjust its text, split boundaries, romanization, or explicit status from the Edit ribbon.",
+	},
+	{
+		title: "Transcription / Text Mode",
+		category: "editor",
+		description:
+			"Edit full lyrics and syllable splits (| or /, plus [bg] for background lines) in a plain-text view while LCS anchoring preserves existing timestamps.",
+		where: "Edit Ribbon · Text Mode",
+		icon: <DocumentText24Regular />,
+		color: "indigo",
+		info: "Toggle Transcription Mode from the document icon in the Edit ribbon to quickly edit text or splits across the entire song without losing timing.",
+	},
+	{
+		title: "Multi-Language Auto Segmentation",
+		category: "editor",
+		description:
+			"Dictionary-backed syllabification engines for English (Prosodic + exception dictionary), Japanese, Chinese, Korean, Spanish, French, German, Italian, Portuguese, Polish, Russian, and Indonesian.",
+		where: "Tools → Auto Segment",
+		icon: <Cut20Regular />,
+		color: "cyan",
+		info: "Auto Segment suggests an engine based on detected lyric language, and Segmentation Tools also includes Ruby and Advanced Segmentation dialogs.",
+	},
+	{
+		title: "Learned Splits & Split Memory",
+		category: "editor",
+		description:
+			"Save manual word split boundaries once and reuse them automatically across future auto-segmentations, with persistent Split Word dialog options.",
+		where: "Tools → Segmentation Tools → Learned Splits",
+		icon: <CheckmarkCircleRegular />,
+		color: "grass",
+		info: "Enable 'Remember split' in the Split Word dialog to teach the segmenter how you prefer specific words broken into syllables.",
+	},
+	{
+		title: "Combine Words Across Lyrics",
+		category: "editor",
+		description:
+			"Merge split words or adjacent tokens with a live preview, optionally applying across every matching sequence with case and punctuation toggles.",
+		where: "Selection → Combine Words",
+		icon: <CheckmarkCircleRegular />,
+		color: "teal",
+		info: "Select two or more adjacent words and open Combine Words to merge only that spot or every matching phrase in the project.",
+	},
+	{
+		title: "Automatic Multilingual Phonetics",
+		category: "editor",
+		description:
+			"Generate contextual Japanese Romaji, Mandarin Pinyin (with tone marks), Cantonese Jyutping, and Korean Romanization onto lines and individual syllables.",
+		where: "Edit Ribbon · Phonetics",
+		icon: <TranslateRegular />,
+		color: "cyan",
+		info: "Select lines or words, open Advanced controls in the Edit ribbon, choose Auto Detect or a language, and click Romanize.",
+	},
+	{
+		title: "Auxiliary Translation & Romanization",
+		category: "editor",
+		description:
+			"Display and edit per-line translations, per-line romanization, and per-word romanization inputs inline inside the editor.",
+		where: "Edit Ribbon · Auxiliary Line Display",
+		icon: <LocalLanguageRegular />,
+		color: "purple",
+		info: "Toggle Show Translation Line, Show Romanization Line, and Show Per-Word Romanization under Advanced in the Edit ribbon.",
+	},
+	{
+		title: "Sections, Vocalists & Multi-Voice Lanes",
+		category: "editor",
+		description:
+			"Categorize song sections ([Verse], [Chorus], [Bridge]), assign vocalist names, set custom voice IDs (v1–v1000+), and mark background, duet, or ignore-sync lines.",
+		where: "Edit Ribbon · Line & Section",
+		icon: <People20Regular />,
+		color: "pink",
+		info: "Also run Tools → Auto Duet Based on Singer to automatically assign alternating vocal voices from section vocalist metadata.",
+	},
+	{
+		title: "Lyric Line Copy & Paste",
+		category: "editor",
+		description:
+			"Copy one or multiple lyric lines with Cmd/Ctrl+C and paste them directly underneath with Cmd/Ctrl+V, keeping section metadata and generating new IDs.",
+		where: "Edit Tab · Cmd/Ctrl+C & Cmd/Ctrl+V",
+		icon: <CopyRegular />,
+		color: "teal",
+		info: "Repeated pastes automatically advance your selection downward so duplicating choruses takes seconds.",
+	},
+	{
+		title: "Find, Replace & Smart Selection",
+		category: "editor",
+		description:
+			"Search and replace words or romanization across the project, invert line selections, or select every word matching your current selection.",
+		where: "Edit Menu",
+		icon: <Search20Regular />,
+		color: "blue",
+		info: "Use Edit → Find / Replace or 'Select words matching selection' to fix recurring lyric typos in one pass.",
+	},
+	{
+		title: "Urban Dictionary Lookup",
+		category: "editor",
+		description:
+			"Look up unfamiliar slang or lyric phrasing directly from inside the editor without opening a browser.",
+		where: "Word Context Menu",
+		icon: <BookOpen20Regular />,
+		color: "amber",
+		info: "Right-click a word to inspect slang definitions when verifying transcription accuracy.",
+	},
+
+	// ── Timing & Audio Engine ──
+	{
+		title: "Word & Line Sync Modes",
+		category: "sync",
+		description:
+			"Switch between syllable-by-syllable Word Sync and whole-line Line Sync with real-time word-level completion tracking in the top bar and ribbon.",
+		where: "Time Tab · Sync Level",
+		icon: <TimerRegular />,
+		color: "violet",
+		info: "Progress percentages track synced syllables/words across the entire song and update live as you tap.",
+	},
+	{
+		title: "Spectrogram & Overlapping Vocal Lanes",
+		category: "sync",
+		description:
+			"Visual waveform/spectrogram timeline with smooth Follow & Auto tracking, inline draggable timestamps, and separate overlapping vocal lanes.",
+		where: "Time Tab · Audio Panel",
+		icon: <DesktopPulseRegular />,
+		color: "cyan",
+		info: "Drag syllable boundaries directly on the spectrogram or expand the audio panel for zoomable precision.",
+	},
+	{
+		title: "Dual Audio Tracks (Original / Vocals)",
+		category: "sync",
+		description:
+			"Load both the original mix and an isolated vocals-only track simultaneously and switch between them on the fly while syncing.",
+		where: "Bottom Audio Panel",
+		icon: <MusicNote220Regular />,
+		color: "blue",
+		info: "Use the Audio Panel track menu to attach a vocal stem alongside the main song audio for crystal-clear timing.",
+	},
+	{
+		title: "Millisecond Precision & Sync Offsets",
+		category: "sync",
+		description:
+			"High-resolution interpolated timing markers (1ms precision), configurable Time & Commit offsets, Snap to Playhead, and auto-segment on line sync.",
+		where: "Time Tab · Timing Adjustment",
+		icon: <RecordRegular />,
+		color: "teal",
+		info: "Adjust reaction-time compensation via Time Offset and Commit Offset under Advanced in the Time ribbon.",
+	},
+	{
+		title: "Time-Tab Inline Editing & Click-to-Jump",
+		category: "sync",
+		description:
+			"Press 'E' on any line to open the inline editor in Time mode, double-click a synced word to edit text/romanization, or enable click-synced-word to seek audio.",
+		where: "Time Tab · E / Double-Click",
+		icon: <FlashRegular />,
+		color: "orange",
+		info: "Click-to-jump and double-click editing can be toggled in Time mode Display Options or Settings.",
+	},
+	{
+		title: "Header-Free Timing & Sync Line Timestamps",
+		category: "sync",
+		description:
+			"Copy timing blocks between matching lines or sections, snap any selected timing block to the playhead, or batch-sync line start/end timestamps.",
+		where: "Tools → Sync Line Timestamps",
+		icon: <ArrowSync20Regular />,
+		color: "purple",
+		info: "Works both with Genius section headers and with arbitrary selected line ranges.",
+	},
+	{
+		title: "Time Shift & Time Stretch",
+		category: "sync",
+		description:
+			"Shift all or selected timestamps forward/backward by an exact offset, or proportionally stretch every timestamp to match a new audio file's duration.",
+		where: "Edit / Tools → Time Shift & Time Stretch",
+		icon: <ArrowAutofitWidth20Regular />,
+		color: "violet",
+		info: "Time Stretch can read old and new durations straight from audio files to re-align intros, edits, or remasters.",
+	},
+	{
+		title: "Touch Sync & Bouncy Word Indicator",
+		category: "sync",
+		description:
+			"On-screen Touch Sync controls for pointer/touch timing plus subtle bouncing indicators on held long-duration syllables.",
+		where: "Time Tab · Assistant & Display Options",
+		icon: <MusicNote1Regular />,
+		color: "orange",
+		info: "Held-syllable indicators pause automatically during playback so they never distract while tapping.",
+	},
+	{
+		title: "Integrated FFmpeg Audio Bridge & Latency Test",
+		category: "sync",
+		description:
+			"Automatic FFmpeg.wasm conversion (MP3/non-standard formats to drift-free FLAC/MP3) plus an interactive audio-visual Latency Test.",
+		where: "Tools → Latency Test",
+		icon: <TimerRegular />,
+		color: "blue",
+		info: "Calibrate your Bluetooth/speaker delay with Latency Test and apply the measured offset automatically.",
+	},
+
+	// ── AI, Review & Verification ──
+	{
+		title: "AI Proofreading Checker & Auto-Flag",
+		category: "ai-review",
+		description:
+			"Structured AI proofreading sidebar detecting spelling errors, bad syllable splits, capitalization, punctuation, and misheard words—with 1-click Auto-Flag.",
+		where: "TitleBar AI Toggle · Settings → AI",
+		icon: <Sparkle24Regular />,
+		color: "crimson",
+		info: "Includes built-in 1-click presets for OpenAI, Google Gemini, OpenRouter, Groq, DeepSeek, and local Ollama.",
+	},
+	{
+		title: "TTML Review Mode & Saved Reviews",
+		category: "ai-review",
+		description:
+			"Dedicated side-by-side review workspace with live preview, editable spectrogram, multi-word/section flagging, songwriter credit checks, Saved Reviews, and Discord / Spicy markdown export.",
+		where: "Tools → Review TTML (Cmd/Ctrl+Shift+R)",
+		icon: <Flag20Regular />,
+		color: "crimson",
+		info: "Flag issues using presets (missing BG vocals, syllable splits, spelling, artist names) and toggle Discord vs Spicy format on export.",
+	},
+	{
+		title: "Equicord & Chrome Extension Bridges",
+		category: "ai-review",
+		description:
+			"Deep-link bridge and companion Equicord/Chrome extensions to open .ttml files straight into Review Mode, auto-download audio, and cache audio locally in IndexedDB.",
+		where: "Review Mode · Companion Extensions",
+		icon: <Globe20Regular />,
+		color: "indigo",
+		info: "Click Review on any .ttml attachment in Discord or Spicy Lyrics maker pages to launch straight into Review Mode.",
+	},
+	{
+		title: "Grammar & Spelling Check",
+		category: "ai-review",
+		description:
+			"Built-in grammar, casing, and spelling scanner to catch lyric typos quickly across the entire song.",
+		where: "Tools → Grammar and Spelling Check",
+		icon: <TextGrammarCheckmark20Regular />,
+		color: "grass",
+		info: "Review flagged words and apply corrections directly to your project.",
+	},
+	{
+		title: "Censor Bad Words & Clean TTML Export",
+		category: "ai-review",
+		description:
+			"Scan lines against customizable profanity lists and export or copy a clean, radio-ready TTML file while preserving every timestamp.",
+		where: "Tools → Search Bad Words / File → Save clean version",
+		icon: <Broom20Regular />,
+		color: "green",
+		info: "Use File → Save clean version or Save clean TTML to clipboard to generate censored variants without touching your explicit project.",
+	},
+	{
+		title: "Pre-Export Validator",
+		category: "ai-review",
+		description:
+			"Checks for untimed lines or overlapping timestamps before saving/exporting TTML and offers an refined compliant .ttml XML writer with 3-digit milliseconds.",
+		where: "File → Save / Export TTML",
+		icon: <ShieldCheckmarkRegular />,
+		color: "red",
+		info: "Generates clean Apple Music-style TTML XML with <iTunesMetadata>, translations, romanization, and 00:00.000 precision.",
+	},
+
+	// ── Import, Sources & Workflow Tools ──
+	{
+		title: "Unified Multi-Source Lyrics Import",
+		category: "import-tools",
+		description:
+			"Import from Plain Text, Apple Music TTML, LRCLIB, Lyrically, Spotify, QQ Music, NetEase, Kugou, Kuwo, JOOX, Musixmatch, and Genius with crisp vector brand logos.",
+		where: "Empty Editor · File Menu",
+		icon: <TextGrammarWand20Regular />,
+		color: "pink",
+		info: "Includes unified punctuation normalization, CJK/Latin spacing cleanup, background-vocal detection, and clipboard TTML import/export.",
+	},
+	{
+		title: "Genius Link Resolver & Header Detection",
+		category: "import-tools",
+		description:
+			"Paste any Genius song or album URL without an API key to fetch tracks, metadata, and artwork, and auto-detect [Verse]/[Chorus] headers as section tags.",
+		where: "Import · Album Importer · Search",
+		icon: <FlashRegular />,
+		color: "amber",
+		info: "Also powers Genius songwriters/producers lookup inside Metadata Editor and Review Mode.",
+	},
+	{
+		title: "Dual Media Downloader",
+		category: "import-tools",
+		description:
+			"Search and download audio by title/artist using either the built-in downloader (FLAC-first Deezer/streaming lookup) or external yt-dlp with custom download folder support.",
+		where: "Tools → Media Downloader / Download Audio",
+		icon: <ArrowDownload24Regular />,
+		color: "cyan",
+		info: "Includes a cross-platform yt-dlp setup guide for Windows, macOS, and Linux inside the download dialog.",
+	},
+	{
+		title: "SpotMatch (Alternate Spotify IDs)",
+		category: "import-tools",
+		description:
+			"Discover alternate Spotify recording IDs across singles, albums, deluxe editions, and remasters with zero API keys, duration tolerance checks, and 1-click Spicy Lyrics bot export.",
+		where: "Tools → SpotMatch",
+		icon: <LinkMultiple20Regular />,
+		color: "green",
+		info: "Accessible directly from Tools or per item inside the TTML Checklist.",
+	},
+	{
+		title: "TTML Checklist",
+		category: "import-tools",
+		description:
+			"Persistent local queue of songs to sync or review, complete with status tracking, per-song notes, history, and direct SpotMatch integration.",
+		where: "Tools → TTML Checklist",
+		icon: <CheckboxChecked20Regular />,
+		color: "blue",
+		info: "Keep track of pending requests and completed uploads across sessions.",
+	},
+	{
+		title: "Metadata & Album Art Editor",
+		category: "import-tools",
+		description:
+			"Edit TTML title, artists, album, songwriters, Apple Music/Spotify/ISRC IDs, and cover art metadata cleanly.",
+		where: "File / Edit → Metadata Editor",
+		icon: <Tag20Regular />,
+		color: "teal",
+		info: "Supports syncing metadata directly from Genius or Spotify imports.",
+	},
+	{
+		title: "Community WASM Plugin Store",
+		category: "import-tools",
+		description:
+			"Browse, install, and run community WASM importers, exporters, and lyric processing tools directly from Settings and the Tools menu.",
+		where: "Settings → Plugins · Tools Menu",
+		icon: <BoxRegular />,
+		color: "gold",
+		info: "Installed plugin tools appear right inside the Tools menu alongside built-in utilities.",
+	},
+
+	// ── Preview & Visual Customization ──
+	{
+		title: "Spicy Lyrics & Multi-Engine Preview",
+		category: "preview-looks",
+		description:
+			"Switch between Spicy Lyrics, Toxi, and AMLL preview renderers with karaoke/Simple/line-synced modes, interlude dots, duet & RTL layouts, and 144Hz+ frame interpolation.",
+		where: "Preview Tab · Side Preview Panel",
+		icon: <StarRegular />,
+		color: "ruby",
+		info: "Includes customizable bloom, wipe softness, glow animations, CJK/romanized word wrapping, and an optional FPS counter.",
+	},
+	{
+		title: "Side Preview & Pop-Out Preview Window",
+		category: "preview-looks",
+		description:
+			"Watch live synced lyrics in a docked Side Preview Panel while editing/timing, or pop out a dedicated standalone Preview window onto another monitor.",
+		where: "TitleBar Right Controls",
+		icon: <FullScreenMaximize20Regular />,
+		color: "purple",
+		info: "Great for dual-monitor setups or checking wrap behavior across different window sizes.",
+	},
+	{
+		title: "Dynamic Theme Harmony, Clear Mode & Mesh BG",
+		category: "preview-looks",
+		description:
+			"Adaptive color-scheme surface harmony in light and dark modes, frosted glass Clear mode, 60 FPS animated Mesh Gradients, album art, and custom image backgrounds.",
+		where: "Settings → Appearance",
+		icon: <Color24Regular />,
+		color: "pink",
+		info: "Fine-tune over 40 visual parameters including accent color, backdrop blur, typography, font picker, and border radii.",
+	},
+	{
+		title: "Compact TitleBar & Toolbar Minimizer",
+		category: "preview-looks",
+		description:
+			"Streamlined compact TitleBar with project timer, Genius shortcut, collapsible/sidebar ribbon placement, and toolbar minimizer to maximize lyric workspace height.",
+		where: "TitleBar · Settings → Appearance",
+		icon: <WindowRegular />,
+		color: "indigo",
+		info: "Collapse the ribbon bar anytime from the TitleBar toggle or dock it cleanly as a sidebar.",
+	},
+
+	// ── Workspace, Cloud & Shortcuts ──
+	{
+		title: "Interactive Visual Keyboard & Double-Press",
+		category: "workspace",
+		description:
+			"Configure every shortcut on a visual interactive keyboard with live key previews, category filters, collision detection, and customizable double-tap actions.",
+		where: "Settings → Keybindings",
+		icon: <Keyboard20Regular />,
+		color: "indigo",
+		info: "Hover or press physical keys to inspect assigned actions and resolve shortcut conflicts visually.",
+	},
+	{
+		title: "Cloud Storage & Auto-Saves",
+		category: "workspace",
+		description:
+			"Save and open TTML projects from Cloud Storage, browse recent Auto-Saves with full history restore, and use full Undo/Redo across edits and timings.",
+		where: "File Menu · Cmd/Ctrl+Z",
+		icon: <CloudArrowUp20Regular />,
+		color: "blue",
+		info: "Recover any earlier snapshot automatically via File → Auto-Saves… even if the app closes unexpectedly.",
+	},
+	{
+		title: "Guided Beginner Workflow",
+		category: "workspace",
+		description:
+			"Interactive step-by-step walkthrough covering audio import, lyric cleanup, timing, credits, and export—floating cleanly or tucked into an edge tab.",
+		where: "Help → Start Guide",
+		icon: <TaskListLtrRegular />,
+		color: "purple",
+		info: "Tracks your live project state and adapts steps automatically as you progress.",
+	},
+	{
+		title: "Discord Rich Presence & PreMiD Bridge",
+		category: "workspace",
+		description:
+			"Share active track, editor mode (Edit, Time, Preview, Review), progress, and live timeline on Discord with per-mode customization and persistent elapsed time.",
+		where: "Settings → General → Privacy",
+		icon: <MusicNote1Regular />,
+		color: "indigo",
+		info: "Disabled by default; supports native Discord desktop RPC in Tauri and PreMiD bridge in the web app.",
+	},
+	{
+		title: "User Profiles & Sync Stats",
+		category: "workspace",
+		description:
+			"Inspect your local syncing statistics, completed tracks, profiles, and editing streaks in one place.",
+		where: "Tools → User Profiles & Stats",
+		icon: <Person20Regular />,
+		color: "teal",
+		info: "Tracks activity locally across sessions without requiring an account.",
+	},
+	{
+		title: "Backup & Restore, Window Memory & i18n",
+		category: "workspace",
+		description:
+			"Export/import portable backups (settings, keybindings, themes, projects, plugins), automatic desktop window state restore, and multi-language Crowdin translations.",
+		where: "Settings → Backup / General",
+		icon: <History20Regular />,
+		color: "cyan",
+		info: "Select individual categories when backing up or restoring, and switch UI languages anytime.",
+	},
+];
+
+export function KeyFeaturesDialog() {
+	const [isOpen, setIsOpen] = useAtom(whatsNewDialogAtom);
+	const [search, setSearch] = useState("");
+	const [activeCategory, setActiveCategory] = useState<"all" | FeatureCategory>(
+		"all",
+	);
+
+	const query = search.trim().toLowerCase();
+
+	const filtered = useMemo(() => {
+		return FEATURES.filter((item) => {
+			if (activeCategory !== "all" && item.category !== activeCategory) {
+				return false;
+			}
+			if (!query) return true;
+			return (
+				item.title.toLowerCase().includes(query) ||
+				item.description.toLowerCase().includes(query) ||
+				item.where.toLowerCase().includes(query) ||
+				item.info.toLowerCase().includes(query)
+			);
+		});
+	}, [activeCategory, query]);
+
+	const countsByCategory = useMemo(() => {
+		const counts: Record<"all" | FeatureCategory, number> = {
+			all: FEATURES.length,
+			editor: 0,
+			sync: 0,
+			"ai-review": 0,
+			"import-tools": 0,
+			"preview-looks": 0,
+			workspace: 0,
+		};
+		for (const item of FEATURES) {
+			counts[item.category]++;
+		}
+		return counts;
+	}, []);
+
+	const groupedSections = useMemo(() => {
+		const order: FeatureCategory[] = [
+			"editor",
+			"sync",
+			"ai-review",
+			"import-tools",
+			"preview-looks",
+			"workspace",
+		];
+		return order
+			.map((cat) => ({
+				category: cat,
+				meta: CATEGORY_META[cat],
+				items: filtered.filter((f) => f.category === cat),
+			}))
+			.filter((group) => group.items.length > 0);
+	}, [filtered]);
+
+	const renderFeatureCard = (f: FeatureItem) => (
+		<Box
+			key={f.title}
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				justifyContent: "space-between",
+				gap: "10px",
+				padding: "14px",
+				borderRadius: "10px",
+				backgroundColor: "var(--gray-a2)",
+				border: "1px solid var(--gray-a4)",
+			}}
+		>
+			<Flex direction="column" gap="2">
+				<Flex align="center" justify="between" gap="2">
+					<Flex align="center" gap="2" style={{ minWidth: 0 }}>
+						<Flex
+							align="center"
+							justify="center"
+							flexShrink="0"
+							style={{
+								width: 30,
+								height: 30,
+								borderRadius: "8px",
+								backgroundColor: `var(--${f.color}-a3)`,
+								border: `1px solid var(--${f.color}-a5)`,
+								color: `var(--${f.color}-11)`,
+							}}
+						>
+							{f.icon}
+						</Flex>
+						<Heading size="2" weight="bold" style={{ lineHeight: 1.25 }}>
+							{f.title}
+						</Heading>
+					</Flex>
+					<Popover.Root>
+						<Popover.Trigger>
+							<IconButton
+								size="1"
+								variant="ghost"
+								color="gray"
+								style={{ cursor: "pointer", flexShrink: 0 }}
+								aria-label={`More details about ${f.title}`}
+							>
+								<InfoRegular />
+							</IconButton>
+						</Popover.Trigger>
+						<Popover.Content style={{ width: 310 }} size="2">
+							<Flex direction="column" gap="2">
+								<Text size="2" weight="bold" color={f.color}>
+									{f.title}
+								</Text>
+								<Text size="2" color="gray" style={{ lineHeight: 1.5 }}>
+									{f.info}
+								</Text>
+							</Flex>
+						</Popover.Content>
+					</Popover.Root>
+				</Flex>
+
+				<Text size="2" color="gray" style={{ lineHeight: 1.45 }}>
+					{f.description}
+				</Text>
+			</Flex>
+
+			<Flex align="center" justify="between" pt="1">
+				<Badge
+					size="1"
+					variant="soft"
+					color={f.color}
+					style={{ fontWeight: 500 }}
+				>
+					{f.where}
+				</Badge>
+			</Flex>
+		</Box>
+	);
 
 	return (
 		<Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
-			<Dialog.Content style={{ maxWidth: 850, height: "85vh", maxHeight: 800 }}>
-				<Flex justify="between" align="center" mb="4">
-					<Flex direction="column">
-						<Dialog.Title mb="1">What's New in TTML Editor</Dialog.Title>
+			<Dialog.Content
+				style={{
+					maxWidth: 920,
+					width: "92vw",
+					height: "86vh",
+					maxHeight: 840,
+					display: "flex",
+					flexDirection: "column",
+					padding: "20px 22px",
+				}}
+			>
+				<Flex justify="between" align="start" gap="3" mb="3">
+					<Flex direction="column" gap="1">
+						<Flex align="center" gap="2">
+							<Dialog.Title mb="0" size="5">
+								Key Features
+							</Dialog.Title>
+							<Badge size="1" variant="soft" color="indigo">
+								{FEATURES.length} Tools & Capabilities
+							</Badge>
+						</Flex>
 						<Dialog.Description asChild>
 							<Text size="2" color="gray">
-								Key features, tools, and enhancements in TTML Editor
+								Everything built into TTML Editor for editing, timing,
+								reviewing, and styling Apple Music-style syllable lyrics.
 							</Text>
 						</Dialog.Description>
 					</Flex>
 					<Dialog.Close>
-						<Button variant="ghost" color="gray">
+						<IconButton
+							variant="ghost"
+							color="gray"
+							style={{ cursor: "pointer" }}
+							aria-label="Close Key Features"
+						>
 							<DismissRegular />
-						</Button>
+						</IconButton>
 					</Dialog.Close>
+				</Flex>
+
+				<Flex direction="column" gap="2" mb="3">
+					<TextField.Root
+						size="2"
+						placeholder="Search features, shortcuts, tools, or menus..."
+						value={search}
+						onChange={(e) => setSearch(e.target.value)}
+					>
+						<TextField.Slot>
+							<Search20Regular />
+						</TextField.Slot>
+						{search && (
+							<TextField.Slot>
+								<IconButton
+									size="1"
+									variant="ghost"
+									color="gray"
+									onClick={() => setSearch("")}
+									style={{ cursor: "pointer" }}
+									aria-label="Clear search"
+								>
+									<DismissRegular />
+								</IconButton>
+							</TextField.Slot>
+						)}
+					</TextField.Root>
+
+					<Flex gap="2" wrap="wrap">
+						{CATEGORIES.map((cat) => {
+							const active = activeCategory === cat.id;
+							return (
+								<Button
+									key={cat.id}
+									size="1"
+									variant={active ? "solid" : "soft"}
+									color={active ? "indigo" : "gray"}
+									onClick={() => setActiveCategory(cat.id)}
+									style={{ cursor: "pointer", borderRadius: "999px" }}
+								>
+									{cat.label} ({countsByCategory[cat.id]})
+								</Button>
+							);
+						})}
+					</Flex>
 				</Flex>
 
 				<ScrollArea
 					type="always"
 					scrollbars="vertical"
-					style={{ height: "calc(100% - 80px)" }}
+					style={{ flex: 1, minHeight: 0 }}
 				>
-					<Flex direction="column" gap="4" pr="4">
-						<Card
-							variant="surface"
-							style={{ backgroundColor: "var(--accent-2)" }}
-						>
-							<Text size="2" style={{ fontStyle: "italic" }}>
-								"TTML Editor focuses on professional-grade performance, cinematic
-								visual fidelity, and streamlined synchronization workflows for
-								Apple Music style syllable lyrics."
-							</Text>
-						</Card>
-
-						<Grid columns="2" gap="3">
-							{features.map((f) => (
-								<Card
-									key={f.title}
-									variant="classic"
-									style={{ padding: "var(--space-3)" }}
+					<Flex direction="column" gap="5" pr="4" pb="2">
+						{groupedSections.length === 0 ? (
+							<Flex
+								align="center"
+								justify="center"
+								direction="column"
+								gap="2"
+								py="8"
+							>
+								<Text size="3" weight="medium" color="gray">
+									No features match &ldquo;{search}&rdquo;
+								</Text>
+								<Button
+									size="1"
+									variant="soft"
+									onClick={() => {
+										setSearch("");
+										setActiveCategory("all");
+									}}
+									style={{ cursor: "pointer" }}
 								>
-									<Flex direction="column" gap="2">
-										<Flex align="center" justify="between">
-											<Flex align="center" gap="2">
-												<Box style={{ color: `var(--${f.color}-11)` }}>
-													{f.icon}
-												</Box>
-												<Heading size="3">{f.title}</Heading>
-											</Flex>
-											<Popover.Root>
-												<Popover.Trigger>
-													<IconButton
-														size="1"
-														variant="ghost"
-														color="gray"
-														style={{ cursor: "pointer" }}
-													>
-														<InfoRegular />
-													</IconButton>
-												</Popover.Trigger>
-												<Popover.Content style={{ width: 300 }} size="2">
-													<Flex direction="column" gap="2">
-														<Text size="2" weight="bold" color={f.color}>
-															{f.title}
-														</Text>
-														<Text size="2" color="gray">
-															{f.info}
-														</Text>
-													</Flex>
-												</Popover.Content>
-											</Popover.Root>
-										</Flex>
-										<Text size="2" color="gray">
-											{f.description}
-										</Text>
+									Reset filters
+								</Button>
+							</Flex>
+						) : (
+							groupedSections.map((group) => (
+								<Flex key={group.category} direction="column" gap="2">
+									<Flex align="center" gap="2" pt="1">
+										<Heading size="3" color={group.meta.color}>
+											{group.meta.title}
+										</Heading>
+										<Badge size="1" variant="outline" color={group.meta.color}>
+											{group.items.length}
+										</Badge>
 									</Flex>
-								</Card>
-							))}
-						</Grid>
+									<Grid columns={{ initial: "1", sm: "2" }} gap="3">
+										{group.items.map(renderFeatureCard)}
+									</Grid>
+								</Flex>
+							))
+						)}
 					</Flex>
 				</ScrollArea>
 			</Dialog.Content>
 		</Dialog.Root>
 	);
 }
+
+export const WhatsNewDialog = KeyFeaturesDialog;

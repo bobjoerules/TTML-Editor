@@ -11,6 +11,7 @@ import {
 	Button,
 	Card,
 	Flex,
+	Heading,
 	SegmentedControl,
 	Select,
 	Slider,
@@ -107,8 +108,12 @@ export const SettingsSpectrogramTab = () => {
 	};
 
 	return (
-		<Flex direction="column" gap="4">
-			<Card>
+		<Flex direction="column" gap="3" data-section-id="audio-spectrogram">
+			<Heading size="4">
+				{t("settings.group.spectrogram", "Spectrogram Visualizer")}
+			</Heading>
+
+			<Card data-setting-id="audio-spectrogram">
 				<Text as="label">
 					<Flex gap="3" align="center">
 						<LayoutRowTwoSplitBottom24Regular />
@@ -138,7 +143,7 @@ export const SettingsSpectrogramTab = () => {
 				</Text>
 			</Card>
 
-			<Card>
+			<Card data-setting-id="audio-spectrogram-sync-line">
 				<Text as="label">
 					<Flex gap="3" align="center">
 						<Target24Regular />
@@ -168,7 +173,7 @@ export const SettingsSpectrogramTab = () => {
 				</Text>
 			</Card>
 
-			<Card>
+			<Card data-setting-id="audio-spectrogram-split-bg">
 				<Text as="label">
 					<Flex gap="3" align="center">
 						<LayoutRowTwo24Regular />
@@ -198,7 +203,7 @@ export const SettingsSpectrogramTab = () => {
 				</Text>
 			</Card>
 
-			<Card>
+			<Card data-setting-id="audio-spectrogram-tracking">
 				<Flex gap="3" align="center">
 					{playheadTrackingMode === "follow" ? (
 						<CenterHorizontal24Regular />
@@ -256,7 +261,7 @@ export const SettingsSpectrogramTab = () => {
 				</Flex>
 			</Card>
 
-			<Card>
+			<Card data-setting-id="audio-spectrogram-fft">
 				<Flex direction="column" gap="2">
 					<Flex justify="between" align="center">
 						<Flex direction="column" gap="1">
@@ -289,7 +294,7 @@ export const SettingsSpectrogramTab = () => {
 				</Flex>
 			</Card>
 
-			<Card>
+			<Card data-setting-id="audio-spectrogram-height">
 				<Flex direction="column" gap="2">
 					<Flex justify="between" align="center">
 						<Text>{t("spectrogram.height", "Display Height")}</Text>
@@ -308,28 +313,30 @@ export const SettingsSpectrogramTab = () => {
 				</Flex>
 			</Card>
 
-			<Text as="label">
-				<Flex direction="column" gap="2" align="start">
-					<Text>{t("settings.spectrogram.palette", "Color Palette")}</Text>
-					<Select.Root
-						value={selectedPaletteId}
-						onValueChange={(v) => setSelectedPaletteId(v)}
-					>
-						<Select.Trigger />
-						<Select.Content>
-							{predefinedPalettes.map((palette) => (
-								<Select.Item key={palette.id} value={palette.id}>
-									{palette.name}
+			<Card data-setting-id="audio-spectrogram-palette">
+				<Flex direction="column" gap="3">
+					<Flex justify="between" align="center">
+						<Text>{t("settings.spectrogram.palette", "Color Palette")}</Text>
+						<Select.Root
+							value={selectedPaletteId}
+							onValueChange={(v) => setSelectedPaletteId(v)}
+						>
+							<Select.Trigger />
+							<Select.Content>
+								{predefinedPalettes.map((palette) => (
+									<Select.Item key={palette.id} value={palette.id}>
+										{palette.name}
+									</Select.Item>
+								))}
+								<Select.Separator />
+								<Select.Item value="custom">
+									{t("settings.spectrogram.paletteCustom", "Custom")}
 								</Select.Item>
-							))}
-							<Select.Separator />
-							<Select.Item value="custom">
-								{t("settings.spectrogram.paletteCustom", "Custom")}
-							</Select.Item>
-						</Select.Content>
-					</Select.Root>
+							</Select.Content>
+						</Select.Root>
+					</Flex>
 				</Flex>
-			</Text>
+			</Card>
 
 			{selectedPaletteId === "custom" && (
 				<Flex

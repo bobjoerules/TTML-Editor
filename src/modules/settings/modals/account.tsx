@@ -32,12 +32,11 @@ import {
 	Grid,
 	Heading,
 	Separator,
-	Switch,
 	Text,
 	TextField,
 	Tooltip,
 } from "@radix-ui/themes";
-import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
@@ -66,7 +65,6 @@ import {
 	getStoredCompletedRecords,
 } from "$/modules/project/timer/project-timer";
 import { averageTTMLTimeSecondsAtom } from "$/modules/project/timer/states";
-import { autoLoadCloudAudioAtom } from "$/modules/settings/states";
 import { extractArtistTokens } from "$/modules/ttml-checklist/logic";
 import { openExternal } from "$/utils/openExternal";
 
@@ -79,9 +77,6 @@ export const SettingsAccountTab = memo(() => {
 	const cloudTTMLList = useAtomValue(cloudTTMLListAtom);
 	const setFileManagerOpen = useSetAtom(cloudFileManagerOpenAtom);
 	const setFileManagerTab = useSetAtom(cloudFileManagerInitialTabAtom);
-	const [autoLoadCloudAudio, setAutoLoadCloudAudio] = useAtom(
-		autoLoadCloudAudioAtom,
-	);
 
 	const [isSignUp, setIsSignUp] = useState<boolean>(false);
 	const [email, setEmail] = useState<string>("");
@@ -320,7 +315,12 @@ export const SettingsAccountTab = memo(() => {
 
 	if (!user) {
 		return (
-			<Flex direction="column" gap="4">
+			<Flex
+				direction="column"
+				gap="4"
+				data-section-id="account-profile"
+				data-setting-id="account-cloud"
+			>
 				<Card variant="surface" style={{ padding: 20 }}>
 					<Flex direction="column" gap="3">
 						<Flex align="center" gap="3">
@@ -510,6 +510,8 @@ export const SettingsAccountTab = memo(() => {
 
 			{/* Profile Info Header */}
 			<Card
+				data-section-id="account-profile"
+				data-setting-id="account-cloud"
 				variant="classic"
 				style={{ background: "var(--gray-a2)", padding: 20 }}
 			>
@@ -829,7 +831,12 @@ export const SettingsAccountTab = memo(() => {
 			</Card>
 
 			{/* User Statistics Grid */}
-			<Grid columns={{ initial: "1", sm: "2" }} gap="3">
+			<Grid
+				columns={{ initial: "1", sm: "2" }}
+				gap="3"
+				data-section-id="account-stats"
+				data-setting-id="account-stats"
+			>
 				<Card variant="surface" style={{ padding: 16 }}>
 					<Flex justify="between" align="start">
 						<Flex direction="column" gap="1">
@@ -1012,11 +1019,7 @@ export const SettingsAccountTab = memo(() => {
 								<Text size="1" color="gray" weight="medium">
 									{t("cloud.stats.lastSignIn", "Last Active Sign-In")}
 								</Text>
-								<Text
-									size="2"
-									weight="bold"
-									title={lastLoginFull || undefined}
-								>
+								<Text size="2" weight="bold" title={lastLoginFull || undefined}>
 									{lastLoginFormatted}
 								</Text>
 							</Flex>
@@ -1112,36 +1115,6 @@ export const SettingsAccountTab = memo(() => {
 							{t("cloud.saveCurrentTTML", "Save Current TTML to Cloud")}
 						</Button>
 					</Flex>
-
-					<Separator my="2" size="4" />
-
-					<Text as="label">
-						<Flex direction="column" gap="1">
-							<Flex align="center" justify="between" gap="4">
-								<Flex align="center" gap="2">
-									<Text size="2" weight="medium">
-										{t(
-											"settings.common.autoLoadCloudAudio",
-											"Load audio when opening cloud saves",
-										)}
-									</Text>
-									<Badge color="orange" size="1" variant="soft">
-										Beta
-									</Badge>
-								</Flex>
-								<Switch
-									checked={autoLoadCloudAudio}
-									onCheckedChange={setAutoLoadCloudAudio}
-								/>
-							</Flex>
-							<Text size="1" color="gray">
-								{t(
-									"settings.common.autoLoadCloudAudioDesc",
-									"Automatically load attached audio or match local audio files when loading from cloud saves.",
-								)}
-							</Text>
-						</Flex>
-					</Text>
 				</Flex>
 			</Card>
 		</Flex>
